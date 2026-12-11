@@ -37,6 +37,7 @@ These are one synthetic run, not network throughput or a demonstration of real-t
 3. Configurable industrial geometry (v0.4 completed): convex polygons, piecewise-linear paths, scene loader and replay traces. See [scene model](scenario-v0.4.md).
 4. Strong geometry baseline (v0.5): common BVH, full-delivery regression, isolated benchmark runner and synthetic aisle-trajectory sweeps.
 5. Independent blocked/clear group certificates and witness revalidation (v0.6); see [method](cache-v0.6.md).
-6. System evaluation: PDR, throughput, latency, memory and runtime versus node count, offered traffic and obstacle density; scenario visualization and formal repeated-seed experiments. Define supported scale using explicit runtime/memory limits and traffic conditions. Optional comparison against ns-3 and small RF measurements to assess physical-model validity.
+6. Offline interactive replay (v0.7): see [replay](replay-v0.7.md).
+7. System evaluation: PDR, throughput, latency, memory and runtime versus node count, offered traffic and obstacle density; scenario visualization and formal repeated-seed experiments. Define supported scale using explicit runtime/memory limits and traffic conditions. Optional comparison against ns-3 and small RF measurements to assess physical-model validity.
 
 Core experiment: identical environment and packet configuration, only geometry evaluation method changes. No claim of novelty or speedup beyond measured conditions.

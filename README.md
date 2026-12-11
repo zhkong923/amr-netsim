@@ -4,7 +4,7 @@
 
 AMRNetSim is a course project exploring packet-level wireless network simulation for autonomous mobile robots in industrial environments. Robots can act as both communication endpoints and moving occluders.
 
-## Current status (v0.6: independent blockage certificates and witness reuse)
+## Current status (v0.7: offline interactive network replay)
 
 - Independent C++17 core: 2D moving disc robots, static discs and convex polygon obstacles, direct-path obstruction detection.
 - Exact per-query reference and conservative clearance-based cache.
@@ -20,6 +20,7 @@ AMRNetSim is a course project exploring packet-level wireless network simulation
 - Static and refittable moving bounding-volume hierarchies (BVH); six geometry methods sharing the same network/MAC core.
 - Reproducible workload sweeps, isolated-process timing/RSS, ordered delivery fingerprints and direct trace equality regression.
 - Independent static/mobile certificates for clear and blocked states; expired blocked-state witnesses are rechecked before a full BVH query.
+- Self-contained offline HTML replay: exact waypoint interpolation, packet-outcome links, playback, time scrubbing, node/outcome filters, per-delivery details, cumulative PDR and method comparison.
 
 The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **v0.3 is a simplified, slotted, one-attempt CSMA/CA model, not a standards-compliant Wi-Fi implementation.** It neglects propagation time for MAC and reception overlap, freezes power per frame, and has no ACK/retry, exponential backoff, detailed PHY/PER, routing or interactive visualization. No external simulator dependency is required. RF parameters are synthetic.
 
@@ -112,6 +113,20 @@ python3 scripts/benchmark.py --nodes 50 --speeds 0 1 2 --densities 0 0.5 1 --per
 ```
 
 Use `--methods exact cache index index_cache split_cache witness_cache` for the full six-way reference comparison (the default). The faster four-method comparison keeps the strong indexed reference. The result includes per-group certificate hits, blocked certificate hits, witness attempts/successes and peak memory. See [v0.6 method and limitations](docs/cache-v0.6.md).
+
+### Interactive replay (v0.7)
+
+```bash
+./build/amr_scenario scenarios/crossing.amr traces/crossing_v07 --indexed
+python3 scripts/replay.py traces/crossing_v07 traces/crossing_v07.html
+xdg-open traces/crossing_v07.html
+
+./build/amr_scenario scenarios/warehouse.amr traces/warehouse_v07 --indexed
+python3 scripts/replay.py traces/warehouse_v07 traces/warehouse_v07.html
+xdg-open traces/warehouse_v07.html
+```
+
+The optional `--indexed` compares the indexed exact reference against v0.6 witness cache, verifies every delivery field and MAC schedule counters, then exports the witness-cache trace. Without it, the legacy unindexed exact/cached comparison is unchanged. Trace and HTML outputs must be new (or an empty directory for the CSV trace). The HTML is self-contained; no network connection, web server or Python packages are required to view it. See [replay design and limitations](docs/replay-v0.7.md).
 
 ## Research scope
 

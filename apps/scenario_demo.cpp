@@ -60,15 +60,15 @@ std::ofstream file(const fs::path& path) {
 template<class T> void opt(std::ostream& out,const std::optional<T>& value) {
     if(value) out<<*value;
 }
-void export_trace(const fs::path& dir,const Scenario& scene,const Result& exact,const Result& cached) {
+void export_trace(const fs::path& dir,const Scenario& scene,const Result& exact,const Result& cached,const char* reference_name,const char* trace_name) {
     if(fs::exists(dir) && (!fs::is_directory(dir) || !fs::is_empty(dir)))
         throw std::runtime_error("trace destination must be a new or empty directory");
     fs::create_directories(dir);
     {
         auto out=file(dir/"manifest.csv");
-        out<<"map_width_m,map_height_m,duration_ns,sample_period_ns,seed,nodes\n"
+        out<<"map_width_m,map_height_m,duration_ns,sample_period_ns,seed,nodes,reference_method,trace_method\n"
            <<scene.map_size.x<<','<<scene.map_size.y<<','<<scene.duration<<','<<scene.sample_period<<','
-           <<scene.mac.seed<<','<<scene.world.size()<<'\n';
+           <<scene.mac.seed<<','<<scene.world.size()<<','<<reference_name<<','<<trace_name<<'\n';
     }
     {
         auto out=file(dir/"robots.csv"); out<<"id,radius_m\n";
@@ -121,14 +121,18 @@ void export_trace(const fs::path& dir,const Scenario& scene,const Result& exact,
     }
     {
         auto out=file(dir/"summary.csv");out<<header<<'\n';
-        print(out,"exact",exact,scene.duration);print(out,"cached",cached,scene.duration);
+        print(out,reference_name,exact,scene.duration);print(out,trace_name,cached,scene.duration);
     }
 }
 } // namespace
 
 int main(int argc,char** argv) {
     try {
-        if(argc!=2 && argc!=3) throw std::invalid_argument("usage: amr_scenario <scene.amr> [new-trace-directory]");
+        if(argc<2 || argc>4 || (argc==4 && std::string(argv[3])!="--indexed"))
+            throw std::invalid_argument("usage: amr_scenario <scene.amr> [new-trace-directory [--indexed]]");
+        const bool indexed=argc==4;
+        const char* reference_name=indexed?"index":"exact";
+        const char* trace_name=indexed?"witness_cache":"cached";
         const auto scene=amr::load_scenario(std::string(argv[1]));
         // The comparison CLI retains two traces in memory. The simulation
         // library itself does not impose this particular size limit.
@@ -139,10 +143,10 @@ int main(int argc,char** argv) {
                 throw std::invalid_argument("comparison CLI limit: 2 million intended copies");
             copies+=q.count*per;
         }
-        if(argc==3 && scene.duration/scene.sample_period>5000000/static_cast<Tick>(scene.world.size())-2)
+        if(argc>=3 && scene.duration/scene.sample_period>5000000/static_cast<Tick>(scene.world.size())-2)
             throw std::invalid_argument("trace limit: 5 million position rows");
-        const auto exact=run(scene,amr::Method::Exact);
-        const auto cached=run(scene,amr::Method::CertifiedCache);
+        const auto exact=run(scene,indexed?amr::Method::IndexedExact:amr::Method::Exact);
+        const auto cached=run(scene,indexed?amr::Method::WitnessCache:amr::Method::CertifiedCache);
         const auto common=std::min(exact.trace.size(),cached.trace.size());
         std::size_t mismatches=std::max(exact.trace.size(),cached.trace.size())-common;
         for(std::size_t i=0;i<common;++i) if(!equal(exact.trace[i],cached.trace[i])) ++mismatches;
@@ -160,9 +164,9 @@ int main(int argc,char** argv) {
             exact.mac.peak_active==cached.mac.peak_active;
         std::cout<<"nodes="<<scene.world.size()<<",sim_seconds="<<amr::seconds(scene.duration)
                  <<",polygons="<<scene.world.polygons().size()<<",discs="<<scene.world.obstacles().size()<<'\n';
-        std::cout<<header<<'\n';print(std::cout,"exact",exact,scene.duration);print(std::cout,"cached",cached,scene.duration);
+        std::cout<<header<<'\n';print(std::cout,reference_name,exact,scene.duration);print(std::cout,trace_name,cached,scene.duration);
         std::cout<<"delivery_mismatches="<<mismatches<<",same_schedule="<<same_schedule<<'\n';
-        if(argc==3) {export_trace(argv[2],scene,exact,cached);std::cout<<"trace_dir="<<argv[2]<<'\n';}
+        if(argc>=3 && !mismatches && same_schedule && !exact.net.pending_copies() && !cached.net.pending_copies()) {export_trace(argv[2],scene,exact,cached,reference_name,trace_name);std::cout<<"trace_dir="<<argv[2]<<'\n';}
         return mismatches || !same_schedule || exact.net.pending_copies() || cached.net.pending_copies() ? 1 : 0;
     } catch(const std::exception& e) {
         std::cerr<<e.what()<<'\n'; return 2;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(AMRNetSim VERSION 0.6.0 LANGUAGES CXX)
+project(AMRNetSim VERSION 0.7.0 LANGUAGES CXX)
 
 add_library(amr_geometry src/geometry.cpp)
 target_include_directories(amr_geometry PUBLIC include)
@@ -73,6 +73,8 @@ if(BUILD_TESTING)
   if(Python3_Interpreter_FOUND)
     add_test(NAME benchmark_smoke COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/benchmark_test.py" $<TARGET_FILE:amr_benchmark>)
+    add_test(NAME replay_export COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_test.py" $<TARGET_FILE:amr_scenario>)
     add_test(NAME scenario_trace COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/trace_test.py" $<TARGET_FILE:amr_scenario>
       "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/warehouse.amr")
