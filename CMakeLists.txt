@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(AMRNetSim VERSION 0.5.0 LANGUAGES CXX)
+project(AMRNetSim VERSION 0.6.0 LANGUAGES CXX)
 
 add_library(amr_geometry src/geometry.cpp)
 target_include_directories(amr_geometry PUBLIC include)

@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as temp:
                     "--rounds", "2", "--repeats", "1"], check=True)
     with (out / "summary.csv").open() as f:
         rows = list(csv.DictReader(f))
-    assert len(rows) == 16
-    for k in range(0, len(rows), 4):
-        assert len({r["fingerprint"] for r in rows[k:k+4]}) == 1
-        assert {r["method"] for r in rows[k:k+4]} == {"exact", "cache", "index", "index_cache"}
+    assert len(rows) == 24
+    for k in range(0, len(rows), 6):
+        assert len({r["fingerprint"] for r in rows[k:k+6]}) == 1
+        assert {r["method"] for r in rows[k:k+6]} == {"exact", "cache", "index", "index_cache", "split_cache", "witness_cache"}

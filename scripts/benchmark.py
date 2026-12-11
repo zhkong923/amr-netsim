@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate reproducible warehouse workloads and run four separate processes."""
+"""Generate reproducible warehouse workloads and run independent processes."""
 import argparse
 import csv
 import io
@@ -10,7 +10,7 @@ import random
 import statistics
 import subprocess
 
-METHODS = ("exact", "cache", "index", "index_cache")
+METHODS = ("exact", "cache", "index", "index_cache", "split_cache", "witness_cache")
 
 
 def warehouse(n, speed, density, period, rounds, seed):
@@ -50,7 +50,7 @@ def warehouse(n, speed, density, period, rounds, seed):
             if shelf_rng.random() < density:
                 x, y = (col + 1) * spacing, (row + 1) * spacing + spacing / 2
                 lines.append(f"rect {x-1.3} {y-.35} {x+1.3} {y+.35}")
-    # Random phases are shared by all four evaluation methods.
+    # Random phases are shared by all evaluation methods.
     for i in range(n):
         phase = traffic_rng.random() * period
         lines.append(f"traffic {i} broadcast {phase:.9f} {period:.9f} {rounds} 256")
@@ -66,6 +66,7 @@ def main():
     p.add_argument("--densities", type=float, nargs="+", default=[0.5])
     p.add_argument("--periods", type=float, nargs="+", default=[0.1])
     p.add_argument("--seeds", type=int, nargs="+", default=[42])
+    p.add_argument("--methods", nargs="+", choices=METHODS, default=list(METHODS))
     p.add_argument("--rounds", type=int, default=3)
     p.add_argument("--repeats", type=int, default=3)
     a = p.parse_args()
@@ -75,6 +76,9 @@ def main():
             or any(not math.isfinite(t) or t < 0.001 for t in a.periods)
             or any(not 0 <= s <= 2**32-1 for s in a.seeds)):
         p.error("invalid workload parameters")
+    if len(set(a.methods)) != len(a.methods) or "index" not in a.methods:
+        p.error("methods must be unique and include index as the reference")
+    methods = tuple(a.methods)
     a.out.mkdir(parents=True, exist_ok=False)
     summary = []
     exe = a.exe.resolve()
@@ -85,11 +89,11 @@ def main():
             name = f"n{n}_v{speed:g}_d{density:g}_p{period:g}_s{seed}_r{a.rounds}"
             scene = a.out / (name + ".amr")
             scene.write_text(warehouse(n, speed, density, period, a.rounds, seed))
-            rows = {m: [] for m in METHODS}
+            rows = {m: [] for m in methods}
             fingerprints = set()
             for rep in range(a.repeats):
                 # Rotate order to reduce systematic warm-up/order bias.
-                order = METHODS[rep % 4:] + METHODS[:rep % 4]
+                order = methods[rep % len(methods):] + methods[:rep % len(methods)]
                 for m in order:
                     result = subprocess.run([str(exe), str(scene), m], check=True,
                                             capture_output=True, text=True)
@@ -116,12 +120,15 @@ def main():
                     min_wall_ms=min(float(r["wall_ms"]) for r in rs),
                     max_wall_ms=max(float(r["wall_ms"]) for r in rs),
                     median_peak_rss_kib=statistics.median(int(r["peak_rss_kib"]) for r in rs),
-                    speedup_vs_exact=medians["exact"]/medians[m],
+                    speedup_vs_exact=medians["exact"]/medians[m] if "exact" in medians else "",
                     speedup_vs_index=medians["index"]/medians[m],
                     checks=rs[0]["checks"], box_tests=rs[0]["box_tests"],
                     cache_hits=rs[0]["cache_hits"], index_refits=rs[0]["index_refits"],
+                    static_hits=rs[0]["static_hits"], mobile_hits=rs[0]["mobile_hits"],
+                    blocked_hits=rs[0]["blocked_hits"], witness_tests=rs[0]["witness_tests"],
+                    witness_hits=rs[0]["witness_hits"],
                     pdr=rs[0]["pdr"], fingerprint=rs[0]["fingerprint"]))
-            print(name, ", ".join(f"{m}={medians[m]:.1f}ms" for m in METHODS),
+            print(name, ", ".join(f"{m}={medians[m]:.1f}ms" for m in methods),
                   "fingerprints_match", flush=True)
             with (a.out / "summary.csv").open("w", newline="") as f:
                 w = csv.DictWriter(f, fieldnames=list(summary[0]))

@@ -7,7 +7,8 @@ using namespace amr;
 
 void compare(const World& w) {
     Evaluator e(w,Method::Exact),c(w,Method::CertifiedCache),
-              i(w,Method::IndexedExact),ic(w,Method::IndexedCache);
+              i(w,Method::IndexedExact),ic(w,Method::IndexedCache),
+              sc(w,Method::SplitCache),wc(w,Method::WitnessCache);
     std::mt19937 rng(17);
     for(int step=0;step<110;++step) {
         const double t=step<100?step*0.025:(110-step)*0.1;
@@ -18,6 +19,8 @@ void compare(const World& w) {
             CHECK(ref==c.query(b,a,t));
             CHECK(ref==i.query(a,b,t));
             CHECK(ref==ic.query(b,a,t));
+            CHECK(ref==sc.query(a,b,t));
+            CHECK(ref==wc.query(b,a,t));
         }
     }
     CHECK(i.stats().index_builds==2);
@@ -28,7 +31,7 @@ void compare(const World& w) {
 void network_compare(const Scenario& scene) {
     std::vector<Delivery> ref;
     std::uint64_t events=0;
-    for(auto m:{Method::Exact,Method::CertifiedCache,Method::IndexedExact,Method::IndexedCache}) {
+    for(auto m:{Method::Exact,Method::CertifiedCache,Method::IndexedExact,Method::IndexedCache,Method::SplitCache,Method::WitnessCache}) {
         MacNetwork network(scene.world,m,scene.mac);
         std::size_t count=0;
         network.set_observer([&](const Delivery& d) {
@@ -82,6 +85,46 @@ int main(int argc,char** argv) {
     Evaluator i(empty,Method::IndexedExact),ic(empty,Method::IndexedCache);
     CHECK(!i.query(0,1,0).blocked());CHECK(!ic.query(0,1,0).blocked());
     CHECK(!ic.query(1,0,100).blocked());CHECK(ic.stats().cache_hits==1);
+    // Static and mobile occlusion change independently. A fast unrelated
+    // robot must not shorten a blocked mobile witness certificate.
+    const World changing({{{0,0},{0,1},.4},{{10,0},{0,1},.4},
+        {{5,0},{0,.5},.4},{{8,8},{1,0},.4}}, {},
+        {{{{2,-.5},{3,-.5},{3,.5},{2,.5}}}});
+    Evaluator ex(changing,Method::Exact),ss(changing,Method::SplitCache),ww(changing,Method::WitnessCache);
+    for(int j=0;j<=400;++j) {
+        const double t=j*.005;
+        const auto r=ex.query(0,1,t);
+        CHECK(r==ss.query(1,0,t));CHECK(r==ww.query(0,1,t));
+        if(j==0) CHECK(r.static_blocked&&r.mobile_blocked);
+        if(j==120) CHECK(!r.static_blocked&&r.mobile_blocked);
+        if(j==400) CHECK(!r.blocked());
+    }
+    CHECK(ss.stats().blocked_hits>0);
+    CHECK(ww.stats().witness_hits>0);
+    CHECK(ww.stats().static_hits>0&&ww.stats().mobile_hits>0);
+    // Backward queries cannot reuse a future certificate.
+    CHECK(ex.query(0,1,0)==ww.query(0,1,0));
+    // When the old blocker leaves, the full BVH must find another blocker.
+    const World handoff({{{0,0},{},.4},{{10,0},{},.4},{{3,0},{0,1},.4},
+                         {{7,-1},{0,1},.4}});
+    Evaluator he(handoff,Method::Exact),hw(handoff,Method::WitnessCache);
+    for(double t:{0.,.1,1.,2.,0.}) {
+        const auto r=he.query(0,1,t);
+        CHECK(r==hw.query(1,0,t));
+        if(t==1.) CHECK(r.mobile_blocked);
+        if(t==2.) CHECK(!r.mobile_blocked);
+    }
+    CHECK(hw.stats().witness_tests>hw.stats().witness_hits);
+    // Tangency, endpoint-inside polygon, zero-speed grazing; both variants.
+    for(double offset:{-1e-8,-1e-10,0.0,1e-10,1e-8}) {
+        World w({{{0,0},{0,1},.4},{{10,0},{0,1},.4},{{5,.4+offset},{},.4}},
+            {},{{{{-1,offset},{3,offset},{3,1},{-1,1}}}});
+        Evaluator ref(w,Method::Exact),s(w,Method::SplitCache),c(w,Method::WitnessCache);
+        for(double t:{0.,1e-10,1e-9,1e-8,.1,.4,1.,2.,0.}) {
+            const auto r=ref.query(0,1,t);
+            CHECK(r==s.query(0,1,t));CHECK(r==c.query(1,0,t));
+        }
+    }
     for(int j=1;j<argc;++j) network_compare(load_scenario(std::string(argv[j])));
     std::cout<<"spatial and full-delivery comparison tests passed\n";
 }

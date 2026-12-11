@@ -128,6 +128,37 @@ double distance_to_polygon(Vec2 a,Vec2 b,const Polygon& polygon) {
 }
 
 namespace {
+// An interior witness is a fixed convex combination of the ray endpoints.
+// Clip to the polygon half-planes, then choose the midpoint of the interval.
+// Return its distance to the closest supporting line, conservatively rounded.
+// Zero means no usable interior certificate (not necessarily a clear ray).
+double polygon_depth(Vec2 a,Vec2 b,const Polygon& p) {
+    const auto& v=p.vertices;
+    long double lo=0,hi=1;
+    for(std::size_t i=0;i<v.size();++i) {
+        const auto c=v[i],d=v[(i+1)%v.size()];
+        const auto f=cross(c,d,a),g=cross(c,d,b);
+        if(f<0&&g<0) return 0;
+        if(f<0) lo=std::max(lo,-f/(g-f));
+        else if(g<0) hi=std::min(hi,f/(f-g));
+        if(lo>=hi) return 0;
+    }
+    const auto t=(lo+hi)/2;
+    long double depth=std::numeric_limits<long double>::infinity();
+    for(std::size_t i=0;i<v.size();++i) {
+        const auto c=v[i],d=v[(i+1)%v.size()];
+        // L1 edge length >= Euclidean length: safe inward distance bound.
+        const auto length=std::abs(static_cast<long double>(d.x)-c.x)+
+                          std::abs(static_cast<long double>(d.y)-c.y);
+        const auto inward=((1-t)*cross(c,d,a)+t*cross(c,d,b))/length;
+        depth=std::min(depth,inward);
+    }
+    // The ordinary-precision model uses a further scale-dependent guard.
+    long double scale=1+std::abs(a.x)+std::abs(a.y)+std::abs(b.x)+std::abs(b.y);
+    for(auto q:v) scale=std::max(scale,1.0L+std::abs(q.x)+std::abs(q.y));
+    return static_cast<double>(std::max(0.0L,depth-64*std::numeric_limits<double>::epsilon()*scale));
+}
+
 // AABB hierarchy: static topology, dynamic leaf bounds refitted at query time.
 struct Box {
     double lo[2], hi[2];
@@ -233,6 +264,30 @@ struct Evaluator::Index {
     std::vector<Vec2> positions;
     std::vector<Box> boxes;
     double last_time=-1;
+    static constexpr std::size_t none=std::numeric_limits<std::size_t>::max();
+    struct Certificate {
+        double start=0,end=-1;
+        std::size_t witness=none; // none = clear
+        bool valid(double t) const {return t>=start&&t<end;}
+    };
+    struct Entry {
+        std::size_t key=none;
+        Certificate fixed,mobile;
+    };
+    std::vector<Entry> entries;
+    void init_cache(std::size_t n) {
+        if(n>std::numeric_limits<std::size_t>::max()/std::max<std::size_t>(1,n))
+            throw std::length_error("too many nodes for link keys");
+        // Dense triangular keys for ordinary fleets; bounded direct-mapped
+        // replacement above the cap. Collisions only discard certificates.
+        entries.resize(std::min<std::size_t>(n*(n-1)/2,1048576));
+    }
+    Entry& entry(std::size_t a,std::size_t b) {
+        const auto key=b*(b-1)/2+a;
+        auto& e=entries[key%entries.size()];
+        if(e.key!=key) {e=Entry{};e.key=key;}
+        return e;
+    }
     explicit Index(const World& w,Stats& stats) {
         std::vector<Box> static_boxes;
         for(const auto& o:w.obstacles()) static_boxes.push_back(disc_box(o.center,o.radius));
@@ -252,10 +307,97 @@ struct Evaluator::Index {
     }
 };
 Evaluator::Evaluator(const World& world,Method method):world_(world),method_(method) {
-    if(method==Method::IndexedExact||method==Method::IndexedCache)
+    if(method==Method::IndexedExact||method==Method::IndexedCache||
+       method==Method::SplitCache||method==Method::WitnessCache)
         index_=std::make_unique<Index>(world,stats_);
+    if(method==Method::SplitCache||method==Method::WitnessCache)
+        if(world.size()>=2) index_->init_cache(world.size());
 }
 Evaluator::~Evaluator()=default;
+
+LinkState Evaluator::query_split(std::size_t a,std::size_t b,double time) {
+    auto& entry=index_->entry(a,b);
+    const bool fh=entry.fixed.valid(time),mh=entry.mobile.valid(time);
+    if(fh) {++stats_.static_hits;if(entry.fixed.witness!=Index::none) ++stats_.blocked_hits;}
+    if(mh) {++stats_.mobile_hits;if(entry.mobile.witness!=Index::none) ++stats_.blocked_hits;}
+    if(fh&&mh) {++stats_.cache_hits;return {entry.fixed.witness!=Index::none,entry.mobile.witness!=Index::none};}
+    const auto pa=world_.position(a,time),pb=world_.position(b,time);
+    const double endpoint=std::max(world_.speed_bound(a),world_.speed_bound(b));
+    const double pad=2*margin;
+    const bool revalidate=method_==Method::WitnessCache;
+    const auto certify=[&](Index::Certificate& c,std::size_t witness,double distance,double speed) {
+        // distance is a lower bound on clear separation or interior depth.
+        // A zero-depth grazing hit may be reused only if relative speed is zero.
+        const double dt=speed==0||std::isinf(distance)
+            ? std::numeric_limits<double>::infinity():0.5*std::max(0.0,distance-margin)/speed;
+        c={time,time+dt,witness};
+    };
+    const auto fixed_check=[&](std::size_t i,double& gap,double& depth) {
+        ++stats_.obstacle_checks;
+        const auto& discs=world_.obstacles();
+        if(i<discs.size()) {
+            gap=distance_to_segment(discs[i].center,pa,pb)-discs[i].radius;
+            depth=std::max(0.0,-gap);
+        } else {
+            const auto& p=world_.polygons()[i-discs.size()];
+            // Exactly the same narrow-phase predicate as IndexedExact.
+            // Interior depth is additional work only after a blocked result.
+            gap=distance_to_polygon(pa,pb,p);
+            depth=gap<=margin?polygon_depth(pa,pb,p):0;
+        }
+        return gap<=margin;
+    };
+    if(!fh) {
+        double gap=std::numeric_limits<double>::infinity(),depth=0;
+        auto witness=entry.fixed.witness;
+        bool blocked=false;
+        if(revalidate&&witness!=Index::none) {
+            ++stats_.witness_tests;
+            blocked=fixed_check(witness,gap,depth);
+            if(blocked) ++stats_.witness_hits;
+        }
+        if(!blocked) {
+            witness=Index::none;
+            double clearance=std::numeric_limits<double>::infinity();
+            blocked=index_->fixed.visit(pa,pb,pad,stats_,&clearance,[&](std::size_t i) {
+                double d=0;
+                const bool hit=fixed_check(i,d,depth);
+                clearance=std::min(clearance,d);
+                if(hit) witness=i;
+                return hit;
+            });
+            gap=clearance;
+        }
+        certify(entry.fixed,witness,blocked?depth:gap,endpoint);
+    }
+    if(!mh) {
+        double gap=std::numeric_limits<double>::infinity();
+        auto witness=entry.mobile.witness;
+        bool blocked=false;
+        if(revalidate&&witness!=Index::none) {
+            ++stats_.witness_tests;++stats_.obstacle_checks;
+            gap=distance_to_segment(world_.position(witness,time),pa,pb)-world_.robot(witness).radius;
+            blocked=gap<=margin;
+            if(blocked) ++stats_.witness_hits;
+        }
+        if(!blocked) {
+            witness=Index::none;
+            index_->update(world_,time,stats_);
+            gap=std::numeric_limits<double>::infinity();
+            blocked=index_->mobile.visit(pa,pb,pad,stats_,&gap,[&](std::size_t i) {
+                if(i==a||i==b) return false;
+                ++stats_.obstacle_checks;
+                const double d=distance_to_segment(index_->positions[i],pa,pb)-world_.robot(i).radius;
+                if(d<=margin) {witness=i;gap=d;return true;}
+                gap=std::min(gap,d);
+                return false;
+            });
+        }
+        const double speed=endpoint+(blocked?world_.speed_bound(witness):world_.max_speed());
+        certify(entry.mobile,witness,blocked?std::max(0.0,-gap):gap,speed);
+    }
+    return {entry.fixed.witness!=Index::none,entry.mobile.witness!=Index::none};
+}
 
 LinkState Evaluator::query(std::size_t a, std::size_t b, double time) {
     valid_time(time);
@@ -263,6 +405,7 @@ LinkState Evaluator::query(std::size_t a, std::size_t b, double time) {
         throw std::invalid_argument("invalid link endpoints");
     if (a > b) std::swap(a, b);
     ++stats_.queries;
+    if(method_==Method::SplitCache||method_==Method::WitnessCache) return query_split(a,b,time);
     const auto key = std::make_pair(a, b);
     const bool cached=method_==Method::CertifiedCache||method_==Method::IndexedCache;
     if (cached) {

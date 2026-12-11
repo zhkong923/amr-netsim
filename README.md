@@ -4,7 +4,7 @@
 
 AMRNetSim is a course project exploring packet-level wireless network simulation for autonomous mobile robots in industrial environments. Robots can act as both communication endpoints and moving occluders.
 
-## Current status (v0.5: spatial indexing and controlled benchmarking)
+## Current status (v0.6: independent blockage certificates and witness reuse)
 
 - Independent C++17 core: 2D moving disc robots, static discs and convex polygon obstacles, direct-path obstruction detection.
 - Exact per-query reference and conservative clearance-based cache.
@@ -17,8 +17,9 @@ AMRNetSim is a course project exploring packet-level wireless network simulation
 - Separate loss counters for sensitivity, SINR, half-duplex and queue overflow; hidden-terminal and near/far tests.
 - Immutable, continuous piecewise-linear waypoint trajectories with stop/turn/speed-change support and globally bounded cache certificates.
 - Dependency-free scenario files, warehouse shelves and equipment, configurable MAC/radio/traffic, per-receiver event and geometry CSV traces.
-- Static and refittable moving bounding-volume hierarchies (BVH); four geometry methods sharing the same network/MAC core.
+- Static and refittable moving bounding-volume hierarchies (BVH); six geometry methods sharing the same network/MAC core.
 - Reproducible workload sweeps, isolated-process timing/RSS, ordered delivery fingerprints and direct trace equality regression.
+- Independent static/mobile certificates for clear and blocked states; expired blocked-state witnesses are rechecked before a full BVH query.
 
 The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **v0.3 is a simplified, slotted, one-attempt CSMA/CA model, not a standards-compliant Wi-Fi implementation.** It neglects propagation time for MAC and reception overlap, freezes power per frame, and has no ACK/retry, exponential backoff, detailed PHY/PER, routing or interactive visualization. No external simulator dependency is required. RF parameters are synthetic.
 
@@ -101,11 +102,20 @@ python3 scripts/benchmark.py --nodes 500 --repeats 1 --out benchmarks/500
 python3 scripts/benchmark.py --nodes 50 --speeds 0 1 2 --densities 0 0.5 1 --periods 0.05 0.2 --repeats 3 --out benchmarks/sensitivity
 ```
 
-The benchmark CLI accepts `exact`, `cache`, `index`, and `index_cache`. The runner generates each scenario once and gives it to all four methods; it rejects pending copies or differing ordered event fingerprints. It saves generated scenarios, raw runs and median/min/max summaries, including wall time, peak RSS, geometry operations and cache hits. Use a new output directory. See [v0.5 benchmark design](docs/spatial-v0.5.md).
+The benchmark CLI also accepts `split_cache` and `witness_cache` (v0.6). The runner generates each scenario once and gives it to all selected methods; it rejects pending copies or differing ordered event fingerprints. It saves generated scenarios, raw runs and median/min/max summaries, including wall time, peak RSS, geometry operations and cache hits. Use a new output directory. See [v0.5 benchmark design](docs/spatial-v0.5.md).
+
+### Independent blockage certificates and witness reuse (v0.6)
+
+```bash
+python3 scripts/benchmark.py --nodes 50 100 200 500 --methods index index_cache split_cache witness_cache --repeats 3 --out benchmarks/v06_scaling
+python3 scripts/benchmark.py --nodes 50 --speeds 0 1 2 --densities 0 0.5 1 --periods 0.05 0.2 --seeds 42 43 44 --methods index index_cache split_cache witness_cache --repeats 3 --out benchmarks/v06_sensitivity
+```
+
+Use `--methods exact cache index index_cache split_cache witness_cache` for the full six-way reference comparison (the default). The faster four-method comparison keeps the strong indexed reference. The result includes per-group certificate hits, blocked certificate hits, witness attempts/successes and peak memory. See [v0.6 method and limitations](docs/cache-v0.6.md).
 
 ## Research scope
 
-Compare per-query geometry against a cache that reuses a clear link only during a conservative validity interval derived from endpoint and blocker motion. In v0.5 the primary comparison is indexed exact versus indexed cache; the original unindexed pair is an ablation. Keep the propagation model identical across both methods. The objective is to measure how much redundant geometry work can be removed, not to claim real-world RF accuracy or global research novelty.
+Compare per-query geometry against a cache that reuses a clear link only during a conservative validity interval derived from endpoint and blocker motion. In v0.5 the primary comparison is indexed exact versus indexed cache; the original unindexed pair is an ablation. Keep the propagation model identical across both methods. v0.6 further compares independent blocked/clear certificates and direct witness revalidation against the same indexed baseline. The objective is to measure how much redundant geometry work can be removed, not to claim real-world RF accuracy or global research novelty.
 
 The scale benchmark covers 50–500 nodes under explicit synthetic traffic assumptions; completion does not imply real-time operation, a maximum supported node count, or reliable communication. Final scale and real-world fidelity remain to be established.
 

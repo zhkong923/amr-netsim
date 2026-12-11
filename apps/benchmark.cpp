@@ -46,7 +46,9 @@ Method method(const std::string& name) {
     if(name=="cache") return Method::CertifiedCache;
     if(name=="index") return Method::IndexedExact;
     if(name=="index_cache") return Method::IndexedCache;
-    throw std::invalid_argument("method must be exact, cache, index or index_cache");
+    if(name=="split_cache") return Method::SplitCache;
+    if(name=="witness_cache") return Method::WitnessCache;
+    throw std::invalid_argument("unknown geometry method");
 }
 long peak_rss_kib() {
 #ifdef __linux__
@@ -66,7 +68,7 @@ long peak_rss_kib() {
 }
 int main(int argc,char** argv) {
     try {
-        if(argc!=3) throw std::invalid_argument("usage: amr_benchmark <scene.amr> <exact|cache|index|index_cache>");
+        if(argc!=3) throw std::invalid_argument("usage: amr_benchmark <scene.amr> <exact|cache|index|index_cache|split_cache|witness_cache>");
         const auto scene=amr::load_scenario(std::string(argv[1]));
         const auto m=method(argv[2]);
         Fingerprint fingerprint;
@@ -83,13 +85,14 @@ int main(int argc,char** argv) {
                     net.executed_events()}) fingerprint.add(v);
         std::cout<<"method,nodes,seed,sim_seconds,generated,started,completed,intended,received,weak,interference,"
                     "half_duplex,queue_dropped,pending,pdr,mean_delay_ms,goodput_bps,events,queries,checks,cache_hits,"
-                    "box_tests,index_builds,index_refits,wall_ms,peak_rss_kib,sim_seconds_per_wall_second,fingerprint\n";
+                    "box_tests,index_builds,index_refits,static_hits,mobile_hits,blocked_hits,witness_tests,witness_hits,wall_ms,peak_rss_kib,sim_seconds_per_wall_second,fingerprint\n";
         std::cout<<std::setprecision(17)<<argv[2]<<','<<scene.world.size()<<','<<scene.mac.seed<<','<<amr::seconds(scene.duration)
             <<','<<n.generated_packets<<','<<n.started_packets<<','<<n.completed_packets<<','<<n.intended_copies
             <<','<<n.received_copies<<','<<n.weak_copies<<','<<n.interference_copies<<','<<n.half_duplex_copies
             <<','<<n.queue_dropped_copies<<','<<n.pending_copies()<<','<<n.delivery_ratio()<<','<<n.mean_delay_ms()
             <<','<<n.goodput_bps(scene.duration)<<','<<net.executed_events()<<','<<g.queries<<','<<g.obstacle_checks
-            <<','<<g.cache_hits<<','<<g.index_box_tests<<','<<g.index_builds<<','<<g.index_refits<<','<<ms
+            <<','<<g.cache_hits<<','<<g.index_box_tests<<','<<g.index_builds<<','<<g.index_refits<<','<<g.static_hits<<','<<g.mobile_hits<<','<<g.blocked_hits
+            <<','<<g.witness_tests<<','<<g.witness_hits<<','<<ms
             <<','<<peak_rss_kib()<<','<<amr::seconds(scene.duration)*1000/ms<<','<<std::hex<<fingerprint.hash<<'\n';
         return n.pending_copies()?1:0;
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 2;}

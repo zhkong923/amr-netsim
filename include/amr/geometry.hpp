@@ -69,11 +69,12 @@ struct LinkState {
 struct Stats {
     std::uint64_t queries{}, obstacle_checks{}, cache_hits{};
     std::uint64_t index_box_tests{}, index_builds{}, index_refits{};
+    std::uint64_t static_hits{}, mobile_hits{}, blocked_hits{}, witness_tests{}, witness_hits{};
 };
 
-enum class Method { Exact, CertifiedCache, IndexedExact, IndexedCache };
+enum class Method { Exact, CertifiedCache, IndexedExact, IndexedCache, SplitCache, WitnessCache };
 
-// Cache only a wholly clear ray. Blocked or near-tangent rays are recomputed.
+// v0.5 caches wholly clear rays; v0.6 independently certifies both blockage flags.
 // Validity is conservative for this geometry, not a physical RF guarantee.
 class Evaluator {
 public:
@@ -86,6 +87,7 @@ public:
 private:
     struct Interval { double start, end; };
     struct Index;
+    LinkState query_split(std::size_t a,std::size_t b,double time);
     std::unique_ptr<Index> index_;
     const World& world_;
     Method method_;
