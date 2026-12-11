@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.16)
+project(AMRNetSim VERSION 0.1.0 LANGUAGES CXX)
+
+add_library(amr_geometry src/geometry.cpp)
+target_include_directories(amr_geometry PUBLIC include)
+target_compile_features(amr_geometry PUBLIC cxx_std_17)
+set_target_properties(amr_geometry PROPERTIES CXX_EXTENSIONS OFF)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(amr_geometry PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_executable(amr_demo apps/demo.cpp)
+target_link_libraries(amr_demo PRIVATE amr_geometry)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(amr_geometry_tests tests/geometry_test.cpp)
+  target_link_libraries(amr_geometry_tests PRIVATE amr_geometry)
+  add_test(NAME geometry COMMAND amr_geometry_tests)
+endif()

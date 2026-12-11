@@ -1,0 +1,84 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <utility>
+#include <vector>
+
+namespace amr {
+
+struct Vec2 {
+    double x{}, y{};
+};
+
+// Metres, seconds, metres/second. A robot is both a radio and a disc occluder.
+// Endpoints are excluded from their own direct ray's occluders.
+struct Robot {
+    Vec2 initial;
+    Vec2 velocity;
+    double radius{0.4};
+};
+
+struct Obstacle {
+    Vec2 center;
+    double radius;
+};
+
+// Immutable, constant-velocity motion; shared by both evaluators.
+class World {
+public:
+    explicit World(std::vector<Robot> robots, std::vector<Obstacle> obstacles = {});
+    std::size_t size() const noexcept { return robots_.size(); }
+    Vec2 position(std::size_t id, double time) const;
+    const Robot& robot(std::size_t id) const { return robots_.at(id); }
+    const std::vector<Obstacle>& obstacles() const noexcept { return obstacles_; }
+    double max_speed() const noexcept { return max_speed_; }
+private:
+    std::vector<Robot> robots_;
+    std::vector<Obstacle> obstacles_;
+    double max_speed_{};
+};
+
+struct LinkState {
+    bool static_blocked{};
+    bool mobile_blocked{};
+    bool blocked() const noexcept { return static_blocked || mobile_blocked; }
+    bool operator==(const LinkState& b) const noexcept {
+        return static_blocked == b.static_blocked && mobile_blocked == b.mobile_blocked;
+    }
+};
+
+struct Stats {
+    std::uint64_t queries{}, obstacle_checks{}, cache_hits{};
+};
+
+enum class Method { Exact, CertifiedCache };
+
+// Cache only a wholly clear ray. Blocked or near-tangent rays are recomputed.
+// Validity is conservative for this geometry, not a physical RF guarantee.
+class Evaluator {
+public:
+    Evaluator(const World& world, Method method) : world_(world), method_(method) {}
+    LinkState query(std::size_t a, std::size_t b, double time);
+    const Stats& stats() const noexcept { return stats_; }
+private:
+    struct Interval { double start, end; };
+    const World& world_;
+    Method method_;
+    Stats stats_;
+    std::map<std::pair<std::size_t, std::size_t>, Interval> clear_;
+};
+
+double distance_to_segment(Vec2 p, Vec2 a, Vec2 b);
+
+// Simplified log-distance plus binary excess loss (not a calibrated RF model).
+struct LossModel {
+    double reference_db{40.0};          // path loss at 1 m
+    double exponent{2.0};
+    double static_loss_db{20.0};
+    double mobile_loss_db{15.0};
+    double received_dbm(double tx_dbm, double distance_m, LinkState link) const;
+};
+
+} // namespace amr
