@@ -28,10 +28,12 @@ struct NetworkStats {
     std::uint64_t generated_packets{}, started_packets{}, completed_packets{};
     std::uint64_t queue_dropped_packets{};
     std::uint64_t intended_copies{}, received_copies{}, weak_copies{}, queue_dropped_copies{};
+    std::uint64_t interference_copies{}, half_duplex_copies{};
     std::uint64_t received_payload_bytes{};
     long double delay_sum_ns{};
     Tick max_delay_ns{};
 
+    void record(const Delivery& d);
     std::uint64_t resolved_copies() const noexcept;
     std::uint64_t pending_copies() const noexcept;
     double delivery_ratio() const noexcept; // received / resolved (not pending)

@@ -8,8 +8,25 @@
 
 namespace amr {
 
+void NetworkStats::record(const Delivery& d) {
+    switch (d.outcome) {
+    case Outcome::Received: {
+        ++received_copies;
+        received_payload_bytes+=d.packet.payload_bytes;
+        const auto delay=d.completed-d.packet.generated;
+        delay_sum_ns+=delay;
+        max_delay_ns=std::max(max_delay_ns,delay);
+        break;
+    }
+    case Outcome::BelowSensitivity: ++weak_copies; break;
+    case Outcome::QueueFull: ++queue_dropped_copies; break;
+    case Outcome::Interference: ++interference_copies; break;
+    case Outcome::HalfDuplex: ++half_duplex_copies; break;
+    }
+}
+
 std::uint64_t NetworkStats::resolved_copies() const noexcept {
-    return received_copies+weak_copies+queue_dropped_copies;
+    return received_copies+weak_copies+queue_dropped_copies+interference_copies+half_duplex_copies;
 }
 std::uint64_t NetworkStats::pending_copies() const noexcept {
     return intended_copies-resolved_copies();
@@ -106,18 +123,7 @@ void Network::finish(NodeId src) {
 }
 
 void Network::deliver(const Packet& packet, NodeId receiver, Outcome outcome, std::optional<double> power) {
-    switch (outcome) {
-    case Outcome::Received: {
-        ++stats_.received_copies;
-        stats_.received_payload_bytes+=packet.payload_bytes;
-        const auto delay=now()-packet.generated;
-        stats_.delay_sum_ns+=delay;
-        stats_.max_delay_ns=std::max(stats_.max_delay_ns,delay);
-        break;
-    }
-    case Outcome::BelowSensitivity: ++stats_.weak_copies; break;
-    case Outcome::QueueFull: ++stats_.queue_dropped_copies; break;
-    }
+    stats_.record(Delivery{packet,receiver,now(),outcome,power});
     // Copy the observer so replacing it inside a callback is safe.
     const auto observer=observer_;
     if (observer) observer(Delivery{packet,receiver,now(),outcome,power});

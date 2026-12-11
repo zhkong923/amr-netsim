@@ -4,7 +4,7 @@
 
 AMRNetSim is a course project exploring packet-level wireless network simulation for autonomous mobile robots in industrial environments. Robots can act as both communication endpoints and moving occluders.
 
-## Current status (v0.2: packet-level event core)
+## Current status (v0.3: shared wireless channel)
 
 - Independent C++17 core: 2D moving disc robots, static disc obstacles, direct-path obstruction detection.
 - Exact per-query reference and conservative clearance-based cache.
@@ -13,8 +13,10 @@ AMRNetSim is a course project exploring packet-level wireless network simulation
 - Nanosecond discrete-event scheduler, periodic traffic, per-sender FIFO queues, single-hop unicast and broadcast.
 - Reception decisions through the geometry engine, serialization and propagation delay, per-receiver delivery outcomes and network statistics.
 - Identical event-by-event comparisons between the exact and cached geometry methods.
+- Independent shared-channel MAC: local energy sensing, slotted DIFS/backoff, simultaneous starts, half-duplex, cumulative interference and minimum-SINR reception decisions.
+- Separate loss counters for sensitivity, SINR, half-duplex and queue overflow; hidden-terminal and near/far tests.
 
-**Current channel abstraction is intentionally contention-free:** simultaneous transmissions from different radios do not interfere. Wi-Fi MAC, half-duplex, SINR, ACK/retries, validated RF propagation, routing and interactive visualization are not implemented. Network results are synthetic rather than estimates of real Wi-Fi capacity. No external simulator dependency is required. The standalone event core keeps the propagation library independent for later protocol validation and possible ns-3 integration.
+The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **v0.3 is a simplified, slotted, one-attempt CSMA/CA model, not a standards-compliant Wi-Fi implementation.** It neglects propagation time for MAC and reception overlap, freezes power per frame, and has no ACK/retry, exponential backoff, detailed PHY/PER, routing or interactive visualization. No external simulator dependency is required. RF parameters are synthetic.
 
 ## Build on Ubuntu 24.04
 
@@ -26,6 +28,10 @@ ctest --test-dir build --output-on-failure
 ./build/amr_demo 200 60
 ./build/amr_network_demo crossing
 ./build/amr_network_demo fleet 200 10
+./build/amr_mac_demo hidden
+./build/amr_mac_demo sensed
+./build/amr_mac_demo crossing
+./build/amr_mac_demo fleet 200 10
 ```
 
 Without CMake, a direct compiler build also works:
@@ -40,6 +46,10 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Iinclude src/geometry.cpp src/simul
 g++ -std=c++17 -O2 -Iinclude src/geometry.cpp src/simulator.cpp src/network.cpp apps/network_demo.cpp -o /tmp/amr_network_demo
 /tmp/amr_network_demo crossing
 /tmp/amr_network_demo fleet 200 10
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Iinclude src/geometry.cpp src/simulator.cpp src/network.cpp src/mac.cpp tests/mac_test.cpp -o /tmp/amr_mac_tests
+/tmp/amr_mac_tests
+g++ -std=c++17 -O2 -Iinclude src/geometry.cpp src/simulator.cpp src/network.cpp src/mac.cpp apps/mac_demo.cpp -o /tmp/amr_mac_demo
+/tmp/amr_mac_demo fleet 200 10
 ```
 
 ### Geometry demo (v0.1)
@@ -54,10 +64,19 @@ The arguments to `amr_demo` are the number of robots and sample steps (0.1 s per
 
 See [v0.2 event model](docs/network-v0.2.md) for definitions and test results.
 
+### Shared-channel demos (v0.3)
+
+- `hidden`: two senders cannot hear one another at the CCA threshold; they overlap at the common receiver and both fail the SINR test.
+- `sensed`: identical geometry and traffic, but a more sensitive CCA threshold; the second sender defers and both succeed.
+- `crossing`: dynamic blockage with random backoff (33 received, 8 weak in the provided deterministic scenario).
+- `fleet 200 10`: moving radios, 2000 broadcast frames, 398000 intended receiver copies, shared-channel contention and interference.
+
+Every model compares all exact/cached receiver outcomes, timestamps, power and minimum SINR, plus MAC event counters. Exit status is nonzero for any mismatch or pending receiver copies at the chosen horizon. Fleet goodput sums replicated broadcast payload across receivers; it is not channel bitrate. See [v0.3 MAC model](docs/mac-v0.3.md) for model details, results and limitations.
+
 ## Research scope
 
 Compare a reference that recomputes direct-path geometry at every query against a cache that reuses a clear link only during a conservative validity interval derived from endpoint and blocker motion. Keep the propagation model identical across both methods. The objective is to measure how much redundant geometry work can be removed, not to claim real-world RF accuracy or global research novelty.
 
-Initial geometry target: 100–200 nodes; v0.2 has a 200-node contention-free traffic demonstration. Full-network scale with realistic contention remains to be measured.
+Initial geometry target: 100–200 nodes; v0.3 has a 200-node shared-channel demonstration under a specified synthetic workload. Final scale and real-world fidelity remain to be measured.
 
 See [design and validation](docs/design.md) for assumptions, derivation, limitations and planned network functionality.

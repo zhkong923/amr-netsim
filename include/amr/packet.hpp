@@ -19,7 +19,7 @@ struct Packet {
     Tick generated;
 };
 
-enum class Outcome { Received, BelowSensitivity, QueueFull };
+enum class Outcome { Received, BelowSensitivity, QueueFull, Interference, HalfDuplex };
 
 struct Delivery {
     Packet packet;
@@ -28,6 +28,8 @@ struct Delivery {
     Outcome outcome;
     // Queue drops do not have a received signal.
     std::optional<double> received_dbm;
+    // Only present for the shared-channel model.
+    std::optional<double> min_sinr_db{};
 };
 
 } // namespace amr

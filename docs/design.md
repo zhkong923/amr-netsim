@@ -33,7 +33,7 @@ These are one synthetic run, not network throughput or a demonstration of real-t
 ## 5. Milestones
 
 1. Geometry MVP (complete in v0.1): reference implementation, conservative reuse, deterministic tests, microbenchmark.
-2. Packet-level MVP (v0.2): discrete-event scheduling, configurable traffic, threshold-based reception and queues. See [event model](network-v0.2.md). v0.3: add wireless overlap, interference and contention; decide protocol fidelity before claiming IEEE 802.11 compliance. Maintain independent propagation library.
+2. Packet-level MVP (v0.2): discrete-event scheduling, configurable traffic, threshold-based reception and queues. See [event model](network-v0.2.md). v0.3 (implemented): simplified single-channel contention, interference and half-duplex, see [MAC model](mac-v0.3.md); not IEEE 802.11 compliant. Maintain independent propagation library.
 3. Strong geometry baseline: common spatial index, static polygons, realistic trajectories, profiling and accuracy regression.
 4. System evaluation: PDR, throughput, latency, memory and runtime versus node count, offered traffic and obstacle density; scenario visualization and repeated seeds. Define supported scale using explicit runtime/memory limits and traffic conditions. Optional comparison against ns-3 and small RF measurements to assess physical-model validity.
 
