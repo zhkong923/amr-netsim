@@ -127,6 +127,136 @@ double distance_to_polygon(Vec2 a,Vec2 b,const Polygon& polygon) {
     return (inside_a || inside_b) ? 0 : gap;
 }
 
+namespace {
+// AABB hierarchy: static topology, dynamic leaf bounds refitted at query time.
+struct Box {
+    double lo[2], hi[2];
+};
+Box unite(const Box& a,const Box& b) {
+    return {{std::min(a.lo[0],b.lo[0]),std::min(a.lo[1],b.lo[1])},
+            {std::max(a.hi[0],b.hi[0]),std::max(a.hi[1],b.hi[1])}};
+}
+Box disc_box(Vec2 p,double r) {
+    return {{std::nextafter(p.x-r,-INFINITY),std::nextafter(p.y-r,-INFINITY)},
+            {std::nextafter(p.x+r,INFINITY),std::nextafter(p.y+r,INFINITY)}};
+}
+Box polygon_box(const Polygon& p) {
+    Box b{{p.vertices[0].x,p.vertices[0].y},{p.vertices[0].x,p.vertices[0].y}};
+    for(auto v:p.vertices) b=unite(b,{{v.x,v.y},{v.x,v.y}});
+    return b;
+}
+struct Ray {
+    long double x,y,dx,dy,ax,ay,pad;
+    Ray(Vec2 a,Vec2 b,double padding):
+        x(static_cast<long double>(a.x)/2+static_cast<long double>(b.x)/2),
+        y(static_cast<long double>(a.y)/2+static_cast<long double>(b.y)/2),
+        dx(static_cast<long double>(b.x)/2-static_cast<long double>(a.x)/2),
+        dy(static_cast<long double>(b.y)/2-static_cast<long double>(a.y)/2),
+        ax(std::abs(dx)),ay(std::abs(dy)),pad(padding) {}
+    long double separation(const Box& box) const {
+        // Separating axes: box x/y and the segment normal.
+        // Inflate by a scale-dependent roundoff allowance; never prune
+        // nonfinite bounds. The margin is not a physical RF parameter.
+        const long double cx=static_cast<long double>(box.lo[0])/2+static_cast<long double>(box.hi[0])/2;
+        const long double cy=static_cast<long double>(box.lo[1])/2+static_cast<long double>(box.hi[1])/2;
+        if(!std::isfinite(cx)||!std::isfinite(cy)) return 0;
+        const long double guard=64*std::numeric_limits<double>::epsilon()*
+            (1+std::abs(cx)+std::abs(cy)+std::abs(x)+std::abs(y)+ax+ay);
+        const long double hx=static_cast<long double>(box.hi[0])/2-box.lo[0]/2.0L+pad+guard;
+        const long double hy=static_cast<long double>(box.hi[1])/2-box.lo[1]/2.0L+pad+guard;
+        const long double tx=x-cx,ty=y-cy;
+        const auto axis_gap=std::max(std::abs(tx)-hx-ax,std::abs(ty)-hy-ay);
+        if(axis_gap>0) return axis_gap;
+        const auto normal_gap=std::abs(tx*dy-ty*dx)-hx*ay-hy*ax;
+        // L1 length >= L2 length, hence this is a conservative distance bound.
+        return normal_gap>0&&ax+ay>0?normal_gap/(ax+ay):0;
+    }
+};
+class Tree {
+    struct Node { Box box; std::size_t id,left,right; };
+    static constexpr std::size_t leaf=std::numeric_limits<std::size_t>::max();
+    std::vector<Node> nodes_;
+    std::vector<std::size_t> ids_;
+    std::size_t build(const std::vector<Box>& boxes,std::size_t lo,std::size_t hi) {
+        Box bounds=boxes[ids_[lo]];
+        for(auto i=lo+1;i<hi;++i) bounds=unite(bounds,boxes[ids_[i]]);
+        const auto n=nodes_.size();
+        nodes_.push_back({bounds,ids_[lo],leaf,leaf});
+        if(hi-lo>1) {
+            const int axis=(bounds.hi[1]-bounds.lo[1]>bounds.hi[0]-bounds.lo[0])?1:0;
+            const auto mid=lo+(hi-lo)/2;
+            std::nth_element(ids_.begin()+lo,ids_.begin()+mid,ids_.begin()+hi,[&](auto a,auto b) {
+                const auto center=[&](auto i) {
+                    const auto& box=boxes[i];
+                    return static_cast<long double>(box.lo[axis])/2+static_cast<long double>(box.hi[axis])/2;
+                };
+                const auto ca=center(a),cb=center(b);
+                // Nonfinite centers sort by ID after finite centers.
+                if(std::isfinite(ca)!=std::isfinite(cb)) return std::isfinite(ca);
+                return std::isfinite(ca)&&ca!=cb ? ca<cb : a<b;
+            });
+            const auto l=build(boxes,lo,mid),r=build(boxes,mid,hi);
+            nodes_[n].left=l; nodes_[n].right=r;
+        }
+        return n;
+    }
+    template<class F> bool visit(std::size_t n,const Ray& ray,Stats& stats,double* gap,F& f) const {
+        const auto& node=nodes_[n];
+        ++stats.index_box_tests;
+        const auto sep=ray.separation(node.box);
+        if(sep>0) {
+            if(gap) *gap=std::min(*gap,static_cast<double>(sep)*0.999999999999);
+            return false;
+        }
+        if(node.left==leaf) return f(node.id);
+        return visit(node.left,ray,stats,gap,f)||visit(node.right,ray,stats,gap,f);
+    }
+public:
+    void build(const std::vector<Box>& boxes) {
+        ids_.resize(boxes.size());
+        for(std::size_t i=0;i<ids_.size();++i) ids_[i]=i;
+        nodes_.clear();
+        if(!ids_.empty()) {nodes_.reserve(2*ids_.size()-1);build(boxes,0,ids_.size());}
+    }
+    void refit(const std::vector<Box>& boxes) {
+        for(auto it=nodes_.rbegin();it!=nodes_.rend();++it)
+            it->box=it->left==leaf?boxes[it->id]:unite(nodes_[it->left].box,nodes_[it->right].box);
+    }
+    template<class F> bool visit(Vec2 a,Vec2 b,double pad,Stats& stats,double* gap,F f) const {
+        return !nodes_.empty()&&visit(0,Ray(a,b,pad),stats,gap,f);
+    }
+};
+} // namespace
+
+struct Evaluator::Index {
+    Tree fixed,mobile;
+    std::vector<Vec2> positions;
+    std::vector<Box> boxes;
+    double last_time=-1;
+    explicit Index(const World& w,Stats& stats) {
+        std::vector<Box> static_boxes;
+        for(const auto& o:w.obstacles()) static_boxes.push_back(disc_box(o.center,o.radius));
+        for(const auto& p:w.polygons()) static_boxes.push_back(polygon_box(p));
+        fixed.build(static_boxes); ++stats.index_builds;
+        positions.resize(w.size()); boxes.resize(w.size());
+    }
+    void update(const World& w,double time,Stats& stats) {
+        if(time==last_time) return;
+        for(std::size_t i=0;i<w.size();++i) {
+            positions[i]=w.position(i,time);
+            boxes[i]=disc_box(positions[i],w.robot(i).radius);
+        }
+        if(last_time<0) {mobile.build(boxes);++stats.index_builds;}
+        else {mobile.refit(boxes);++stats.index_refits;}
+        last_time=time;
+    }
+};
+Evaluator::Evaluator(const World& world,Method method):world_(world),method_(method) {
+    if(method==Method::IndexedExact||method==Method::IndexedCache)
+        index_=std::make_unique<Index>(world,stats_);
+}
+Evaluator::~Evaluator()=default;
+
 LinkState Evaluator::query(std::size_t a, std::size_t b, double time) {
     valid_time(time);
     if (a == b || a >= world_.size() || b >= world_.size())
@@ -134,7 +264,8 @@ LinkState Evaluator::query(std::size_t a, std::size_t b, double time) {
     if (a > b) std::swap(a, b);
     ++stats_.queries;
     const auto key = std::make_pair(a, b);
-    if (method_ == Method::CertifiedCache) {
+    const bool cached=method_==Method::CertifiedCache||method_==Method::IndexedCache;
+    if (cached) {
         const auto it = clear_.find(key);
         if (it != clear_.end() && time >= it->second.start && time < it->second.end) {
             ++stats_.cache_hits;
@@ -145,26 +276,49 @@ LinkState Evaluator::query(std::size_t a, std::size_t b, double time) {
     LinkState result;
     double static_gap = std::numeric_limits<double>::infinity();
     double mobile_gap = std::numeric_limits<double>::infinity();
-    for (const auto& o : world_.obstacles()) {
-        ++stats_.obstacle_checks;
-        const double gap = distance_to_segment(o.center,pa,pb)-o.radius;
-        if (gap <= margin) { result.static_blocked = true; break; }
-        static_gap = std::min(static_gap,gap);
+    if(index_) {
+        index_->update(world_,time,stats_);
+        // Both indexed modes traverse the SAME boxes with SAME padding.
+        // On pruning, the separating-axis gap lower-bounds clearance to every
+        // obstacle in that subtree. Reuse certificates can use this bound.
+        constexpr double pad=2*margin;
+        result.static_blocked=index_->fixed.visit(pa,pb,pad,stats_,cached?&static_gap:nullptr,[&](std::size_t i) {
+            ++stats_.obstacle_checks;
+            const auto& discs=world_.obstacles();
+            const double gap=i<discs.size()?distance_to_segment(discs[i].center,pa,pb)-discs[i].radius
+                :distance_to_polygon(pa,pb,world_.polygons()[i-discs.size()]);
+            static_gap=std::min(static_gap,gap);
+            return gap<=margin;
+        });
+        result.mobile_blocked=index_->mobile.visit(pa,pb,pad,stats_,cached?&mobile_gap:nullptr,[&](std::size_t i) {
+            if(i==a||i==b) return false;
+            ++stats_.obstacle_checks;
+            const double gap=distance_to_segment(index_->positions[i],pa,pb)-world_.robot(i).radius;
+            mobile_gap=std::min(mobile_gap,gap);
+            return gap<=margin;
+        });
+    } else {
+        for (const auto& o : world_.obstacles()) {
+            ++stats_.obstacle_checks;
+            const double gap = distance_to_segment(o.center,pa,pb)-o.radius;
+            if (gap <= margin) { result.static_blocked = true; break; }
+            static_gap = std::min(static_gap,gap);
+        }
+        if (!result.static_blocked) for(const auto& polygon:world_.polygons()) {
+            ++stats_.obstacle_checks;
+            const double gap=distance_to_polygon(pa,pb,polygon);
+            if(gap<=margin) {result.static_blocked=true; break;}
+            static_gap=std::min(static_gap,gap);
+        }
+        for (std::size_t i=0; i<world_.size(); ++i) {
+            if (i==a || i==b) continue;
+            ++stats_.obstacle_checks;
+            const double gap = distance_to_segment(world_.position(i,time),pa,pb)-world_.robot(i).radius;
+            if (gap <= margin) { result.mobile_blocked = true; break; }
+            mobile_gap = std::min(mobile_gap,gap);
+        }
     }
-    if (!result.static_blocked) for(const auto& polygon:world_.polygons()) {
-        ++stats_.obstacle_checks;
-        const double gap=distance_to_polygon(pa,pb,polygon);
-        if(gap<=margin) {result.static_blocked=true; break;}
-        static_gap=std::min(static_gap,gap);
-    }
-    for (std::size_t i=0; i<world_.size(); ++i) {
-        if (i==a || i==b) continue;
-        ++stats_.obstacle_checks;
-        const double gap = distance_to_segment(world_.position(i,time),pa,pb)-world_.robot(i).radius;
-        if (gap <= margin) { result.mobile_blocked = true; break; }
-        mobile_gap = std::min(mobile_gap,gap);
-    }
-    if (method_ == Method::CertifiedCache) {
+    if (cached) {
         if (result.blocked()) {
             clear_.erase(key);
         } else {

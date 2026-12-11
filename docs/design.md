@@ -28,14 +28,14 @@ Initial local C++17 -O2 geometry smoke benchmark, seed 42, 60 samples, 50 x 50 m
 | 100 | 43732 | 3868030 | 2133030 | 0 |
 | 200 | 173153 | 27592941 | 19495541 | 0 |
 
-These are one synthetic run, not network throughput or a demonstration of real-time simulation. The baseline has no spatial index. Running-time measurements from the CLI are environment-dependent. A strong baseline should share spatial indexing and candidate selection with the cache implementation, and compare the same packet events across both methods.
+These are one synthetic run, not network throughput or a demonstration of real-time simulation. The baseline has no spatial index. Running-time measurements from the CLI are environment-dependent. v0.5 implements a stronger baseline sharing spatial indexing and candidate selection with the cached method; see [indexed geometry and experiments](spatial-v0.5.md).
 
 ## 5. Milestones
 
 1. Geometry MVP (complete in v0.1): reference implementation, conservative reuse, deterministic tests, microbenchmark.
 2. Packet-level MVP (v0.2): discrete-event scheduling, configurable traffic, threshold-based reception and queues. See [event model](network-v0.2.md). v0.3 (implemented): simplified single-channel contention, interference and half-duplex, see [MAC model](mac-v0.3.md); not IEEE 802.11 compliant. Maintain independent propagation library.
 3. Configurable industrial geometry (v0.4 completed): convex polygons, piecewise-linear paths, scene loader and replay traces. See [scene model](scenario-v0.4.md).
-4. Strong geometry baseline: common spatial index, static polygons, realistic trajectories, profiling and accuracy regression.
-5. System evaluation: PDR, throughput, latency, memory and runtime versus node count, offered traffic and obstacle density; scenario visualization and repeated seeds. Define supported scale using explicit runtime/memory limits and traffic conditions. Optional comparison against ns-3 and small RF measurements to assess physical-model validity.
+4. Strong geometry baseline (v0.5): common BVH, full-delivery regression, isolated benchmark runner and synthetic aisle-trajectory sweeps.
+5. System evaluation: PDR, throughput, latency, memory and runtime versus node count, offered traffic and obstacle density; scenario visualization and formal repeated-seed experiments. Define supported scale using explicit runtime/memory limits and traffic conditions. Optional comparison against ns-3 and small RF measurements to assess physical-model validity.
 
 Core experiment: identical environment and packet configuration, only geometry evaluation method changes. No claim of novelty or speedup beyond measured conditions.

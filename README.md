@@ -4,7 +4,7 @@
 
 AMRNetSim is a course project exploring packet-level wireless network simulation for autonomous mobile robots in industrial environments. Robots can act as both communication endpoints and moving occluders.
 
-## Current status (v0.4: configurable industrial scenes)
+## Current status (v0.5: spatial indexing and controlled benchmarking)
 
 - Independent C++17 core: 2D moving disc robots, static discs and convex polygon obstacles, direct-path obstruction detection.
 - Exact per-query reference and conservative clearance-based cache.
@@ -17,6 +17,8 @@ AMRNetSim is a course project exploring packet-level wireless network simulation
 - Separate loss counters for sensitivity, SINR, half-duplex and queue overflow; hidden-terminal and near/far tests.
 - Immutable, continuous piecewise-linear waypoint trajectories with stop/turn/speed-change support and globally bounded cache certificates.
 - Dependency-free scenario files, warehouse shelves and equipment, configurable MAC/radio/traffic, per-receiver event and geometry CSV traces.
+- Static and refittable moving bounding-volume hierarchies (BVH); four geometry methods sharing the same network/MAC core.
+- Reproducible workload sweeps, isolated-process timing/RSS, ordered delivery fingerprints and direct trace equality regression.
 
 The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **v0.3 is a simplified, slotted, one-attempt CSMA/CA model, not a standards-compliant Wi-Fi implementation.** It neglects propagation time for MAC and reception overlap, freezes power per frame, and has no ACK/retry, exponential backoff, detailed PHY/PER, routing or interactive visualization. No external simulator dependency is required. RF parameters are synthetic.
 
@@ -90,10 +92,21 @@ The second argument is optional; use a new or empty directory. It exports geomet
 
 The scene format is a small text DSL using SI units, with strict validation and no external dependency. See [v0.4 scene format and validation](docs/scenario-v0.4.md) for directives and examples. The warehouse contains 12 robots on parallel aisle lanes, six rectangular shelves, one angled convex equipment obstacle and one disc. Waypoints produce physically continuous positions but not dynamically continuous velocities; it is not a collision avoidance or dynamics simulator.
 
+### Indexed geometry and controlled benchmarks (v0.5)
+
+```bash
+./build/amr_benchmark scenarios/warehouse.amr index_cache
+python3 scripts/benchmark.py --nodes 50 100 200 --repeats 3 --out benchmarks/scaling
+python3 scripts/benchmark.py --nodes 500 --repeats 1 --out benchmarks/500
+python3 scripts/benchmark.py --nodes 50 --speeds 0 1 2 --densities 0 0.5 1 --periods 0.05 0.2 --repeats 3 --out benchmarks/sensitivity
+```
+
+The benchmark CLI accepts `exact`, `cache`, `index`, and `index_cache`. The runner generates each scenario once and gives it to all four methods; it rejects pending copies or differing ordered event fingerprints. It saves generated scenarios, raw runs and median/min/max summaries, including wall time, peak RSS, geometry operations and cache hits. Use a new output directory. See [v0.5 benchmark design](docs/spatial-v0.5.md).
+
 ## Research scope
 
-Compare a reference that recomputes direct-path geometry at every query against a cache that reuses a clear link only during a conservative validity interval derived from endpoint and blocker motion. Keep the propagation model identical across both methods. The objective is to measure how much redundant geometry work can be removed, not to claim real-world RF accuracy or global research novelty.
+Compare per-query geometry against a cache that reuses a clear link only during a conservative validity interval derived from endpoint and blocker motion. In v0.5 the primary comparison is indexed exact versus indexed cache; the original unindexed pair is an ablation. Keep the propagation model identical across both methods. The objective is to measure how much redundant geometry work can be removed, not to claim real-world RF accuracy or global research novelty.
 
-Initial geometry target: 100–200 nodes; v0.3 has a 200-node shared-channel demonstration under a specified synthetic workload. Final scale and real-world fidelity remain to be measured.
+The scale benchmark covers 50–500 nodes under explicit synthetic traffic assumptions; completion does not imply real-time operation, a maximum supported node count, or reliable communication. Final scale and real-world fidelity remain to be established.
 
 See [design and validation](docs/design.md) for assumptions, derivation, limitations and planned network functionality.

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(AMRNetSim VERSION 0.4.0 LANGUAGES CXX)
+project(AMRNetSim VERSION 0.5.0 LANGUAGES CXX)
 
 add_library(amr_geometry src/geometry.cpp)
 target_include_directories(amr_geometry PUBLIC include)
@@ -39,6 +39,9 @@ endif()
 add_executable(amr_scenario apps/scenario_demo.cpp)
 target_link_libraries(amr_scenario PRIVATE amr_scene)
 
+add_executable(amr_benchmark apps/benchmark.cpp)
+target_link_libraries(amr_benchmark PRIVATE amr_scene)
+
 include(CTest)
 if(BUILD_TESTING)
   add_executable(amr_geometry_tests tests/geometry_test.cpp)
@@ -61,8 +64,15 @@ if(BUILD_TESTING)
   add_test(NAME scenario COMMAND amr_scenario_tests)
   add_test(NAME scenario_crossing COMMAND amr_scenario "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/crossing.amr")
   add_test(NAME scenario_warehouse COMMAND amr_scenario "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/warehouse.amr")
+  add_executable(amr_spatial_tests tests/spatial_test.cpp)
+  target_link_libraries(amr_spatial_tests PRIVATE amr_scene)
+  add_test(NAME spatial COMMAND amr_spatial_tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/crossing.amr"
+    "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/warehouse.amr")
   find_package(Python3 COMPONENTS Interpreter QUIET)
   if(Python3_Interpreter_FOUND)
+    add_test(NAME benchmark_smoke COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/benchmark_test.py" $<TARGET_FILE:amr_benchmark>)
     add_test(NAME scenario_trace COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/trace_test.py" $<TARGET_FILE:amr_scenario>
       "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/warehouse.amr")

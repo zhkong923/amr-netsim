@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -67,19 +68,25 @@ struct LinkState {
 
 struct Stats {
     std::uint64_t queries{}, obstacle_checks{}, cache_hits{};
+    std::uint64_t index_box_tests{}, index_builds{}, index_refits{};
 };
 
-enum class Method { Exact, CertifiedCache };
+enum class Method { Exact, CertifiedCache, IndexedExact, IndexedCache };
 
 // Cache only a wholly clear ray. Blocked or near-tangent rays are recomputed.
 // Validity is conservative for this geometry, not a physical RF guarantee.
 class Evaluator {
 public:
-    Evaluator(const World& world, Method method) : world_(world), method_(method) {}
+    Evaluator(const World& world, Method method);
+    ~Evaluator();
+    Evaluator(const Evaluator&) = delete;
+    Evaluator& operator=(const Evaluator&) = delete;
     LinkState query(std::size_t a, std::size_t b, double time);
     const Stats& stats() const noexcept { return stats_; }
 private:
     struct Interval { double start, end; };
+    struct Index;
+    std::unique_ptr<Index> index_;
     const World& world_;
     Method method_;
     Stats stats_;
