@@ -38,6 +38,7 @@ These are one synthetic run, not network throughput or a demonstration of real-t
 4. Strong geometry baseline (v0.5): common BVH, full-delivery regression, isolated benchmark runner and synthetic aisle-trajectory sweeps.
 5. Independent blocked/clear group certificates and witness revalidation (v0.6); see [method](cache-v0.6.md).
 6. Offline interactive replay (v0.7): see [replay](replay-v0.7.md).
-7. System evaluation: PDR, throughput, latency, memory and runtime versus node count, offered traffic and obstacle density; scenario visualization and formal repeated-seed experiments. Define supported scale using explicit runtime/memory limits and traffic conditions. Optional comparison against ns-3 and small RF measurements to assess physical-model validity.
+7. Local scenario workbench (v1.0): see [guide](workbench-v1.0.md).
+8. System evaluation (initial multi-seed and longer workloads complete; RF validation remains out of scope): PDR, throughput, latency, memory and runtime versus node count, offered traffic and obstacle density; scenario visualization and formal repeated-seed experiments. Define supported scale using explicit runtime/memory limits and traffic conditions. Optional comparison against ns-3 and small RF measurements to assess physical-model validity.
 
 Core experiment: identical environment and packet configuration, only geometry evaluation method changes. No claim of novelty or speedup beyond measured conditions.

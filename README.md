@@ -4,7 +4,7 @@
 
 AMRNetSim is a course project exploring packet-level wireless network simulation for autonomous mobile robots in industrial environments. Robots can act as both communication endpoints and moving occluders.
 
-## Current status (v0.7: offline interactive network replay)
+## Current status (v1.0: local simulation workbench)
 
 - Independent C++17 core: 2D moving disc robots, static discs and convex polygon obstacles, direct-path obstruction detection.
 - Exact per-query reference and conservative clearance-based cache.
@@ -21,8 +21,21 @@ AMRNetSim is a course project exploring packet-level wireless network simulation
 - Reproducible workload sweeps, isolated-process timing/RSS, ordered delivery fingerprints and direct trace equality regression.
 - Independent static/mobile certificates for clear and blocked states; expired blocked-state witnesses are rechecked before a full BVH query.
 - Self-contained offline HTML replay: exact waypoint interpolation, packet-outcome links, playback, time scrubbing, node/outcome filters, per-delivery details, cumulative PDR and method comparison.
+- Loopback-only graphical scenario workbench with editable map, drag-and-drop robot placement, obstacle creation/deletion, scenario source, radio/traffic parameters and verified C++ execution.
 
-The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **v0.3 is a simplified, slotted, one-attempt CSMA/CA model, not a standards-compliant Wi-Fi implementation.** It neglects propagation time for MAC and reception overlap, freezes power per frame, and has no ACK/retry, exponential backoff, detailed PHY/PER, routing or interactive visualization. No external simulator dependency is required. RF parameters are synthetic.
+The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **v0.3 is a simplified, slotted, one-attempt CSMA/CA model, not a standards-compliant Wi-Fi implementation.** It neglects propagation time for MAC and reception overlap, freezes power per frame, and has no ACK/retry, exponential backoff, detailed PHY/PER, or routing. No external simulator dependency is required. RF parameters are synthetic.
+
+## Quick start (Ubuntu 24.04)
+
+```bash
+sudo apt install build-essential cmake python3
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+python3 scripts/workbench.py
+```
+
+Open **http://127.0.0.1:8765** in your browser. Load a scene, drag/add/remove robots and shelves, edit radio parameters and periodic traffic, click Run, and inspect the verified replay. The exact .amr source is always editable and can be imported/exported. No Python packages or JavaScript build step are required. Keep the terminal running; Ctrl+C stops the local server. Output lives under `traces/workbench/<run-id>/`. The workbench is designed for the local machine only, not public deployment. See [workbench guide](docs/workbench-v1.0.md) and [course project technical report (Chinese)](docs/report-v1.0.md).
 
 ## Build on Ubuntu 24.04
 

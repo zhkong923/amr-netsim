@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Loopback-only AMRNetSim scenario editor and verified simulation runner."""
+import argparse
+import json
+import re
+import secrets
+import subprocess
+import threading
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from replay import build
+
+ROOT = Path(__file__).resolve().parents[1]
+MAX_SCENE_BYTES = 1_000_000
+PRESETS = {"warehouse": ROOT / "scenarios/warehouse.amr",
+           "crossing": ROOT / "scenarios/crossing.amr"}
+
+
+class Workbench(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, port, exe, runs, timeout=90):
+        super().__init__(("127.0.0.1", port), Handler)
+        self.exe = Path(exe).resolve()
+        self.runs = Path(runs).resolve()
+        self.runs.mkdir(parents=True, exist_ok=True)
+        self.timeout = timeout
+        self.token = secrets.token_hex(32)
+        self.lock = threading.Lock()
+        self.origin = f"http://127.0.0.1:{self.server_port}"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send_bytes(self, status, body, content_type, download=None):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if download:
+            self.send_header("Content-Disposition", f'attachment; filename="{download}"')
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def json(self, status, data):
+        self.send_bytes(status, json.dumps(data, ensure_ascii=False).encode(),
+                        "application/json; charset=utf-8")
+
+    def valid_host(self):
+        # Defend against DNS rebinding; never bind to an external interface.
+        return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
+
+    def do_GET(self):
+        if not self.valid_host():
+            self.json(403, {"error": "use the printed 127.0.0.1 URL"})
+            return
+        route = urlsplit(self.path).path
+        if route == "/":
+            html = (ROOT / "viewer/workbench.html").read_text(encoding="utf-8")
+            self.send_bytes(200, html.replace("__WORKBENCH_TOKEN__", self.server.token).encode(),
+                            "text/html; charset=utf-8")
+        elif route.startswith("/api/preset/") and route.rsplit("/", 1)[-1] in PRESETS:
+            preset = PRESETS[route.rsplit("/", 1)[-1]]
+            self.send_bytes(200, preset.read_bytes(), "text/plain; charset=utf-8")
+        else:
+            match = re.fullmatch(r"/runs/([0-9a-f]{32})/(replay\.html|scenario\.amr)", route)
+            if not match:
+                self.json(404, {"error": "not found"})
+                return
+            path = self.server.runs / match[1] / match[2]
+            if not path.is_file() or not (path.parent / "replay.html").is_file():
+                self.json(404, {"error": "completed run not found"})
+                return
+            is_html = path.suffix == ".html"
+            self.send_bytes(200, path.read_bytes(),
+                            "text/html; charset=utf-8" if is_html else "text/plain; charset=utf-8",
+                            None if is_html else "scenario.amr")
+
+    def do_POST(self):
+        if not self.valid_host() or self.headers.get("Origin") != self.server.origin or (
+                self.headers.get("X-AMR-Token") != self.server.token):
+            self.json(403, {"error": "invalid local workbench request"})
+            return
+        if urlsplit(self.path).path != "/api/run":
+            self.json(404, {"error": "not found"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        if self.headers.get_content_type() != "text/plain" or not 0 < length <= MAX_SCENE_BYTES:
+            self.json(400, {"error": "scenario must be UTF-8 plain text, at most 1 MB"})
+            return
+        if not self.server.lock.acquire(blocking=False):
+            self.json(409, {"error": "another simulation is running"})
+            return
+        try:
+            scene = self.rfile.read(length).decode("utf-8")
+            if not scene.strip() or "\x00" in scene:
+                self.json(400, {"error": "invalid scenario text"})
+                return
+            ident = uuid.uuid4().hex
+            directory = self.server.runs / ident
+            directory.mkdir()
+            path = directory / "scenario.amr"
+            path.write_text(scene, encoding="utf-8")
+            result = subprocess.run([str(self.server.exe), str(path), str(directory / "trace"), "--indexed"],
+                                    capture_output=True, text=True, timeout=self.server.timeout)
+            (directory / "run.log").write_text(result.stdout + result.stderr, encoding="utf-8")
+            if result.returncode:
+                self.json(422, {"error": (result.stderr or result.stdout or "simulation failed")[-6000:]})
+                return
+            data = build(directory / "trace", directory / "replay.html")
+            self.json(200, {"run": ident, "replay": f"/runs/{ident}/replay.html",
+                            "scenario": f"/runs/{ident}/scenario.amr",
+                            "nodes": len(data["robots"]), "events": len(data["events"]),
+                            "summary": data["summary"], "log": result.stdout})
+        except subprocess.TimeoutExpired:
+            self.json(408, {"error": "simulation exceeded timeout; reduce nodes/traffic/duration"})
+        except (OSError, ValueError, KeyError, UnicodeError) as exc:
+            self.json(400, {"error": str(exc)})
+        finally:
+            self.server.lock.release()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--exe", type=Path, default=ROOT / "build/amr_scenario")
+    p.add_argument("--runs", type=Path, default=ROOT / "traces/workbench")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--timeout", type=int, default=90)
+    a = p.parse_args()
+    if not a.exe.is_file() or not 0 <= a.port <= 65535 or not 1 <= a.timeout <= 600:
+        p.error("build amr_scenario first; invalid port/timeout")
+    server = Workbench(a.port, a.exe, a.runs, a.timeout)
+    print(f"AMRNetSim workbench: {server.origin} (Ctrl+C to stop)", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

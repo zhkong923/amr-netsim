@@ -1,0 +1,71 @@
+"""End-to-end HTTP test with real C++ simulation, plus optional JS logic smoke."""
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import urllib.error
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from workbench import Workbench
+
+
+def request(url, body=None, headers=None, expected=200):
+    req = urllib.request.Request(url, data=body, headers=headers or {})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            assert r.status == expected, r.status
+            return r.read()
+    except urllib.error.HTTPError as e:
+        assert e.code == expected, (e.code, expected)
+        return e.read()
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    server = Workbench(0, sys.argv[1], tmp, timeout=10)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        url = server.origin
+        html = request(url + "/").decode()
+        token = re.search(r'const TOKEN="([0-9a-f]{64})"', html)[1]
+        assert "__WORKBENCH_TOKEN__" not in html
+        scene = request(url + "/api/preset/crossing")
+        headers = {"Content-Type": "text/plain; charset=utf-8", "X-AMR-Token": token, "Origin": url}
+        request(url + "/api/run", scene, {"Content-Type": "text/plain"}, 403)
+        request(url + "/api/run", scene, dict(headers, Origin="http://example.invalid"), 403)
+        request(url + "/api/run", b"invalid scene", headers, 422)
+        request(url + "/api/preset/missing", expected=404)
+        request(url + "/runs/../scenario.amr", expected=404)
+        # Concurrent run admission is bounded to one.
+        server.lock.acquire()
+        try:
+            request(url + "/api/run", scene, headers, 409)
+        finally:
+            server.lock.release()
+        result = json.loads(request(url + "/api/run", scene, headers))
+        assert result["nodes"] == 3 and result["events"] == 41
+        assert "delivery_mismatches=0,same_schedule=1" in result["log"]
+        assert [s["method"] for s in result["summary"]] == ["index", "witness_cache"]
+        replay = request(url + result["replay"]).decode()
+        assert '"method":"witness_cache"' in replay
+        assert request(url + result["scenario"]) == scene
+        saved = pathlib.Path(tmp) / result["run"]
+        assert (saved / "trace/deliveries.csv").is_file()
+        assert (saved / "run.log").is_file()
+        node = shutil.which("node")
+        if node:
+            test_html = pathlib.Path(tmp) / "workbench.html"
+            test_html.write_text(html, encoding="utf-8")
+            subprocess.run([node, str(ROOT / "tests/workbench_ui_test.js"), str(test_html),
+                            str(ROOT / "scenarios/crossing.amr")], check=True)
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+print("workbench integration tests passed")
