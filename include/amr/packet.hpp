@@ -1,6 +1,7 @@
 #pragma once
 
 #include "amr/simulator.hpp"
+#include "amr/geometry.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -30,6 +31,8 @@ struct Delivery {
     std::optional<double> received_dbm;
     // Only present for the shared-channel model.
     std::optional<double> min_sinr_db{};
+    std::optional<Tick> transmission_started{};
+    std::optional<LinkState> blockage{};
 };
 
 } // namespace amr

@@ -52,11 +52,12 @@ private:
     };
     struct Frame {
         Packet packet;
-        Tick end;
+        Tick start, end;
         std::vector<double> dbm;
         std::vector<long double> mw;
         std::vector<double> min_sinr;
         std::vector<bool> half_duplex;
+        std::vector<LinkState> blockage;
     };
 
     Tick next_slot() const;
@@ -70,7 +71,8 @@ private:
     void assess();
     void update_cca();
     void deliver(const Packet& p, NodeId rx, Outcome outcome,
-                 std::optional<double> power, std::optional<double> sinr);
+                 std::optional<double> power, std::optional<double> sinr,
+                 std::optional<Tick> started={}, std::optional<LinkState> blockage={});
     template<class F> void each_receiver(const Packet& packet, F&& f) {
         if (packet.destination) f(*packet.destination);
         else for (NodeId id=0; id<world_.size(); ++id) if (id!=packet.source) f(id);

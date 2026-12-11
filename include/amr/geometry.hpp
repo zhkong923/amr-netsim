@@ -14,10 +14,18 @@ struct Vec2 {
 
 // Metres, seconds, metres/second. A robot is both a radio and a disc occluder.
 // Endpoints are excluded from their own direct ray's occluders.
+struct Waypoint {
+    double time;
+    Vec2 position;
+};
+
 struct Robot {
     Vec2 initial;
     Vec2 velocity;
     double radius{0.4};
+    // Nonempty: interpolate from initial at t=0, then hold last point.
+    // Constant velocity is only used when waypoints is empty.
+    std::vector<Waypoint> waypoints{};
 };
 
 struct Obstacle {
@@ -25,18 +33,26 @@ struct Obstacle {
     double radius;
 };
 
-// Immutable, constant-velocity motion; shared by both evaluators.
+// Strictly convex polygon, clockwise or counterclockwise on input.
+struct Polygon { std::vector<Vec2> vertices; };
+
+// Immutable motion and geometry; shared by both evaluators.
 class World {
 public:
-    explicit World(std::vector<Robot> robots, std::vector<Obstacle> obstacles = {});
+    explicit World(std::vector<Robot> robots, std::vector<Obstacle> obstacles = {},
+                   std::vector<Polygon> polygons = {});
     std::size_t size() const noexcept { return robots_.size(); }
     Vec2 position(std::size_t id, double time) const;
     const Robot& robot(std::size_t id) const { return robots_.at(id); }
     const std::vector<Obstacle>& obstacles() const noexcept { return obstacles_; }
+    const std::vector<Polygon>& polygons() const noexcept { return polygons_; }
     double max_speed() const noexcept { return max_speed_; }
+    double speed_bound(std::size_t id) const { return speed_bounds_.at(id); }
 private:
     std::vector<Robot> robots_;
     std::vector<Obstacle> obstacles_;
+    std::vector<Polygon> polygons_;
+    std::vector<double> speed_bounds_;
     double max_speed_{};
 };
 
@@ -71,6 +87,9 @@ private:
 };
 
 double distance_to_segment(Vec2 p, Vec2 a, Vec2 b);
+// Minimum distance to the closed, filled convex polygon (zero on intersection).
+// Polygon must have passed World validation.
+double distance_to_polygon(Vec2 a, Vec2 b, const Polygon& polygon);
 
 // Simplified log-distance plus binary excess loss (not a calibrated RF model).
 struct LossModel {

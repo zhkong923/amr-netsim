@@ -1,0 +1,170 @@
+#include "amr/scenario.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+using namespace amr;
+namespace fs=std::filesystem;
+struct Result {
+    NetworkStats net;
+    MacStats mac;
+    Stats geometry;
+    std::uint64_t events{};
+    double wall_ms{};
+    std::vector<Delivery> trace;
+};
+Result run(const Scenario& scene,Method method) {
+    Result r;
+    MacNetwork mac(scene.world,method,scene.mac);
+    mac.set_observer([&](const Delivery& d){r.trace.push_back(d);});
+    schedule_traffic(mac,scene);
+    const auto start=std::chrono::steady_clock::now();
+    mac.run_until(scene.duration);
+    r.wall_ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
+    r.net=mac.stats(); r.mac=mac.mac_stats(); r.geometry=mac.geometry_stats(); r.events=mac.executed_events();
+    return r;
+}
+bool equal(const Delivery& a,const Delivery& b) {
+    return a.packet.id==b.packet.id && a.packet.source==b.packet.source &&
+        a.packet.destination==b.packet.destination && a.packet.payload_bytes==b.packet.payload_bytes &&
+        a.packet.generated==b.packet.generated && a.receiver==b.receiver && a.completed==b.completed &&
+        a.outcome==b.outcome && a.received_dbm==b.received_dbm && a.min_sinr_db==b.min_sinr_db &&
+        a.transmission_started==b.transmission_started && a.blockage==b.blockage;
+}
+const char* header="method,generated,started,completed,queue_dropped_packets,intended_copies,received_copies,"
+    "weak_copies,interference_copies,half_duplex_copies,queue_dropped_copies,pending_copies,pdr_resolved,"
+    "mean_delay_ms,goodput_bps,cca_busy_slots,backoff_slots,peak_active,geometry_queries,geometry_checks,"
+    "cache_hits,events,wall_ms";
+void print(std::ostream& out,const char* name,const Result& r,Tick duration) {
+    const auto& n=r.net;
+    out<<std::setprecision(17)<<name<<','<<n.generated_packets<<','<<n.started_packets<<','<<n.completed_packets
+       <<','<<n.queue_dropped_packets<<','<<n.intended_copies<<','<<n.received_copies<<','<<n.weak_copies
+       <<','<<n.interference_copies<<','<<n.half_duplex_copies<<','<<n.queue_dropped_copies<<','<<n.pending_copies()
+       <<','<<n.delivery_ratio()<<','<<n.mean_delay_ms()<<','<<n.goodput_bps(duration)
+       <<','<<r.mac.cca_busy_slots<<','<<r.mac.backoff_slots<<','<<r.mac.peak_active<<','<<r.geometry.queries
+       <<','<<r.geometry.obstacle_checks<<','<<r.geometry.cache_hits<<','<<r.events<<','<<r.wall_ms<<'\n';
+}
+std::ofstream file(const fs::path& path) {
+    std::ofstream out(path);
+    if(!out) throw std::runtime_error("cannot write "+path.string());
+    out.exceptions(std::ios::badbit|std::ios::failbit);
+    out<<std::setprecision(17);
+    return out;
+}
+template<class T> void opt(std::ostream& out,const std::optional<T>& value) {
+    if(value) out<<*value;
+}
+void export_trace(const fs::path& dir,const Scenario& scene,const Result& exact,const Result& cached) {
+    if(fs::exists(dir) && (!fs::is_directory(dir) || !fs::is_empty(dir)))
+        throw std::runtime_error("trace destination must be a new or empty directory");
+    fs::create_directories(dir);
+    {
+        auto out=file(dir/"manifest.csv");
+        out<<"map_width_m,map_height_m,duration_ns,sample_period_ns,seed,nodes\n"
+           <<scene.map_size.x<<','<<scene.map_size.y<<','<<scene.duration<<','<<scene.sample_period<<','
+           <<scene.mac.seed<<','<<scene.world.size()<<'\n';
+    }
+    {
+        auto out=file(dir/"robots.csv"); out<<"id,radius_m\n";
+        for(NodeId i=0;i<scene.world.size();++i) out<<i<<','<<scene.world.robot(i).radius<<'\n';
+    }
+    {
+        auto out=file(dir/"trajectories.csv");out<<"id,time_s,x_m,y_m\n";
+        for(NodeId i=0;i<scene.world.size();++i) {
+            const auto& r=scene.world.robot(i);
+            out<<i<<",0,"<<r.initial.x<<','<<r.initial.y<<'\n';
+            for(const auto& w:r.waypoints) out<<i<<','<<w.time<<','<<w.position.x<<','<<w.position.y<<'\n';
+        }
+    }
+    {
+        auto out=file(dir/"obstacles.csv"); out<<"kind,id,vertex,x_m,y_m,radius_m\n";
+        std::size_t id=0;
+        for(const auto& o:scene.world.obstacles())
+            out<<"disc,"<<id++<<",0,"<<o.center.x<<','<<o.center.y<<','<<o.radius<<'\n';
+        for(const auto& p:scene.world.polygons()) {
+            std::size_t vertex=0;
+            for(auto v:p.vertices) out<<"polygon,"<<id<<','<<vertex++<<','<<v.x<<','<<v.y<<",\n";
+            ++id;
+        }
+    }
+    {
+        auto out=file(dir/"positions.csv"); out<<"time_ns,id,x_m,y_m\n";
+        for(Tick t=0;;) {
+            for(NodeId i=0;i<scene.world.size();++i) {
+                const auto p=scene.world.position(i,seconds(t));
+                out<<t<<','<<i<<','<<p.x<<','<<p.y<<'\n';
+            }
+            if(t==scene.duration) break;
+            t+=std::min(scene.sample_period,scene.duration-t);
+        }
+    }
+    {
+        auto out=file(dir/"deliveries.csv");
+        out<<"packet_id,source,destination,receiver,payload_bytes,generated_ns,tx_start_ns,completed_ns,"
+              "outcome,power_dbm,min_sinr_db,static_blocked,mobile_blocked\n";
+        for(const auto& d:cached.trace) {
+            out<<d.packet.id<<','<<d.packet.source<<',';
+            if(d.packet.destination) out<<*d.packet.destination; else out<<"broadcast";
+            out<<','<<d.receiver<<','<<d.packet.payload_bytes<<','<<d.packet.generated<<',';
+            opt(out,d.transmission_started); out<<','<<d.completed<<','<<outcome_name(d.outcome)<<',';
+            opt(out,d.received_dbm);out<<',';opt(out,d.min_sinr_db);out<<',';
+            if(d.blockage) out<<d.blockage->static_blocked;
+            out<<',';if(d.blockage) out<<d.blockage->mobile_blocked;
+            out<<'\n';
+        }
+    }
+    {
+        auto out=file(dir/"summary.csv");out<<header<<'\n';
+        print(out,"exact",exact,scene.duration);print(out,"cached",cached,scene.duration);
+    }
+}
+} // namespace
+
+int main(int argc,char** argv) {
+    try {
+        if(argc!=2 && argc!=3) throw std::invalid_argument("usage: amr_scenario <scene.amr> [new-trace-directory]");
+        const auto scene=amr::load_scenario(std::string(argv[1]));
+        // The comparison CLI retains two traces in memory. The simulation
+        // library itself does not impose this particular size limit.
+        std::uint64_t copies=0;
+        for(const auto& q:scene.traffic) {
+            const auto per=q.destination ? 1 : scene.world.size()-1;
+            if(q.count>2000000/per || q.count*per>2000000-copies)
+                throw std::invalid_argument("comparison CLI limit: 2 million intended copies");
+            copies+=q.count*per;
+        }
+        if(argc==3 && scene.duration/scene.sample_period>5000000/static_cast<Tick>(scene.world.size())-2)
+            throw std::invalid_argument("trace limit: 5 million position rows");
+        const auto exact=run(scene,amr::Method::Exact);
+        const auto cached=run(scene,amr::Method::CertifiedCache);
+        const auto common=std::min(exact.trace.size(),cached.trace.size());
+        std::size_t mismatches=std::max(exact.trace.size(),cached.trace.size())-common;
+        for(std::size_t i=0;i<common;++i) if(!equal(exact.trace[i],cached.trace[i])) ++mismatches;
+        const bool same_schedule=exact.events==cached.events &&
+            exact.net.generated_packets==cached.net.generated_packets &&
+            exact.net.started_packets==cached.net.started_packets &&
+            exact.net.completed_packets==cached.net.completed_packets &&
+            exact.net.pending_copies()==cached.net.pending_copies() &&
+            exact.mac.slot_events==cached.mac.slot_events &&
+            exact.mac.cca_busy_slots==cached.mac.cca_busy_slots &&
+            exact.mac.backoff_slots==cached.mac.backoff_slots &&
+            exact.mac.difs_slots==cached.mac.difs_slots &&
+            exact.mac.simultaneous_batches==cached.mac.simultaneous_batches &&
+            exact.mac.simultaneous_transmissions==cached.mac.simultaneous_transmissions &&
+            exact.mac.peak_active==cached.mac.peak_active;
+        std::cout<<"nodes="<<scene.world.size()<<",sim_seconds="<<amr::seconds(scene.duration)
+                 <<",polygons="<<scene.world.polygons().size()<<",discs="<<scene.world.obstacles().size()<<'\n';
+        std::cout<<header<<'\n';print(std::cout,"exact",exact,scene.duration);print(std::cout,"cached",cached,scene.duration);
+        std::cout<<"delivery_mismatches="<<mismatches<<",same_schedule="<<same_schedule<<'\n';
+        if(argc==3) {export_trace(argv[2],scene,exact,cached);std::cout<<"trace_dir="<<argv[2]<<'\n';}
+        return mismatches || !same_schedule || exact.net.pending_copies() || cached.net.pending_copies() ? 1 : 0;
+    } catch(const std::exception& e) {
+        std::cerr<<e.what()<<'\n'; return 2;
+    }
+}

@@ -37,7 +37,8 @@ bool equal(const Delivery& a,const Delivery& b) {
            a.packet.destination==b.packet.destination && a.packet.payload_bytes==b.packet.payload_bytes &&
            a.packet.generated==b.packet.generated && a.receiver==b.receiver &&
            a.completed==b.completed && a.outcome==b.outcome &&
-           a.received_dbm==b.received_dbm && a.min_sinr_db==b.min_sinr_db;
+           a.received_dbm==b.received_dbm && a.min_sinr_db==b.min_sinr_db &&
+           a.transmission_started==b.transmission_started && a.blockage==b.blockage;
 }
 void print(const char* name,const Run& r,Tick end) {
     const auto& s=r.net; const auto& m=r.mac; const auto& g=r.geometry;

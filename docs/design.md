@@ -2,7 +2,7 @@
 
 ## 1. Scope
 
-Industrial warehouse robots with wireless peer communication; no robot dynamics or task-planning requirement. The initial world uses immutable linear trajectories and circles at the same antenna height. Fixed obstacles are circles as a first approximation; shelves and other polygon geometry are future work. Coordinates use metres and simulation time uses seconds. Synthetic trajectories may overlap or leave the map: they are stress inputs, not a faithful warehouse-motion generator.
+Industrial warehouse robots with wireless peer communication; no robot dynamics or task-planning requirement. The initial v0.1 world used immutable linear trajectories and circles at the same antenna height. From v0.4, fixed obstacles also support strictly convex polygons, and continuous waypoint paths can change speed and direction; see the scene model. Coordinates use metres and simulation time uses seconds. Synthetic trajectories may overlap or leave the map: they are stress inputs, not a faithful warehouse-motion generator.
 
 A communication link's direct ray is the closed segment between antenna positions. A robot other than its two endpoints or a static obstacle obstructs it if its disc touches that segment (with a conservative numerical margin of 1e-9 m). Static and mobile blockage flags are tracked separately. No-blockage does not imply reception, nor does blockage imply loss of all RF paths.
 
@@ -34,7 +34,8 @@ These are one synthetic run, not network throughput or a demonstration of real-t
 
 1. Geometry MVP (complete in v0.1): reference implementation, conservative reuse, deterministic tests, microbenchmark.
 2. Packet-level MVP (v0.2): discrete-event scheduling, configurable traffic, threshold-based reception and queues. See [event model](network-v0.2.md). v0.3 (implemented): simplified single-channel contention, interference and half-duplex, see [MAC model](mac-v0.3.md); not IEEE 802.11 compliant. Maintain independent propagation library.
-3. Strong geometry baseline: common spatial index, static polygons, realistic trajectories, profiling and accuracy regression.
-4. System evaluation: PDR, throughput, latency, memory and runtime versus node count, offered traffic and obstacle density; scenario visualization and repeated seeds. Define supported scale using explicit runtime/memory limits and traffic conditions. Optional comparison against ns-3 and small RF measurements to assess physical-model validity.
+3. Configurable industrial geometry (v0.4 completed): convex polygons, piecewise-linear paths, scene loader and replay traces. See [scene model](scenario-v0.4.md).
+4. Strong geometry baseline: common spatial index, static polygons, realistic trajectories, profiling and accuracy regression.
+5. System evaluation: PDR, throughput, latency, memory and runtime versus node count, offered traffic and obstacle density; scenario visualization and repeated seeds. Define supported scale using explicit runtime/memory limits and traffic conditions. Optional comparison against ns-3 and small RF measurements to assess physical-model validity.
 
 Core experiment: identical environment and packet configuration, only geometry evaluation method changes. No claim of novelty or speedup beyond measured conditions.

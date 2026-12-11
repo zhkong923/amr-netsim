@@ -126,11 +126,12 @@ void MacNetwork::start(NodeId src) {
     const auto bytes=static_cast<std::uint64_t>(p.payload_bytes)+config_.radio.overhead_bytes;
     const Tick airtime=std::max<Tick>(1,duration_ticks(8.0L*bytes/config_.radio.bitrate_bps));
     auto f=std::make_shared<Frame>();
-    f->packet=p; f->end=checked_add(now(),airtime);
+    f->packet=p; f->start=now(); f->end=checked_add(now(),airtime);
     f->dbm.resize(world_.size(),-std::numeric_limits<double>::infinity());
     f->mw.resize(world_.size(),0);
     f->min_sinr.resize(world_.size(),std::numeric_limits<double>::infinity());
     f->half_duplex.resize(world_.size(),false);
+    f->blockage.resize(world_.size());
     const auto time=seconds(now());
     const auto a=world_.position(src,time);
     // Model all receivers, even if they are not the intended destination:
@@ -138,6 +139,7 @@ void MacNetwork::start(NodeId src) {
     for (NodeId i=0;i<world_.size();++i) if (i!=src) {
         const auto b=world_.position(i,time);
         const auto link=geometry_.query(src,i,time);
+        f->blockage[i]=link;
         const auto power=config_.radio.loss.received_dbm(config_.radio.tx_dbm,
             std::hypot(a.x-b.x,a.y-b.y),link);
         f->dbm[i]=power;
@@ -205,14 +207,15 @@ void MacNetwork::finish(const std::shared_ptr<Frame>& f) {
         const auto outcome=f->dbm[rx]<config_.radio.sensitivity_dbm ? Outcome::BelowSensitivity :
             f->half_duplex[rx] ? Outcome::HalfDuplex :
             f->min_sinr[rx]<config_.sinr_threshold_db ? Outcome::Interference : Outcome::Received;
-        deliver(f->packet,rx,outcome,f->dbm[rx],f->min_sinr[rx]);
+        deliver(f->packet,rx,outcome,f->dbm[rx],f->min_sinr[rx],f->start,f->blockage[rx]);
     });
     ensure_slot();
 }
 
 void MacNetwork::deliver(const Packet& p,NodeId rx,Outcome outcome,
-                         std::optional<double> power,std::optional<double> sinr) {
-    const Delivery d{p,rx,now(),outcome,power,sinr};
+                         std::optional<double> power,std::optional<double> sinr,
+                         std::optional<Tick> started,std::optional<LinkState> blockage) {
+    const Delivery d{p,rx,now(),outcome,power,sinr,started,blockage};
     stats_.record(d);
     const auto observer=observer_;
     if (observer) observer(d);

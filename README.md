@@ -4,9 +4,9 @@
 
 AMRNetSim is a course project exploring packet-level wireless network simulation for autonomous mobile robots in industrial environments. Robots can act as both communication endpoints and moving occluders.
 
-## Current status (v0.3: shared wireless channel)
+## Current status (v0.4: configurable industrial scenes)
 
-- Independent C++17 core: 2D moving disc robots, static disc obstacles, direct-path obstruction detection.
+- Independent C++17 core: 2D moving disc robots, static discs and convex polygon obstacles, direct-path obstruction detection.
 - Exact per-query reference and conservative clearance-based cache.
 - Stateless log-distance received-power model with configurable static/mobile excess loss.
 - Deterministic geometry tests and a reproducible scalability microbenchmark.
@@ -15,6 +15,8 @@ AMRNetSim is a course project exploring packet-level wireless network simulation
 - Identical event-by-event comparisons between the exact and cached geometry methods.
 - Independent shared-channel MAC: local energy sensing, slotted DIFS/backoff, simultaneous starts, half-duplex, cumulative interference and minimum-SINR reception decisions.
 - Separate loss counters for sensitivity, SINR, half-duplex and queue overflow; hidden-terminal and near/far tests.
+- Immutable, continuous piecewise-linear waypoint trajectories with stop/turn/speed-change support and globally bounded cache certificates.
+- Dependency-free scenario files, warehouse shelves and equipment, configurable MAC/radio/traffic, per-receiver event and geometry CSV traces.
 
 The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **v0.3 is a simplified, slotted, one-attempt CSMA/CA model, not a standards-compliant Wi-Fi implementation.** It neglects propagation time for MAC and reception overlap, freezes power per frame, and has no ACK/retry, exponential backoff, detailed PHY/PER, routing or interactive visualization. No external simulator dependency is required. RF parameters are synthetic.
 
@@ -32,6 +34,8 @@ ctest --test-dir build --output-on-failure
 ./build/amr_mac_demo sensed
 ./build/amr_mac_demo crossing
 ./build/amr_mac_demo fleet 200 10
+./build/amr_scenario scenarios/crossing.amr
+./build/amr_scenario scenarios/warehouse.amr traces/warehouse
 ```
 
 Without CMake, a direct compiler build also works:
@@ -50,6 +54,8 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Iinclude src/geometry.cpp src/simul
 /tmp/amr_mac_tests
 g++ -std=c++17 -O2 -Iinclude src/geometry.cpp src/simulator.cpp src/network.cpp src/mac.cpp apps/mac_demo.cpp -o /tmp/amr_mac_demo
 /tmp/amr_mac_demo fleet 200 10
+g++ -std=c++17 -O2 -Iinclude src/geometry.cpp src/simulator.cpp src/network.cpp src/mac.cpp src/scenario.cpp apps/scenario_demo.cpp -o /tmp/amr_scenario
+/tmp/amr_scenario scenarios/warehouse.amr
 ```
 
 ### Geometry demo (v0.1)
@@ -72,6 +78,17 @@ See [v0.2 event model](docs/network-v0.2.md) for definitions and test results.
 - `fleet 200 10`: moving radios, 2000 broadcast frames, 398000 intended receiver copies, shared-channel contention and interference.
 
 Every model compares all exact/cached receiver outcomes, timestamps, power and minimum SINR, plus MAC event counters. Exit status is nonzero for any mismatch or pending receiver copies at the chosen horizon. Fleet goodput sums replicated broadcast payload across receivers; it is not channel bitrate. See [v0.3 MAC model](docs/mac-v0.3.md) for model details, results and limitations.
+
+### Configurable scenes (v0.4)
+
+```bash
+./build/amr_scenario scenarios/warehouse.amr
+./build/amr_scenario scenarios/warehouse.amr traces/warehouse
+```
+
+The second argument is optional; use a new or empty directory. It exports geometry, exact waypoint trajectories, sampled robot positions, receiver-copy event records (including transmission start, static/mobile blockage and minimum SINR), and exact/cached summaries. Both methods use identical traffic; the CLI returns nonzero if delivered traces or MAC scheduling differ, or if copies remain pending.
+
+The scene format is a small text DSL using SI units, with strict validation and no external dependency. See [v0.4 scene format and validation](docs/scenario-v0.4.md) for directives and examples. The warehouse contains 12 robots on parallel aisle lanes, six rectangular shelves, one angled convex equipment obstacle and one disc. Waypoints produce physically continuous positions but not dynamically continuous velocities; it is not a collision avoidance or dynamics simulator.
 
 ## Research scope
 

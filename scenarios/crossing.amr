@@ -1,0 +1,14 @@
+# Two stationary radios and one robot moving across their direct path.
+# One static shelf additionally tests polygon geometry, outside the ray.
+map 20 10
+duration 4.2
+sample 0.1
+set sensitivity_dbm -50
+robot 0 0.4 5 5
+robot 1 0.4 15 5
+robot 2 0.4 10 3
+waypoint 2 1 10 3
+waypoint 2 3 10 7
+waypoint 2 4 12 7
+rect 7 8 13 9
+traffic 0 1 0 0.1 41 256
