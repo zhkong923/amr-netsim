@@ -78,7 +78,29 @@ Default and all-pairs are identical effective sizes here, a duplicate control. T
 | default | 1,048,576 | 6,988,053 | 2,581,057 | 1,350,231 | 561,311,978 | 43.231 | 62.49 |
 | all-pairs | 1,999,000 | 0 | 3,701,113 | 7,798,263 | 199,438,856 | 27.587 | 113.25 |
 
-The full table avoids replacements (default replacement fraction 58.26% of queries). More certificates survive to subsequent queries and witness revalidation succeeds more often; BVH box work decreases 64.47% compared with the default table. Wall time improves 1.57x relative to default and 1.61x relative to index, at the cost of ~50.76 MiB additional RSS relative to default. Together with the repeated 500-node capacity intervention, this identifies certificate replacement pressure as a substantial contributor to the observed loss of speedup in this workload, not necessarily its only cause. The timing and memory results are single-seed/single-run at 2000; user-machine reproduction is pending. No default cache-size change or new production capacity guarantee is proposed. PDR remains identical because this is a computation optimization, not a communication improvement.
+The full table avoids replacements (default replacement fraction 58.26% of queries). More certificates survive to subsequent queries and witness revalidation succeeds more often; BVH box work decreases 64.47% compared with the default table. Wall time improves 1.57x relative to default and 1.61x relative to index, at the cost of ~50.76 MiB additional RSS relative to default. Together with the repeated 500-node capacity intervention, this identifies certificate replacement pressure as a substantial contributor to the observed loss of speedup in this workload, not necessarily its only cause. The timing and memory results are single-seed/single-run at 2000; the author-machine console reproduction is recorded below. No default cache-size change or new production capacity guarantee is proposed. PDR remains identical because this is a computation optimization, not a communication improvement.
+
+### Ubuntu reproduction (author machine, 2026-12-13)
+
+The author ran all three documented commands on Ubuntu 24.04 (the i7-13650HX machine used for v1.1). All returned normally: 54 local cases/108 method runs, 24 small-profile runs and 3 large-profile runs. The scripts would raise on mismatched paired fingerprints or local outcomes. The supplied console output is archived as [local console CSV](v1.2-local-ubuntu-console.csv) and [profile console CSV](v1.2-profile-ubuntu-console.csv). All 54 pairs of printed global and 6 m PDR values match the development CSV when rounded to the console's four decimal places. All 27 profile replacement counts agree exactly with the development runs. Raw higher-precision CSVs (including RSS, fingerprints, wider cohorts, delays and geometry counters) still reside on the author's machine and are not reconstructed from console output.
+
+500-node median runtime across two repetitions per seed (ms; based on console values):
+
+| Seed | index | default | all-pairs | quarter | index/default speedup | index/quarter speedup |
+|---:|---:|---:|---:|---:|---:|---:|
+| 42 | 1135.50 | 693.05 | 701.70 | 1180.00 | 1.64x | 0.96x |
+| 43 | 1128.90 | 678.95 | 682.05 | 1171.75 | 1.66x | 0.96x |
+| 44 | 1120.65 | 672.15 | 671.05 | 1136.45 | 1.67x | 0.99x |
+
+The quarter-sized table was slower than index for all three seed medians again; the 0.99x result is a small effect susceptible to timing noise. At 2000 nodes (one run, seed 42):
+
+| Configuration | Wall s | Replacements | Speedup vs index |
+|---|---:|---:|---:|
+| index | 22.5360 | 0 | 1.00x |
+| default | 20.5726 | 6,988,053 | 1.10x |
+| all-pairs | 13.0620 | 0 | 1.73x |
+
+Full table reduces default runtime by 36.51% (1.575x speedup vs default), similar to 36.19% on development machine; the same replacement intervention reproduces the qualitative result on both machines. The feasibility and tradeoff conclusions already established in the development runs stand; author-machine measured RSS remains to be archived. This is still a single-seed/single-run 2000-node intervention, not a statistical confidence interval. New-build full CTest output has not been supplied yet.
 
 ## Related-model positioning
 
