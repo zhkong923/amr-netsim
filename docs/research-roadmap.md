@@ -41,3 +41,5 @@ v1.1 A/B/C passed on the author's Ubuntu 24.04 environment, including 18/18 CTes
 ## Focused v1.2 research extension
 
 The author approved deeper application and mechanism experiments: (G) generation-time local receiver cohorts on unchanged broadcast traces, (H) controlled certificate-capacity intervention with replacement counters, and (I) limited related-model positioning. These address scenario relevance and the observed high-scale speedup decline, without adding a new protocol or changing the default radio/geometry behavior. See [research-v1.2](research-v1.2.md).
+
+Development evidence for G/H is now complete: 54 local paired workload cases, 500-node repeated cache-size intervention and 2000-node single-seed controlled default/full-table comparison. Default cap unchanged. The author's updated-build regression and targeted reproduction are pending; the report incorporates the development results.
