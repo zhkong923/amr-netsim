@@ -50,3 +50,22 @@ python3 scripts/capacity.py --nodes 200 500 1000 1500 2000 \
 ```
 
 The Linux-only runner records both index and witness_cache, including failures, and uses a 30-second subprocess wall-clock deadline, 256 MiB peak RSS acceptance threshold and a protective 512 MiB address-space ceiling for each process. The workload is the existing warehouse generator: fixed approximate 4 m spacing, speed 1 m/s, shelf occupancy probability 0.5, three 256-byte broadcasts per node with 0.1 s period and seed 42. A pass requires zero pending copies, the expected number of receiver copies, measured RSS within budget and successful exit before timeout. A pair passing must also match event fingerprints. No requirement on PDR is imposed; low PDR is separately reported. Note the horizon grows with node count to permit queue drain. The test measures finite-batch CLI capacity, not perpetual realtime, routing capacity or graphical replay capacity.
+
+Measured on AMD EPYC 9V74, Debian 13, GCC 14.2, C++17 -O3, seed 42, one independent process per method. Full [raw results](v1.1-capacity.csv):
+
+| nodes | intended copies | index wall s | witness wall s | witness RSS MiB | PDR | paired check |
+|---:|---:|---:|---:|---:|---:|---|
+| 200 | 119,400 | 0.344 | 0.225 | 3.4 | 37.90% | match |
+| 500 | 748,500 | 2.323 | 1.451 | 9.5 | 15.87% | match |
+| 1000 | 2,997,000 | 9.498 | 6.102 | 30.6 | 8.08% | match |
+| 1500 | 6,745,500 | 23.836 | 15.395 | 60.9 | 5.17% | match |
+| 2000 | 11,994,000 (planned) | timeout | timeout | unobserved | unobserved | not comparable |
+
+Both methods completed all expected copies up to 1500 nodes on the tested grid with matching fingerprints. The optimized version was 1.55x faster than index at 1500 nodes but consumed more memory (60.9 vs 4.9 MiB). It simulated 4.8 s in 15.4 s (0.312 simulated seconds per wall second), so it is not real-time there. Both methods timed out at 2000 nodes under the specified budget; a timeout does not establish an intrinsic maximum or a memory failure. The highest paired passing tested configuration is 1500 nodes, not a claim that 1501 cannot run. The previous v1.0 repeated-seed experiments remain the principal evidence for acceleration; this single-seed stress experiment characterizes the finite-budget boundary. The low delivery ratio describes this specific all-to-all receiver-copy workload, not general warehouse communications reliability.
+
+## 5. Status
+
+- A: analytic controlled model audit passed, recorded in CTest configuration.
+- B: external ns-3 probe and comparison harness implemented; actual ns-3 execution pending on Ubuntu.
+- C: bounded single-seed CLI capacity measured and raw failures retained; cross-machine confirmation pending.
+- No change to the core channel, MAC or geometry algorithms. No claim of calibrated metal loss or full standards conformance.
