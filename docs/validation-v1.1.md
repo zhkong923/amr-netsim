@@ -24,7 +24,7 @@ python3 scripts/validate_propagation.py --out benchmarks/propagation_v11
 
 Result on the development environment (Debian 13, GCC 14.2, C++17 -O3): 29 cases / 69 packet copies, maximum absolute analytic power error 0 dB at exported precision; all blockage flags, isolated-link SINR values and outcomes match. [Raw results](v1.1-propagation.csv) are included. At 10 m the clear power is -40 dBm; effective loss of 20 dB reaches the sensitivity boundary (-60 dBm), and larger additional loss causes weak-signal drops. Combined flags add the two configured losses. The mobile crossing case gives 33 received and 8 weak copies. Actual trace evidence is not physical calibration.
 
-## 3. Independent ns-3 comparison (pending execution)
+## 3. Independent ns-3 comparison (passed on Ubuntu 24.04)
 
 Ubuntu 24.04 provides ns-3 3.41 via its [distribution package](https://packages.ubuntu.com/en/source/noble/all/ns3). The optional probe only links its core, mobility and propagation modules. It calls the real ns-3 LogDistancePropagationLossModel with explicit parameters; no AMR simulator code is linked.
 
@@ -40,7 +40,15 @@ python3 scripts/validate_propagation.py --ns3-probe build/ns3_propagation_probe 
 
 The script compares only distances strictly greater than 1 m; AMR clamps its path loss at 1 m, while the documented ns-3 model has a different short-distance convention. For obstructed samples, the Python oracle subtracts the prescribed effective losses from the independently computed ns-3 clear-link power. This verifies shared propagation arithmetic and loss composition, **not** ns-3 obstacle detection, Wi-Fi MAC equivalence, or real physical propagation. Residual tolerance: 1e-8 dB. Near-field cases remain analytic-only.
 
-The development environment does not contain the ns-3 libraries or headers; the probe is not yet compiled/executed against a real ns-3 installation. The included raw CSV deliberately has empty ns-3 columns. No external validation result is asserted.
+The original development environment did not contain ns-3; its bundled raw CSV deliberately has empty ns-3 columns. On 2026-12-13, the project author's Ubuntu 24.04 machine (`kzh`) successfully installed `libns3-dev` 3.41, compiled the probe with the command above and ran the actual linked ns-3 comparison against commit `a03114a`. Console evidence:
+
+```text
+3.41
+Analytic PASS: 29 cases, 69 packet copies; max abs error 0 dB
+ns-3 PASS: 67 shared-domain copies
+```
+
+Thus the 67 shared-domain copies agree within 1e-8 dB; the remaining two are analytic-only (0.5 m and 1 m). The console does not print the maximum ns-3 residual, so we report the tolerance, not an assumed exact zero. The original local file `benchmarks/propagation_ns3_v11/audit.csv` has not yet been transferred to the repository.
 
 ## 4. Bounded capacity
 
@@ -63,9 +71,25 @@ Measured on AMD EPYC 9V74, Debian 13, GCC 14.2, C++17 -O3, seed 42, one independ
 
 Both methods completed all expected copies up to 1500 nodes on the tested grid with matching fingerprints. The optimized version was 1.55x faster than index at 1500 nodes but consumed more memory (60.9 vs 4.9 MiB). It simulated 4.8 s in 15.4 s (0.312 simulated seconds per wall second), so it is not real-time there. Both methods timed out at 2000 nodes under the specified budget; a timeout does not establish an intrinsic maximum or a memory failure. The highest paired passing tested configuration is 1500 nodes, not a claim that 1501 cannot run. The previous v1.0 repeated-seed experiments remain the principal evidence for acceleration; this single-seed stress experiment characterizes the finite-budget boundary. The low delivery ratio describes this specific all-to-all receiver-copy workload, not general warehouse communications reliability.
 
+### 4.1 Independent Ubuntu reproduction (2026-12-13)
+
+The project author rebuilt commit `a03114a` in Release on Ubuntu 24.04. CTest: 18/18 passed (2.08 s total), including propagation_audit, benchmark_smoke and workbench. The same capacity command above, with seed 42, 30 s deadline and 256 MiB peak RSS threshold, returned normally with all ten method/size runs marked pass. Reported internal wall times from the console (milliseconds converted to seconds):
+
+| nodes | intended copies | index wall s | witness wall s | speedup | paired check |
+|---:|---:|---:|---:|---:|---|
+| 200 | 119,400 | 0.159664 | 0.098265 | 1.62x | match |
+| 500 | 748,500 | 1.119959 | 0.649074 | 1.73x | match |
+| 1000 | 2,997,000 | 4.801208 | 2.723435 | 1.76x | match |
+| 1500 | 6,745,500 | 11.795204 | 7.149965 | 1.65x | match |
+| 2000 | 11,994,000 | 21.977196 | 19.685217 | 1.12x | match |
+
+The pass verdict requires zero pending copies, expected intended count and measured positive peak RSS within the budget. The runner raises on any paired fingerprint mismatch; it returned to the prompt normally. Actual RSS, PDR, simulated time, process wall time and fingerprint values are not printed by this console output; they remain in `benchmarks/capacity_v11/capacity.csv` on the author's machine and must not be reconstructed from the development-machine measurements. CPU model and compiler version also await capture.
+
+The highest tested passing configuration on this machine is 2000 nodes, processing 11,994,000 intended receiver copies, whereas both methods timed out at 2000 on the development machine. This demonstrates hardware/workload-dependent bounded capacity, not a universal maximum or real-time guarantee. Speedup decreases to 1.12x at 2000 nodes; keep the negative trend instead of extrapolating the 1000–1500-node gains. Its cause has not been isolated. These are single-seed single-run stress results, not repeated-seed estimates.
+
 ## 5. Status
 
 - A: analytic controlled model audit passed, recorded in CTest configuration.
-- B: external ns-3 probe and comparison harness implemented; actual ns-3 execution pending on Ubuntu.
-- C: bounded single-seed CLI capacity measured and raw failures retained; cross-machine confirmation pending.
+- B: actual ns-3 3.41 execution passed on Ubuntu (67 shared-domain copies); raw external residual CSV still on author's machine.
+- C: bounded CLI capacity measured and independently reproduced on Ubuntu: 1500 and 2000 largest tested passing sizes on the development and author machines respectively. Author-machine raw CSV and hardware/compiler metadata still need archiving.
 - No change to the core channel, MAC or geometry algorithms. No claim of calibrated metal loss or full standards conformance.
