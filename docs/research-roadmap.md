@@ -33,3 +33,7 @@ The core contribution is computation of time-correlated dynamic obstruction, not
 A: analytic geometry states and received-power/outcome expectations independently agree with actual C++ packet traces. B: real ns-3 execution and numeric comparison on the shared domain (or explicitly document unavailable external validation, never substitute a mock as evidence). C: report reproducible bounded capacity with baseline correctness, memory and time. Final: course report and defense explain all five teacher points with actual results and known model limits.
 
 Track changes against this record. New features require a reason tied to a teacher point or a failed acceptance gate rather than an arbitrary version increment.
+
+## Recorded milestone status (2026-12-13)
+
+v1.1 A/B/C passed on the author's Ubuntu 24.04 environment, including 18/18 CTest tests, 69 analytic and 67 real ns-3 3.41 comparisons (zero error at exported precision), and seeded bounded capacity to 2000 nodes under 30 s / 256 MiB. The independent development environment passed to 1500 and timed out at 2000. Both raw author CSVs, original development results, and limitations are archived in [v1.1 validation](validation-v1.1.md). v1.2 has a consolidated [technical report draft](report-v1.2.md); submission formatting and presentation/defense materials are not yet finalized. Core feature scope remains frozen.
