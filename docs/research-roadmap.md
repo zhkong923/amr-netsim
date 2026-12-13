@@ -37,3 +37,7 @@ Track changes against this record. New features require a reason tied to a teach
 ## Recorded milestone status (2026-12-13)
 
 v1.1 A/B/C passed on the author's Ubuntu 24.04 environment, including 18/18 CTest tests, 69 analytic and 67 real ns-3 3.41 comparisons (zero error at exported precision), and seeded bounded capacity to 2000 nodes under 30 s / 256 MiB. The independent development environment passed to 1500 and timed out at 2000. Both raw author CSVs, original development results, and limitations are archived in [v1.1 validation](validation-v1.1.md). v1.2 has a consolidated [technical report draft](report-v1.2.md); submission formatting and presentation/defense materials are not yet finalized. Core feature scope remains frozen.
+
+## Focused v1.2 research extension
+
+The author approved deeper application and mechanism experiments: (G) generation-time local receiver cohorts on unchanged broadcast traces, (H) controlled certificate-capacity intervention with replacement counters, and (I) limited related-model positioning. These address scenario relevance and the observed high-scale speedup decline, without adding a new protocol or changing the default radio/geometry behavior. See [research-v1.2](research-v1.2.md).

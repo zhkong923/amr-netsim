@@ -17,8 +17,8 @@ double ratio_db(long double signal,long double noise) {
 }
 }
 
-MacNetwork::MacNetwork(const World& world, Method method, MacConfig config)
-    : world_(world),config_(config),geometry_(world,method),nodes_(world.size()),
+MacNetwork::MacNetwork(const World& world, Method method, MacConfig config,std::size_t certificate_limit)
+    : world_(world),config_(config),geometry_(world,method,certificate_limit),nodes_(world.size()),
       cca_busy_until_(world.size(),0),rng_(config.seed) {
     const auto& r=config_.radio;
     if (world.size()<2 || !std::isfinite(r.bitrate_bps) || r.bitrate_bps<=0 ||

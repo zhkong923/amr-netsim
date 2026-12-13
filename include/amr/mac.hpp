@@ -28,7 +28,8 @@ struct MacStats {
 class MacNetwork {
 public:
     using Observer=Network::Observer;
-    MacNetwork(const World& world, Method method, MacConfig config={});
+    MacNetwork(const World& world, Method method, MacConfig config={},
+               std::size_t certificate_limit=default_certificate_slots);
     MacNetwork(const MacNetwork&)=delete;
     MacNetwork& operator=(const MacNetwork&)=delete;
     void schedule_packet(Tick at, NodeId source, std::optional<NodeId> dest, std::uint32_t bytes);

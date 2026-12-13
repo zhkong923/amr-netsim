@@ -1,5 +1,8 @@
 #include "amr/scenario.hpp"
 #include <chrono>
+#include <array>
+#include <cmath>
+#include <limits>
 #include <cstring>
 #include <iomanip>
 #include <fstream>
@@ -68,13 +71,53 @@ long peak_rss_kib() {
 }
 int main(int argc,char** argv) {
     try {
-        if(argc!=3) throw std::invalid_argument("usage: amr_benchmark <scene.amr> <exact|cache|index|index_cache|split_cache|witness_cache>");
+        if(argc<3) throw std::invalid_argument("usage: amr_benchmark <scene.amr> <method> [--local] [--cache-slots N]");
+        bool local=false;
+        std::size_t slots=default_certificate_slots;
+        for(int i=3;i<argc;++i) {
+            std::string opt=argv[i];
+            if(opt=="--local") local=true;
+            else if(opt=="--cache-slots" && i+1<argc) {
+                std::string arg=argv[++i];
+                if(arg.empty()||arg.find_first_not_of("0123456789")!=std::string::npos)
+                    throw std::invalid_argument("invalid cache slots");
+                auto value=std::stoull(arg);
+                if(!value||value>std::numeric_limits<std::size_t>::max())
+                    throw std::invalid_argument("invalid cache slots");
+                slots=static_cast<std::size_t>(value);
+            } else throw std::invalid_argument("unknown benchmark option");
+        }
         const auto scene=amr::load_scenario(std::string(argv[1]));
         const auto m=method(argv[2]);
         Fingerprint fingerprint;
         const auto start=std::chrono::steady_clock::now();
-        amr::MacNetwork net(scene.world,m,scene.mac);
-        net.set_observer([&](const amr::Delivery& d){fingerprint.delivery(d);});
+        amr::MacNetwork net(scene.world,m,scene.mac,slots);
+        constexpr std::array<int,4> radii{4,6,10,20};
+        struct Local {
+            std::uint64_t intended{},received{},weak{},interference{},half{},queue{};
+            long double delay{};
+        };
+        std::array<Local,radii.size()> cohort{};
+        net.set_observer([&](const amr::Delivery& d){
+            fingerprint.delivery(d);
+            if(!local) return;
+            // Application interest is defined at generation, including queue drops.
+            // No change to broadcast reception, power, or medium access.
+            const auto t=seconds(d.packet.generated);
+            const auto a=scene.world.position(d.packet.source,t);
+            const auto b=scene.world.position(d.receiver,t);
+            const auto dist=std::hypot(a.x-b.x,a.y-b.y);
+            for(std::size_t i=0;i<radii.size();++i) if(dist<=radii[i]) {
+                auto& c=cohort[i]; ++c.intended;
+                switch(d.outcome) {
+                    case Outcome::Received: ++c.received; c.delay+=seconds(d.completed-d.packet.generated)*1000; break;
+                    case Outcome::BelowSensitivity: ++c.weak; break;
+                    case Outcome::Interference: ++c.interference; break;
+                    case Outcome::HalfDuplex: ++c.half; break;
+                    case Outcome::QueueFull: ++c.queue; break;
+                }
+            }
+        });
         amr::schedule_traffic(net,scene);
         net.run_until(scene.duration);
         const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
@@ -85,7 +128,13 @@ int main(int argc,char** argv) {
                     net.executed_events()}) fingerprint.add(v);
         std::cout<<"method,nodes,seed,sim_seconds,generated,started,completed,intended,received,weak,interference,"
                     "half_duplex,queue_dropped,pending,pdr,mean_delay_ms,goodput_bps,events,queries,checks,cache_hits,"
-                    "box_tests,index_builds,index_refits,static_hits,mobile_hits,blocked_hits,witness_tests,witness_hits,wall_ms,peak_rss_kib,sim_seconds_per_wall_second,fingerprint\n";
+                    "box_tests,index_builds,index_refits,static_hits,mobile_hits,blocked_hits,witness_tests,witness_hits,wall_ms,peak_rss_kib,sim_seconds_per_wall_second,fingerprint,"
+                    "certificate_slots,certificate_empty,certificate_replacements,certificate_key_hits";
+        if(local) for(auto r:radii) {
+            for(const char* name:{"intended","received","weak","interference","half","queue","pdr","mean_delay_ms"})
+                std::cout<<",r"<<r<<'_'<<name;
+        }
+        std::cout<<'\n';
         std::cout<<std::setprecision(17)<<argv[2]<<','<<scene.world.size()<<','<<scene.mac.seed<<','<<amr::seconds(scene.duration)
             <<','<<n.generated_packets<<','<<n.started_packets<<','<<n.completed_packets<<','<<n.intended_copies
             <<','<<n.received_copies<<','<<n.weak_copies<<','<<n.interference_copies<<','<<n.half_duplex_copies
@@ -93,7 +142,14 @@ int main(int argc,char** argv) {
             <<','<<n.goodput_bps(scene.duration)<<','<<net.executed_events()<<','<<g.queries<<','<<g.obstacle_checks
             <<','<<g.cache_hits<<','<<g.index_box_tests<<','<<g.index_builds<<','<<g.index_refits<<','<<g.static_hits<<','<<g.mobile_hits<<','<<g.blocked_hits
             <<','<<g.witness_tests<<','<<g.witness_hits<<','<<ms
-            <<','<<peak_rss_kib()<<','<<amr::seconds(scene.duration)*1000/ms<<','<<std::hex<<fingerprint.hash<<'\n';
+            <<','<<peak_rss_kib()<<','<<amr::seconds(scene.duration)*1000/ms<<','<<std::hex<<fingerprint.hash<<std::dec<<','<<g.certificate_slots<<','<<g.certificate_empty
+            <<','<<g.certificate_replacements<<','<<g.certificate_key_hits;
+        if(local) for(const auto& c:cohort) {
+            std::cout<<','<<c.intended<<','<<c.received<<','<<c.weak<<','<<c.interference<<','<<c.half<<','<<c.queue
+                <<','<<(c.intended?static_cast<double>(c.received)/c.intended:0)
+                <<','<<(c.received?static_cast<double>(c.delay/c.received):0);
+        }
+        std::cout<<'\n';
         return n.pending_copies()?1:0;
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 2;}
 }

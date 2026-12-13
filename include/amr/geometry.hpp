@@ -66,10 +66,13 @@ struct LinkState {
     }
 };
 
+inline constexpr std::size_t default_certificate_slots = 1048576;
+
 struct Stats {
     std::uint64_t queries{}, obstacle_checks{}, cache_hits{};
     std::uint64_t index_box_tests{}, index_builds{}, index_refits{};
     std::uint64_t static_hits{}, mobile_hits{}, blocked_hits{}, witness_tests{}, witness_hits{};
+    std::uint64_t certificate_slots{}, certificate_empty{}, certificate_replacements{}, certificate_key_hits{};
 };
 
 enum class Method { Exact, CertifiedCache, IndexedExact, IndexedCache, SplitCache, WitnessCache };
@@ -78,7 +81,7 @@ enum class Method { Exact, CertifiedCache, IndexedExact, IndexedCache, SplitCach
 // Validity is conservative for this geometry, not a physical RF guarantee.
 class Evaluator {
 public:
-    Evaluator(const World& world, Method method);
+    Evaluator(const World& world, Method method, std::size_t certificate_limit=default_certificate_slots);
     ~Evaluator();
     Evaluator(const Evaluator&) = delete;
     Evaluator& operator=(const Evaluator&) = delete;

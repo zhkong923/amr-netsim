@@ -125,6 +125,17 @@ int main(int argc,char** argv) {
             CHECK(r==s.query(0,1,t));CHECK(r==c.query(1,0,t));
         }
     }
+    // Deliberately force two different unordered links into one slot.
+    // Replacement must discard, never reuse, the old witness.
+    const World collision({{{0,0},{},.4},{{10,0},{},.4},{{5,0},{},.4}});
+    Evaluator ce(collision,Method::Exact),cc(collision,Method::WitnessCache,1);
+    for(auto ab:{std::pair<std::size_t,std::size_t>{0,1},{0,2},{1,0},{0,1}}) {
+        CHECK(ce.query(ab.first,ab.second,0)==cc.query(ab.first,ab.second,0));
+    }
+    CHECK(cc.stats().certificate_slots==1);
+    CHECK(cc.stats().certificate_empty==1);
+    CHECK(cc.stats().certificate_replacements==2);
+    CHECK(cc.stats().certificate_key_hits==1);
     for(int j=1;j<argc;++j) network_compare(load_scenario(std::string(argv[j])));
     std::cout<<"spatial and full-delivery comparison tests passed\n";
 }

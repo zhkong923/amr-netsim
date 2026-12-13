@@ -275,17 +275,23 @@ struct Evaluator::Index {
         Certificate fixed,mobile;
     };
     std::vector<Entry> entries;
-    void init_cache(std::size_t n) {
+    void init_cache(std::size_t n, std::size_t limit, Stats& stats) {
+        if(!limit) throw std::invalid_argument("zero certificate limit");
         if(n>std::numeric_limits<std::size_t>::max()/std::max<std::size_t>(1,n))
             throw std::length_error("too many nodes for link keys");
         // Dense triangular keys for ordinary fleets; bounded direct-mapped
         // replacement above the cap. Collisions only discard certificates.
-        entries.resize(std::min<std::size_t>(n*(n-1)/2,1048576));
+        entries.resize(std::min(n*(n-1)/2,limit));
+        stats.certificate_slots=entries.size();
     }
-    Entry& entry(std::size_t a,std::size_t b) {
+    Entry& entry(std::size_t a,std::size_t b,Stats& stats) {
         const auto key=b*(b-1)/2+a;
         auto& e=entries[key%entries.size()];
-        if(e.key!=key) {e=Entry{};e.key=key;}
+        if(e.key!=key) {
+            if(e.key==none) ++stats.certificate_empty;
+            else ++stats.certificate_replacements;
+            e=Entry{};e.key=key;
+        } else ++stats.certificate_key_hits;
         return e;
     }
     explicit Index(const World& w,Stats& stats) {
@@ -306,17 +312,17 @@ struct Evaluator::Index {
         last_time=time;
     }
 };
-Evaluator::Evaluator(const World& world,Method method):world_(world),method_(method) {
+Evaluator::Evaluator(const World& world,Method method,std::size_t certificate_limit):world_(world),method_(method) {
     if(method==Method::IndexedExact||method==Method::IndexedCache||
        method==Method::SplitCache||method==Method::WitnessCache)
         index_=std::make_unique<Index>(world,stats_);
     if(method==Method::SplitCache||method==Method::WitnessCache)
-        if(world.size()>=2) index_->init_cache(world.size());
+        if(world.size()>=2) index_->init_cache(world.size(),certificate_limit,stats_);
 }
 Evaluator::~Evaluator()=default;
 
 LinkState Evaluator::query_split(std::size_t a,std::size_t b,double time) {
-    auto& entry=index_->entry(a,b);
+    auto& entry=index_->entry(a,b,stats_);
     const bool fh=entry.fixed.valid(time),mh=entry.mobile.valid(time);
     if(fh) {++stats_.static_hits;if(entry.fixed.witness!=Index::none) ++stats_.blocked_hits;}
     if(mh) {++stats_.mobile_hits;if(entry.mobile.witness!=Index::none) ++stats_.blocked_hits;}
