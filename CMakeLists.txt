@@ -71,6 +71,8 @@ if(BUILD_TESTING)
     "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/warehouse.amr")
   find_package(Python3 COMPONENTS Interpreter QUIET)
   if(Python3_Interpreter_FOUND)
+    add_test(NAME propagation_audit COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/propagation_test.py" $<TARGET_FILE:amr_scenario>)
     add_test(NAME benchmark_smoke COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/benchmark_test.py" $<TARGET_FILE:amr_benchmark>)
     add_test(NAME workbench COMMAND "${Python3_EXECUTABLE}"

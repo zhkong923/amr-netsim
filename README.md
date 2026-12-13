@@ -4,7 +4,9 @@
 
 AMRNetSim is a course project exploring packet-level wireless network simulation for autonomous mobile robots in industrial environments. Robots can act as both communication endpoints and moving occluders.
 
-## Current status (v1.0: local simulation workbench)
+## Current status (v1.0 core; v1.1 validation in progress)
+
+The [fixed research roadmap](docs/research-roadmap.md) records the teacher's five requirements, scope and acceptance gates. See [propagation and external-reference audit](docs/validation-v1.1.md) for reproducible validation.
 
 - Independent C++17 core: 2D moving disc robots, static discs and convex polygon obstacles, direct-path obstruction detection.
 - Exact per-query reference and conservative clearance-based cache.

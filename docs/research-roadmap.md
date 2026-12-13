@@ -1,0 +1,35 @@
+# Research roadmap — agreed project scope (2026-12-13)
+
+## Objective and teacher feedback
+
+The network course project is AMRNetSim: an independently implemented, scenario-specific wireless network simulator for industrial autonomous mobile robots (AMRs), originally motivated by robot swarm communication. It is not a replacement for ns-2/ns-3 or a robot planner. The five points raised by the teacher are the acceptance anchor:
+
+| Teacher's point | Project interpretation | Evidence required |
+|---|---|---|
+| Focus on a specific application | Industrial warehouse AMRs, single-hop peer communication | Editable warehouse and crossing scenarios; packet traces |
+| Moving metallic objects, controllable distances, wireless links | Robots are both wireless endpoints and moving occluders; configurable geometry, motion, traffic and radio parameters | Distance sweep, crossing, static/mobile blockage isolation |
+| Account for metal's influence | Effective excess loss on obstructed direct paths; not a measured material penetration coefficient | Literature-supported abstraction, parameter sweep, explicit physical limitations |
+| State supported node scale | Measure simulated wireless endpoints, not router count; distinguish completion, realtime, RSS and radio delivery quality | Reproducible workload and bounded capacity experiment; 200-node reference and larger stress tests |
+| A distinct contribution versus mature simulators | Independent static/mobile clearance/blocked certificates and witness revalidation on a shared BVH baseline | Same-model numerical correctness, paired runtime/RSS, ablation; limited external reference comparison |
+
+Course priorities as previously discussed: innovation, practical relevance, completeness, and presentation/defense. The original written rubric is not reproduced here; this is a project decision record, not a claim of independently verified grading weights.
+
+## Frozen scope
+
+C++17, continuous 2D waypoint trajectories, circular mobile bodies and static convex polygons/discs, independent static/mobile blockage flags, log-distance plus configurable effective excess loss, frame-start frozen received power, simplified single-channel CSMA/CA, SINR, half duplex, queue, periodic single-hop unicast/broadcast, event traces and local interactive workbench. No complete TCP/IP/Wi-Fi stack, routing, electromagnetic ray tracing, robot control, or new communication optimization algorithm is required.
+
+The core contribution is computation of time-correlated dynamic obstruction, not the log-distance formula or the UI. Compare against the same BVH and collision primitives with no temporal certificates (index); also retain split_cache to isolate witness revalidation. Do not claim worldwide novelty or general superiority to ns-3.
+
+## Milestones and evidence
+
+- v1.0 (implemented, user confirmed Ubuntu workbench): scenario editor, discrete-event network core, six geometry methods, regression tests, replay and reproducible benchmarks. See [technical report](report-v1.0.md). Existing 50–500-node repeated results, 200-node longer sequences and 1000-node single stress run are retained, not rerun merely to produce more data.
+- v1.1 A — propagation audit: independent analytic oracle, controlled distance and obstruction cases, loss sweep across receive threshold, raw per-packet results. Explain the basis of attenuation and why synthetic values are not calibrated to actual metal.
+- v1.1 B — independent ns-3 reference: identical explicit log-distance parameters, distances strictly greater than 1 m, compare received power against external implementation; apply prescribed excess loss separately as a composition check, not an RF validation or comparison of dissimilar MAC stacks. Record version, commands, numeric residuals and any incompatibility. Mark pending until a real ns-3 executable is run.
+- v1.1 C — capacity: explicit workload, system configuration, seeds, deadline and RSS budget; distinguish largest tested successful size from maximum supported size. Retain raw results including failures or timeouts. State PDR, pending copies and runtime/simulated time separately. Do not confuse the teacher's example of 200 routers with 200 mobile endpoints.
+- v1.2 — final coursework report and demonstration: consolidate evidence, include limitations and any negative results. Freeze features unless an audit finds a correctness defect.
+
+## Completion gates
+
+A: analytic geometry states and received-power/outcome expectations independently agree with actual C++ packet traces. B: real ns-3 execution and numeric comparison on the shared domain (or explicitly document unavailable external validation, never substitute a mock as evidence). C: report reproducible bounded capacity with baseline correctness, memory and time. Final: course report and defense explain all five teacher points with actual results and known model limits.
+
+Track changes against this record. New features require a reason tied to a teacher point or a failed acceptance gate rather than an arbitrary version increment.

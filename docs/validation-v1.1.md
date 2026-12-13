@@ -1,0 +1,52 @@
+# v1.1 — propagation audit and bounded capacity
+
+## 1. What the metal model means
+
+A metallic robot, shelf or machine can obstruct a direct radio path. Real received power also depends on reflections, diffraction, antenna radiation patterns, polarization and material geometry. A single fixed dB parameter is not a material-specific penetration coefficient. The model uses effective additional attenuation of the direct-link abstraction, not a claim that all energy passes through metal.
+
+References:
+- [ITU-R P.2040-4 (2025)](https://www.itu.int/rec/R-REC-P.2040-4-202509-I/en): material and structural effects on radio-wave propagation. Unlike the present abstraction, physical transmission/reflection depends on material and frequency.
+- [3GPP TR 38.901 V19.1.0, §7.2 and §7.4](https://www.etsi.org/deliver/etsi_tr/138900_138999/138901/19.01.00_60/tr_138901v190100p.pdf): indoor factory channel scenarios distinguish clutter density, machinery and antenna heights. These statistical cellular models are context, not direct calibration of low-height AMR-to-AMR links.
+- [Candell et al., NIST TN 1951 (2017)](https://doi.org/10.6028/NIST.TN.1951): measured industrial channel characteristics at multiple facilities, including metalworking and assembly. Site-specific measurements include path loss, delay spread, and K factor. They motivate distinguishing environment geometry and channel conditions; the default 20 dB static / 15 dB mobile values in AMRNetSim were not fitted to this study.
+- [ns-3 model library, Propagation](https://www2.nsnam.org/docs/models/html/propagation.html): independent log-distance propagation reference.
+
+For orientation only, free-space reference loss at 1 m is approximately 40.05 dB at 2.4 GHz and 46.42 dB at 5 GHz (Friis, isotropic antennas). Our synthetic default 40 dB is numerically close to the former; it does not assign a tested carrier frequency or measured warehouse propagation exponent. The sweep 0–40 dB covers no additional attenuation to strongly obstructed effective links. It is a designed sensitivity range, not a physical distribution extracted from these references.
+
+## 2. Independent analytic oracle
+
+Run after the normal build:
+
+```bash
+python3 scripts/validate_propagation.py --out benchmarks/propagation_v11
+```
+
+29 controlled cases: 7 distances (0.5–40 m), 8 each for static/mobile loss (0–40 dB), 5 combined-loss settings, and one crossing scene over 41 packets. All have a single sender, stationary endpoints, no competing frames, explicit 20 dBm transmit power, 40 dB reference loss, exponent 2, -60 dBm sensitivity, -110 dBm noise, 10 dB SINR threshold. The Python oracle determines geometry analytically using known horizontal-line/circle/rectangle cases, not the C++ evaluator. Crossing uses the actual transmission start time, not generation time. The C++ trace must also pass the built-in index/witness_cache full-event comparison.
+
+Result on the development environment (Debian 13, GCC 14.2, C++17 -O3): 29 cases / 69 packet copies, maximum absolute analytic power error 0 dB at exported precision; all blockage flags, isolated-link SINR values and outcomes match. [Raw results](v1.1-propagation.csv) are included. At 10 m the clear power is -40 dBm; effective loss of 20 dB reaches the sensitivity boundary (-60 dBm), and larger additional loss causes weak-signal drops. Combined flags add the two configured losses. The mobile crossing case gives 33 received and 8 weak copies. Actual trace evidence is not physical calibration.
+
+## 3. Independent ns-3 comparison (pending execution)
+
+Ubuntu 24.04 provides ns-3 3.41 via its [distribution package](https://packages.ubuntu.com/en/source/noble/all/ns3). The optional probe only links its core, mobility and propagation modules. It calls the real ns-3 LogDistancePropagationLossModel with explicit parameters; no AMR simulator code is linked.
+
+```bash
+sudo apt install libns3-dev libgsl-dev pkg-config
+pkg-config --modversion ns3-propagation
+c++ -std=c++20 -O2 validation/ns3/propagation_probe.cc \
+    $(pkg-config --cflags --libs ns3-propagation ns3-mobility ns3-core) \
+    -o build/ns3_propagation_probe
+python3 scripts/validate_propagation.py --ns3-probe build/ns3_propagation_probe \
+    --out benchmarks/propagation_ns3_v11
+```
+
+The script compares only distances strictly greater than 1 m; AMR clamps its path loss at 1 m, while the documented ns-3 model has a different short-distance convention. For obstructed samples, the Python oracle subtracts the prescribed effective losses from the independently computed ns-3 clear-link power. This verifies shared propagation arithmetic and loss composition, **not** ns-3 obstacle detection, Wi-Fi MAC equivalence, or real physical propagation. Residual tolerance: 1e-8 dB. Near-field cases remain analytic-only.
+
+The development environment does not contain the ns-3 libraries or headers; the probe is not yet compiled/executed against a real ns-3 installation. The included raw CSV deliberately has empty ns-3 columns. No external validation result is asserted.
+
+## 4. Bounded capacity
+
+```bash
+python3 scripts/capacity.py --nodes 200 500 1000 1500 2000 \
+    --seeds 42 --timeout 30 --rss-mib 256 --out benchmarks/capacity_v11
+```
+
+The Linux-only runner records both index and witness_cache, including failures, and uses a 30-second subprocess wall-clock deadline, 256 MiB peak RSS acceptance threshold and a protective 512 MiB address-space ceiling for each process. The workload is the existing warehouse generator: fixed approximate 4 m spacing, speed 1 m/s, shelf occupancy probability 0.5, three 256-byte broadcasts per node with 0.1 s period and seed 42. A pass requires zero pending copies, the expected number of receiver copies, measured RSS within budget and successful exit before timeout. A pair passing must also match event fingerprints. No requirement on PDR is imposed; low PDR is separately reported. Note the horizon grows with node count to permit queue drain. The test measures finite-batch CLI capacity, not perpetual realtime, routing capacity or graphical replay capacity.
