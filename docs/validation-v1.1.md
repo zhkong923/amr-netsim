@@ -48,7 +48,7 @@ Analytic PASS: 29 cases, 69 packet copies; max abs error 0 dB
 ns-3 PASS: 67 shared-domain copies
 ```
 
-Thus the 67 shared-domain copies agree within 1e-8 dB; the remaining two are analytic-only (0.5 m and 1 m). The console does not print the maximum ns-3 residual, so we report the tolerance, not an assumed exact zero. The original local file `benchmarks/propagation_ns3_v11/audit.csv` has not yet been transferred to the repository.
+The [author-machine raw audit CSV](v1.1-propagation-ns3-ubuntu.csv), transcribed from the author's complete terminal CSV output, confirms 67 shared-domain copies with maximum absolute ns-3 error **0 dB at exported numeric precision** (acceptance tolerance 1e-8 dB) and 69 analytic copies with maximum absolute error 0 dB. The remaining two copies are analytic-only (0.5 m and 1 m). The mobile crossing contains 33 received and 8 weak copies, from transmission samples 1.600038 to 2.300040 s while blocked.
 
 ## 4. Bounded capacity
 
@@ -73,23 +73,23 @@ Both methods completed all expected copies up to 1500 nodes on the tested grid w
 
 ### 4.1 Independent Ubuntu reproduction (2026-12-13)
 
-The project author rebuilt commit `a03114a` in Release on Ubuntu 24.04. CTest: 18/18 passed (2.08 s total), including propagation_audit, benchmark_smoke and workbench. The same capacity command above, with seed 42, 30 s deadline and 256 MiB peak RSS threshold, returned normally with all ten method/size runs marked pass. Reported internal wall times from the console (milliseconds converted to seconds):
+The project author rebuilt commit `a03114a` in Release on Ubuntu 24.04, Intel Core i7-13650HX, GCC 13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.1), 15 GiB reported usable RAM (`free -h`). CTest: 18/18 passed (2.08 s total), including propagation_audit, benchmark_smoke and workbench. The same capacity command above, with seed 42, 30 s deadline and 256 MiB peak RSS threshold, returned normally with all ten method/size runs marked pass. Reported internal wall times from the console (milliseconds converted to seconds):
 
-| nodes | intended copies | index wall s | witness wall s | speedup | paired check |
-|---:|---:|---:|---:|---:|---|
-| 200 | 119,400 | 0.159664 | 0.098265 | 1.62x | match |
-| 500 | 748,500 | 1.119959 | 0.649074 | 1.73x | match |
-| 1000 | 2,997,000 | 4.801208 | 2.723435 | 1.76x | match |
-| 1500 | 6,745,500 | 11.795204 | 7.149965 | 1.65x | match |
-| 2000 | 11,994,000 | 21.977196 | 19.685217 | 1.12x | match |
+| nodes | intended copies | index wall s | witness wall s | speedup | RSS MiB index / witness | PDR (both) | witness simulated s / wall s | paired check |
+|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 200 | 119,400 | 0.159664 | 0.098265 | 1.62x | 4.32 / 5.35 | 37.90% | 9.159 | match |
+| 500 | 748,500 | 1.119959 | 0.649074 | 1.73x | 4.80 / 11.47 | 15.87% | 2.773 | match |
+| 1000 | 2,997,000 | 4.801208 | 2.723435 | 1.76x | 5.82 / 32.48 | 8.08% | 1.212 | match |
+| 1500 | 6,745,500 | 11.795204 | 7.149965 | 1.65x | 6.93 / 62.93 | 5.17% | 0.671 | match |
+| 2000 | 11,994,000 | 21.977196 | 19.685217 | 1.12x | 8.46 / 64.43 | 3.87% | 0.320 | match |
 
-The pass verdict requires zero pending copies, expected intended count and measured positive peak RSS within the budget. The runner raises on any paired fingerprint mismatch; it returned to the prompt normally. Actual RSS, PDR, simulated time, process wall time and fingerprint values are not printed by this console output; they remain in `benchmarks/capacity_v11/capacity.csv` on the author's machine and must not be reconstructed from the development-machine measurements. CPU model and compiler version also await capture.
+[Author-machine raw capacity CSV](v1.1-capacity-ubuntu.csv) transcribed from the complete terminal CSV output; all 10 runs have status pass, zero pending copies, measured RSS below budget, expected intended count and matching fingerprints within each pair. The completed 2000-node run has 463,999 received out of 11,994,000 intended copies (PDR 3.8686%); witness RSS 65,972 KiB (64.43 MiB), compared with index 8,660 KiB (8.46 MiB). Internal wall time 19.685 s, total subprocess wall time 19.702 s. Simulated horizon 6.3 s, so the witness runtime is about 3.12 times simulated time. The 1000-node witness run is faster than its simulated horizon (1.212 simulated seconds / wall second), unlike 1500/2000. This is finite-batch performance, not evidence of indefinitely sustainable realtime. Fingerprints differ between development and author builds; matching is required within a machine/method pair, not claimed across compilers. Received counts agree across both machines at the mutually completed four sizes.
 
-The highest tested passing configuration on this machine is 2000 nodes, processing 11,994,000 intended receiver copies, whereas both methods timed out at 2000 on the development machine. This demonstrates hardware/workload-dependent bounded capacity, not a universal maximum or real-time guarantee. Speedup decreases to 1.12x at 2000 nodes; keep the negative trend instead of extrapolating the 1000–1500-node gains. Its cause has not been isolated. These are single-seed single-run stress results, not repeated-seed estimates.
+The highest tested passing configuration on this machine is 2000 nodes, processing 11,994,000 intended receiver copies, whereas both methods timed out at 2000 on the development machine. This demonstrates hardware/workload-dependent bounded capacity, not a universal maximum or real-time guarantee. Speedup decreases to 1.12x at 2000 nodes; keep the negative trend instead of extrapolating the 1000–1500-node gains. The witness RSS changes little from 1500 to 2000 even as the number of possible unordered pairs grows from 1,124,250 to 1,999,000. The bounded 1,048,576-slot certificate table and potential replacement pressure are a plausible mechanism, but the stress CSV has no cache-miss/eviction breakdown; the cause has not been isolated. These are single-seed single-run stress results, not repeated-seed estimates.
 
 ## 5. Status
 
 - A: analytic controlled model audit passed, recorded in CTest configuration.
-- B: actual ns-3 3.41 execution passed on Ubuntu (67 shared-domain copies); raw external residual CSV still on author's machine.
-- C: bounded CLI capacity measured and independently reproduced on Ubuntu: 1500 and 2000 largest tested passing sizes on the development and author machines respectively. Author-machine raw CSV and hardware/compiler metadata still need archiving.
+- B: actual ns-3 3.41 execution passed on Ubuntu (67 shared-domain copies); raw residual CSV archived; maximum observed difference 0 dB at exported precision.
+- C: bounded CLI capacity measured and independently reproduced on Ubuntu: 1500 and 2000 largest tested passing sizes on the development and author machines respectively. Both raw CSVs and author-machine hardware/compiler metadata are archived. All v1.1 gates satisfied; retain single-seed capacity limitations.
 - No change to the core channel, MAC or geometry algorithms. No claim of calibrated metal loss or full standards conformance.
