@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(AMRNetSim VERSION 1.3.0 LANGUAGES CXX)
+project(AMRNetSim VERSION 1.4.0 LANGUAGES CXX)
 
 add_library(amr_geometry src/geometry.cpp)
 target_include_directories(amr_geometry PUBLIC include)
@@ -55,6 +55,9 @@ if(BUILD_TESTING)
   add_executable(amr_mac_tests tests/mac_test.cpp)
   target_link_libraries(amr_mac_tests PRIVATE amr_mac)
   add_test(NAME mac COMMAND amr_mac_tests)
+  add_executable(amr_reliable_tests tests/reliable_test.cpp)
+  target_link_libraries(amr_reliable_tests PRIVATE amr_mac)
+  add_test(NAME reliable_mac COMMAND amr_reliable_tests)
   add_test(NAME mac_hidden COMMAND amr_mac_demo hidden)
   add_test(NAME mac_sensed COMMAND amr_mac_demo sensed)
   add_test(NAME mac_crossing COMMAND amr_mac_demo crossing)
@@ -76,6 +79,9 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/propagation_test.py" $<TARGET_FILE:amr_scenario>)
     add_test(NAME material_audit COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/material_test.py" $<TARGET_FILE:amr_scenario>)
+    add_test(NAME neighbor_analysis COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/neighbor_test.py" $<TARGET_FILE:amr_scenario>
+      "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/reliable_lab.amr")
     add_test(NAME research_smoke COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/research_test.py" $<TARGET_FILE:amr_benchmark>)
     add_test(NAME benchmark_smoke COMMAND "${Python3_EXECUTABLE}"

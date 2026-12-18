@@ -48,6 +48,11 @@ void set(MacConfig& c,const std::string& k,const std::string& v) {
     if(k=="seed") c.seed=static_cast<std::uint32_t>(uint(v,UINT32_MAX));
     else if(k=="slot_ns") c.slot_ns=static_cast<Tick>(uint(v,INT64_MAX));
     else if(k=="difs_slots") c.difs_slots=static_cast<unsigned>(uint(v,1000000));
+    else if(k=="ack_enabled") c.ack_enabled=uint(v,1)!=0;
+    else if(k=="retry_limit") c.retry_limit=static_cast<unsigned>(uint(v,16));
+    else if(k=="cw_max") c.cw_max=static_cast<unsigned>(uint(v,1000000));
+    else if(k=="sifs_ns") c.sifs_ns=static_cast<Tick>(uint(v,INT64_MAX));
+    else if(k=="ack_bytes") c.ack_bytes=static_cast<unsigned>(uint(v,UINT32_MAX));
     else if(k=="cw") c.cw=static_cast<unsigned>(uint(v,1000000));
     else if(k=="cca_dbm") c.cca_dbm=real(v);
     else if(k=="noise_dbm") c.noise_dbm=real(v);
@@ -74,7 +79,7 @@ Scenario load_scenario(std::istream& input) {
     std::vector<Polygon> polygons;
     std::vector<Traffic> traffic;
     MacConfig mac;
-    Tick duration=0,sample=0;
+    Tick duration=0,sample=0,neighbor_timeout=0,freshness_deadline=0;
     Vec2 map{};
     std::set<std::string> singleton,parameters;
     std::string line;
@@ -95,7 +100,9 @@ Scenario load_scenario(std::istream& input) {
             } else if(key=="set") {
                 arity(t,3);
                 if(!parameters.insert(t[1]).second) throw std::invalid_argument("duplicate parameter");
-                set(mac,t[1],t[2]);
+                if(t[1]=="neighbor_timeout_ns") neighbor_timeout=static_cast<Tick>(uint(t[2],INT64_MAX));
+                else if(t[1]=="freshness_deadline_ns") freshness_deadline=static_cast<Tick>(uint(t[2],INT64_MAX));
+                else set(mac,t[1],t[2]);
             } else if(key=="robot") {
                 const auto m=material(t,5);
                 if(uint(t[1],10000)!=robots.size() || robots.size()>=10000)
@@ -154,10 +161,12 @@ Scenario load_scenario(std::istream& input) {
            q.count-1>static_cast<std::uint64_t>((duration-1-q.first)/q.period))
             throw std::invalid_argument("invalid traffic or generation outside run horizon");
     }
+    if((neighbor_timeout>0)!=(freshness_deadline>0))
+        throw std::invalid_argument("neighbor_timeout_ns and freshness_deadline_ns must both be positive or disabled");
     World world(std::move(robots),std::move(discs),std::move(polygons));
     // Validate radio/MAC parameters through its authoritative constructor.
     { MacNetwork validate(world,Method::Exact,mac); }
-    return {std::move(world),mac,duration,sample,map,std::move(traffic)};
+    return {std::move(world),mac,duration,sample,map,std::move(traffic),neighbor_timeout,freshness_deadline};
 }
 
 Scenario load_scenario(const std::string& path) {

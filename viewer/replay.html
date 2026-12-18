@@ -38,6 +38,7 @@
 <aside class="stack">
 <section class="panel"><div class="panel-title"><h2>累计数据包交付率</h2><span class="sub">全场景 · 不受筛选影响</span></div><canvas id="chart" class="chart" aria-label="累计 PDR 曲线"></canvas><div class="note" id="final-pdr"></div></section>
 <section class="panel"><div class="panel-title"><h2>数据包详情</h2><span class="sub" id="selected-id">未选择</span></div><div class="side-body"><div class="status muted" id="status">选择下方事件查看其原始记录。</div><div class="detail" id="detail"></div></div><div class="note"><button id="jump" disabled>跳到发送时刻</button> <button id="clear" disabled>取消选择</button></div></section>
+<section class="panel" id="protocol-panel" style="display:none"><div class="panel-title"><h2>通信机制与近邻状态</h2><span class="sub">全场景 · 最终统计</span></div><div class="note" id="protocol-summary"></div></section>
 <section class="panel"><div class="panel-title"><h2>本次验证 · 方法比较</h2><span class="sub">同一场景</span></div><div id="comparison" class="comparison"></div><div class="note">来自 summary.csv 的实际耗时与几何检测统计。导出时已进行完整事件一致性校验；非正式性能基准。</div></section>
 </aside>
 </div>
@@ -109,6 +110,22 @@ for(const id of ["focus","outcome","window","paths","links"])$(id).onchange=sche
 $("jump").onclick=()=>{if(selected>=0&&E[selected][1]!==null){setPlaying(false);seek(E[selected][1])}};
 $("clear").onclick=()=>select(-1);
 map.addEventListener("click",ev=>{if(!transform)return;const bounds=map.getBoundingClientRect(),x=ev.clientX-bounds.left,y=ev.clientY-bounds.top;let nearest=-1,dist=Infinity;for(let i=0;i<N;i++){const p=transform.screen(position(i,now)),d=Math.hypot(p[0]-x,p[1]-y);if(d<dist&&d<=Math.max(10,data.robots[i][0]*transform.scale+4)){nearest=i;dist=d}}if(nearest!==-1){$("focus").value=nearest;scheduleRender()}});
+if(data.ack_enabled || data.neighbor) {
+  $("protocol-panel").style.display="";
+  const s=data.summary[1], parts=[];
+  if(data.ack_enabled) parts.push("数据发送尝试："+s.data_attempts+" · 重传："+s.retries,
+    "ACK成功："+s.ack_received+" / "+s.ack_attempts+" · ACK超时："+s.ack_timeouts,
+    "重复数据已去重："+s.duplicate_data+" · 重试耗尽："+s.retry_exhausted);
+  if(data.neighbor) {
+    const n=data.neighbor,pct=v=>v===null?"—":(100*v).toFixed(2)+"%";
+    parts.push("已发现链路："+n.discovered_links+" / "+n.intended_links+" · 结束时活跃："+n.active_links_at_end,
+      "发现/重新发现："+n.discoveries+" · 过期："+n.expirations,
+      "活跃邻居时间占比："+pct(n.active_fraction)+" · 信息新鲜时间占比："+pct(n.fresh_fraction),
+      "已知信息的时间加权AoI："+(n.mean_aoi_ms===null?"—":n.mean_aoi_ms.toFixed(3)+" ms"),
+      "假设消息为带生成时间的状态更新；未知时间计入新鲜度分母。");
+  }
+  for(const t of parts){const p=document.createElement("p");p.textContent=t;$("protocol-summary").append(p);}
+}
 const maxTime=Math.max(...data.summary.map(x=>Number(x.wall_ms)),1e-9);
 for(const s of data.summary){const row=document.createElement("div");row.className="compare-row";const method=document.createElement("span");method.textContent=s.method;const bar=document.createElement("div");bar.className="bar";const fill=document.createElement("span");fill.style.width=(Number(s.wall_ms)/maxTime*100)+"%";bar.append(fill);const value=document.createElement("span");value.textContent=num(s.wall_ms)+" ms";row.append(method,bar,value);$("comparison").append(row)}
 const extra=document.createElement("p");extra.className="sub";extra.style.marginTop="10px";extra.textContent="几何检查："+data.summary.map(x=>x.method+" "+fmt(Number(x.geometry_checks))).join(" / ");$("comparison").append(extra);

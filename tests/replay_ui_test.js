@@ -30,6 +30,12 @@ vm.createContext(context);
 vm.runInContext(code,context);
 function flush(){let n=0;while(frames.length){if(++n>20)throw Error("unexpected recursive animation");frames.shift()(n*16);}}
 flush();
+if(data.ack_enabled || data.neighbor) {
+  assert.equal($("protocol-panel").style.display,"");
+  const protocol=$("protocol-summary").children.map(x=>x.textContent).join(" ");
+  if(data.ack_enabled) assert.match(protocol,/ACK成功/);
+  if(data.neighbor) assert.match(protocol,/AoI/);
+}
 assert.equal($("nodes").textContent,data.robots.length.toLocaleString("en-US"));
 assert.equal($("resolved").textContent,"0");
 $("seek").value=data.duration/1e6;$("seek").oninput();flush();

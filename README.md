@@ -4,7 +4,7 @@
 
 AMRNetSim is a course project exploring packet-level wireless network simulation for autonomous mobile robots in industrial environments. Robots can act as both communication endpoints and moving occluders.
 
-## Current status (v1.3 propagation extension; v1.1/v1.2 results retained)
+## Current status (v1.4 reliable unicast and neighbor freshness; legacy modes retained)
 
 The [fixed research roadmap](docs/research-roadmap.md) records the teacher's five requirements, scope and acceptance gates. See [propagation and external-reference audit](docs/validation-v1.1.md) for reproducible validation (18/18 tests, 67 ns-3 reference comparisons, up to 2000 nodes in the author's bounded CLI stress test). The [v1.2 application and mechanism study](docs/research-v1.2.md) tests nearby-peer reception and certificate capacity. The [v1.2 technical report](docs/report-v1.2.md) consolidates the course project results and limitations.
 
@@ -31,7 +31,13 @@ v1.3 adds an opt-in effective per-object attenuation model: fixed dB plus dB/m o
 python3 scripts/validate_material.py --out benchmarks/material_v13
 ```
 
-The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **v0.3 is a simplified, slotted, one-attempt CSMA/CA model, not a standards-compliant Wi-Fi implementation.** It neglects propagation time for MAC and reception overlap, freezes power per frame, and has no ACK/retry, exponential backoff, detailed PHY/PER, or routing. No external simulator dependency is required. RF parameters are synthetic.
+v1.4 adds opt-in SIFS ACK frames, bounded retransmissions, binary exponential backoff, duplicate suppression, a physical-attempt trace and passive neighbor/AoI analysis. The **可靠单播实验** preset enables these mechanisms; default one-attempt behavior and broadcast remain unchanged. See [v1.4 MAC and application analysis](docs/mac-v1.4.md).
+
+```bash
+python3 scripts/validate_reliability.py --out benchmarks/reliability_v14
+```
+
+The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **The default v0.3 mode remains simplified, slotted, one-attempt CSMA/CA.** The optional v1.4 mode adds ACK/retry and exponential backoff. Both neglect propagation time for MAC and reception overlap, freeze power per frame, and omit detailed PHY/PER and routing; neither implements standards-compliant Wi-Fi. No external simulator dependency is required. RF parameters are synthetic.
 
 ## Quick start (Ubuntu 24.04)
 

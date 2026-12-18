@@ -118,6 +118,13 @@ int main(int argc,char** argv) {
                 }
             }
         });
+        if(scene.mac.ack_enabled) net.set_attempt_observer([&](const Attempt& a){
+            fingerprint.add(a.packet_id); fingerprint.add(a.number); fingerprint.add(a.source);
+            fingerprint.add(a.receiver); fingerprint.add(a.ack); fingerprint.add(a.cw);
+            fingerprint.add(a.start); fingerprint.add(a.end); fingerprint.add(static_cast<unsigned>(a.outcome));
+            fingerprint.real(a.power_dbm); fingerprint.real(a.min_sinr_db);
+            fingerprint.add(a.blockage.static_blocked); fingerprint.add(a.blockage.mobile_blocked);
+        });
         amr::schedule_traffic(net,scene);
         net.run_until(scene.duration);
         const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
@@ -126,10 +133,15 @@ int main(int argc,char** argv) {
                     mac.slot_events,mac.cca_busy_slots,mac.backoff_slots,mac.difs_slots,
                     mac.simultaneous_batches,mac.simultaneous_transmissions,static_cast<std::uint64_t>(mac.peak_active),
                     net.executed_events()}) fingerprint.add(v);
+        if(scene.mac.ack_enabled) for(auto v:{net.unfinished_packets(),mac.data_attempts,mac.data_failed_attempts,
+                    mac.retries,mac.duplicate_data,mac.ack_attempts,mac.ack_received,mac.ack_failed,
+                    mac.ack_suppressed,mac.ack_timeouts,mac.retry_exhausted}) fingerprint.add(v);
         std::cout<<"method,nodes,seed,sim_seconds,generated,started,completed,intended,received,weak,interference,"
                     "half_duplex,queue_dropped,pending,pdr,mean_delay_ms,goodput_bps,events,queries,checks,cache_hits,"
                     "box_tests,index_builds,index_refits,static_hits,mobile_hits,blocked_hits,witness_tests,witness_hits,wall_ms,peak_rss_kib,sim_seconds_per_wall_second,fingerprint,"
                     "certificate_slots,certificate_empty,certificate_replacements,certificate_key_hits";
+        if(scene.mac.ack_enabled)
+            std::cout<<",unfinished_packets,data_attempts,unicast_failed_attempts,retries,duplicate_data,ack_attempts,ack_received,ack_failed,ack_suppressed,ack_timeouts,retry_exhausted";
         if(local) for(auto r:radii) {
             for(const char* name:{"intended","received","weak","interference","half","queue","pdr","mean_delay_ms"})
                 std::cout<<",r"<<r<<'_'<<name;
@@ -144,12 +156,16 @@ int main(int argc,char** argv) {
             <<','<<g.witness_tests<<','<<g.witness_hits<<','<<ms
             <<','<<peak_rss_kib()<<','<<amr::seconds(scene.duration)*1000/ms<<','<<std::hex<<fingerprint.hash<<std::dec<<','<<g.certificate_slots<<','<<g.certificate_empty
             <<','<<g.certificate_replacements<<','<<g.certificate_key_hits;
+        if(scene.mac.ack_enabled)
+            std::cout<<','<<net.unfinished_packets()<<','<<mac.data_attempts<<','<<mac.data_failed_attempts<<','<<mac.retries
+                <<','<<mac.duplicate_data<<','<<mac.ack_attempts<<','<<mac.ack_received<<','<<mac.ack_failed
+                <<','<<mac.ack_suppressed<<','<<mac.ack_timeouts<<','<<mac.retry_exhausted;
         if(local) for(const auto& c:cohort) {
             std::cout<<','<<c.intended<<','<<c.received<<','<<c.weak<<','<<c.interference<<','<<c.half<<','<<c.queue
                 <<','<<(c.intended?static_cast<double>(c.received)/c.intended:0)
                 <<','<<(c.received?static_cast<double>(c.delay/c.received):0);
         }
         std::cout<<'\n';
-        return n.pending_copies()?1:0;
+        return n.pending_copies()||net.unfinished_packets()?1:0;
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 2;}
 }

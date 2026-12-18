@@ -122,7 +122,12 @@ def load_trace(directory):
     reference, trace_method = summary[0]["method"], summary[1]["method"]
     if manifest.get("reference_method", reference) != reference or manifest.get("trace_method", trace_method) != trace_method:
         raise ValueError("manifest and summary method labels disagree")
-    return dict(version=1, width=width, height=height, duration=duration, seed=int(manifest["seed"]),
+    neighbor = None
+    if int(manifest.get("neighbor_timeout_ns",0)) > 0:
+        from analyze_neighbors import load
+        neighbor, _ = load(directory)
+    return dict(version=1, ack_enabled=bool(int(manifest.get("ack_enabled",0))),
+                neighbor=neighbor, width=width, height=height, duration=duration, seed=int(manifest["seed"]),
                 robots=robots, obstacles=list(obstacles.values()), events=events,
                 outcomes=list(OUTCOMES), summary=summary, reference=reference, method=trace_method)
 

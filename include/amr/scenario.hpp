@@ -20,6 +20,7 @@ struct Scenario {
     Tick duration, sample_period;
     Vec2 map_size;
     std::vector<Traffic> traffic;
+    Tick neighbor_timeout{}, freshness_deadline{}; // optional state-update trace analysis
 };
 
 // Strict, dependency-free, line-oriented configuration. Comments begin '#'.

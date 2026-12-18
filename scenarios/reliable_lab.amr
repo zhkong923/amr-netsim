@@ -1,0 +1,26 @@
+# Two hidden senders, common receiver. Initial contention window zero so
+# both first attempts collide. ACK timeout and exponential backoff recover.
+map 110 10
+duration 0.20
+sample 0.001
+set seed 42
+set ack_enabled 1
+set retry_limit 9
+set cw 0
+set cw_max 511
+set slot_ns 9000
+set difs_slots 3
+set sifs_ns 16000
+set ack_bytes 14
+set neighbor_timeout_ns 45000000
+set freshness_deadline_ns 40000000
+set cca_dbm -57
+set noise_dbm -100
+set sensitivity_dbm -91
+set mobile_loss_db 0
+set static_loss_db 0
+robot 0 0.4 5 5
+robot 1 0.4 55 5
+robot 2 0.4 105 5
+traffic 0 1 0 0.03 5 256
+traffic 2 1 0 0.03 5 256

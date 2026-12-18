@@ -25,7 +25,9 @@ MacNetwork::MacNetwork(const World& world, Method method, MacConfig config,std::
         !std::isfinite(r.tx_dbm) || !std::isfinite(r.sensitivity_dbm) ||
         !std::isfinite(config_.noise_dbm) || !std::isfinite(config_.cca_dbm) ||
         !std::isfinite(config_.sinr_threshold_db) || config_.sinr_threshold_db<=0 ||
-        config_.slot_ns<=0)
+        config_.slot_ns<=0 || (config_.ack_enabled &&
+        (config_.cw_max<config_.cw || config_.retry_limit>16 || config_.sifs_ns<=0 ||
+         config_.ack_bytes==0)))
         throw std::invalid_argument("invalid MAC configuration");
     noise_mw_=milliwatts(config_.noise_dbm);
     cca_mw_=milliwatts(config_.cca_dbm);
@@ -64,7 +66,9 @@ void MacNetwork::schedule_periodic(Tick first,Tick interval,std::size_t count,
 void MacNetwork::arm(Node& node,Packet packet) {
     node.head=packet;
     node.idle_slots=0;
-    node.backoff=std::uniform_int_distribution<unsigned>(0,config_.cw)(rng_);
+    node.attempt=0; node.delivered=false; node.awaiting_ack=false;
+    node.window=config_.cw;
+    node.backoff=std::uniform_int_distribution<unsigned>(0,node.window)(rng_);
     node.eligible_at=next_slot();
 }
 
@@ -86,7 +90,7 @@ void MacNetwork::generate(NodeId src,std::optional<NodeId> dst,std::uint32_t byt
 
 void MacNetwork::ensure_slot() {
     if (slot_scheduled_) return;
-    if (std::none_of(nodes_.begin(),nodes_.end(),[](const Node& n){return n.head && !n.transmitting;})) return;
+    if (std::none_of(nodes_.begin(),nodes_.end(),[](const Node& n){return n.head && !n.transmitting && !n.awaiting_ack && !n.ack_reserved;})) return;
     slot_scheduled_=true;
     sim_.schedule_at(next_slot(),[this]{slot();});
 }
@@ -99,8 +103,8 @@ void MacNetwork::slot() {
     std::vector<NodeId> ready;
     for (NodeId i=0;i<nodes_.size();++i) {
         auto& n=nodes_[i];
-        if (!n.head || n.transmitting || n.eligible_at>now()) continue;
-        if (cca_busy_until_[i]>now()-config_.slot_ns) {
+        if (!n.head || n.transmitting || n.awaiting_ack || n.ack_reserved || n.eligible_at>now()) continue;
+        if ((cca_snapshot_time_==now()?cca_before_ack_[i]:cca_busy_until_[i])>now()-config_.slot_ns) {
             ++mac_.cca_busy_slots;
             n.idle_slots=0;
         } else if (n.idle_slots<config_.difs_slots) {
@@ -125,8 +129,18 @@ void MacNetwork::start(NodeId src) {
     const auto p=*n.head;
     const auto bytes=static_cast<std::uint64_t>(p.payload_bytes)+config_.radio.overhead_bytes;
     const Tick airtime=std::max<Tick>(1,duration_ticks(8.0L*bytes/config_.radio.bitrate_bps));
+    if (n.attempt==0) ++stats_.started_packets;
+    else ++mac_.retries;
+    ++n.attempt;
+    ++mac_.data_attempts;
+    launch(p,false,n.attempt,n.window,airtime);
+}
+
+void MacNetwork::launch(Packet p,bool ack,unsigned attempt,unsigned window,Tick airtime) {
+    const auto src=p.source;
     auto f=std::make_shared<Frame>();
-    f->packet=p; f->start=now(); f->end=checked_add(now(),airtime);
+    f->packet=p; f->ack=ack; f->attempt=attempt; f->window=window;
+    f->start=now(); f->end=checked_add(now(),airtime);
     f->dbm.resize(world_.size(),-std::numeric_limits<double>::infinity());
     f->mw.resize(world_.size(),0);
     f->min_sinr.resize(world_.size(),std::numeric_limits<double>::infinity());
@@ -147,8 +161,7 @@ void MacNetwork::start(NodeId src) {
         f->dbm[i]=power;
         f->mw[i]=milliwatts(power);
     }
-    n.transmitting=true;
-    ++stats_.started_packets;
+    nodes_[src].transmitting=true;
     active_.push_back(f);
     sim_.schedule_at(f->end,[this,f]{finish(f);});
 }
@@ -193,24 +206,125 @@ void MacNetwork::assess() {
     }
 }
 
+Tick MacNetwork::ack_airtime() const {
+    return std::max<Tick>(1,duration_ticks(8.0L*config_.ack_bytes/config_.radio.bitrate_bps));
+}
+
+Outcome MacNetwork::outcome(const Frame& f,NodeId rx) const {
+    return f.dbm[rx]<config_.radio.sensitivity_dbm ? Outcome::BelowSensitivity :
+        f.half_duplex[rx] ? Outcome::HalfDuplex :
+        f.min_sinr[rx]<config_.sinr_threshold_db ? Outcome::Interference : Outcome::Received;
+}
+
+void MacNetwork::observe_attempt(const Frame& f,NodeId rx,Outcome result) {
+    if (attempt_observer_ && f.packet.destination)
+        attempt_observer_({f.packet.id,f.attempt,f.packet.source,rx,f.ack,f.window,f.start,f.end,result,
+                           f.dbm[rx],f.min_sinr[rx],f.blockage[rx]});
+}
+
+void MacNetwork::release(Node& n) {
+    ++stats_.completed_packets;
+    n.awaiting_ack=false;
+    n.head.reset();
+    if (!n.waiting.empty()) {
+        auto p=n.waiting.front(); n.waiting.pop_front(); arm(n,p);
+    }
+}
+
+void MacNetwork::send_ack(const Packet& p,unsigned attempt,unsigned window) {
+    auto& rx=nodes_[*p.destination];
+    rx.ack_reserved=false;
+    // ACK gets SIFS priority over queued data, without CSMA contention.
+    // A radio already transmitting or awaiting its own confirmation cannot respond.
+    if (rx.transmitting || rx.awaiting_ack) {
+        ++mac_.ack_suppressed;
+        ensure_slot();
+        return;
+    }
+    ++mac_.ack_attempts;
+    if (now()%config_.slot_ns==0 && cca_snapshot_time_!=now()) {
+        cca_snapshot_time_=now();
+        cca_before_ack_=cca_busy_until_;
+    }
+    Packet ack{p.id,*p.destination,p.source,config_.ack_bytes,p.generated};
+    launch(ack,true,attempt,window,ack_airtime());
+    update_cca(); assess();
+    ensure_slot();
+}
+
+void MacNetwork::ack_timeout(const std::shared_ptr<Frame>& f,Outcome data_outcome) {
+    auto& n=nodes_[f->packet.source];
+    if (!n.head || n.head->id!=f->packet.id || n.attempt!=f->attempt || !n.awaiting_ack) return;
+    ++mac_.ack_timeouts;
+    n.awaiting_ack=false;
+    if (n.attempt>config_.retry_limit) {
+        ++mac_.retry_exhausted;
+        // A decoded packet remains delivered even if every reverse ACK was lost.
+        // Undelivered copies are resolved once, using the final failed data attempt.
+        if (!n.delivered) {
+            const auto rx=*f->packet.destination;
+            deliver(f->packet,rx,data_outcome,f->dbm[rx],f->min_sinr[rx],f->start,f->blockage[rx]);
+        }
+        release(n);
+    } else {
+        n.window=static_cast<unsigned>(std::min<std::uint64_t>(config_.cw_max,
+                         2ULL*(static_cast<std::uint64_t>(n.window)+1)-1));
+        n.backoff=std::uniform_int_distribution<unsigned>(0,n.window)(rng_);
+        n.idle_slots=0;
+        n.eligible_at=next_slot();
+    }
+    ensure_slot();
+}
+
 void MacNetwork::finish(const std::shared_ptr<Frame>& f) {
     auto& n=nodes_[f->packet.source];
     const auto it=std::find(active_.begin(),active_.end(),f);
     if (it==active_.end()) throw std::logic_error("missing active frame");
     active_.erase(it);
     update_cca();
-    ++stats_.completed_packets;
     n.transmitting=false;
-    n.head.reset();
-    if (!n.waiting.empty()) {
-        auto p=n.waiting.front(); n.waiting.pop_front(); arm(n,p);
+    if (f->ack) {
+        const auto rx=*f->packet.destination;
+        const auto result=outcome(*f,rx);
+        observe_attempt(*f,rx,result);
+        if (result==Outcome::Received) {
+            auto& sender=nodes_[rx];
+            if (sender.head && sender.head->id==f->packet.id && sender.awaiting_ack && sender.attempt==f->attempt) {
+                ++mac_.ack_received;
+                release(sender);
+            } else throw std::logic_error("ACK without matching pending sender");
+        } else ++mac_.ack_failed;
+    } else if (config_.ack_enabled && f->packet.destination) {
+        const auto rx=*f->packet.destination;
+        const auto result=outcome(*f,rx);
+        observe_attempt(*f,rx,result);
+        n.awaiting_ack=true;
+        if (result==Outcome::Received) {
+            if (!n.delivered) {
+                deliver(f->packet,rx,result,f->dbm[rx],f->min_sinr[rx],f->start,f->blockage[rx]);
+                n.delivered=true;
+            } else ++mac_.duplicate_data;
+            auto& receiver=nodes_[rx];
+            // Reserve the control response immediately, so a boundary slot
+            // cannot start queued data before SIFS. Do not reserve twice.
+            if (!receiver.ack_reserved && !receiver.transmitting && !receiver.awaiting_ack) {
+                receiver.ack_reserved=true;
+                sim_.schedule_after(config_.sifs_ns,[this,p=f->packet,a=f->attempt,w=f->window]{send_ack(p,a,w);});
+            } else ++mac_.ack_suppressed;
+        } else ++mac_.data_failed_attempts;
+        // A timeout is one ns after the latest possible ACK end, independent
+        // of insertion ordering at a shared event timestamp.
+        sim_.schedule_after(checked_add(checked_add(config_.sifs_ns,ack_airtime()),1),
+                            [this,f,result]{ack_timeout(f,result);});
+    } else {
+        release(n);
+        each_receiver(f->packet,[&](NodeId rx){
+            const auto result=outcome(*f,rx);
+            observe_attempt(*f,rx,result);
+            if (f->packet.destination && result!=Outcome::Received) ++mac_.data_failed_attempts;
+            deliver(f->packet,rx,result,f->dbm[rx],f->min_sinr[rx],f->start,f->blockage[rx]);
+        });
     }
-    each_receiver(f->packet,[&](NodeId rx){
-        const auto outcome=f->dbm[rx]<config_.radio.sensitivity_dbm ? Outcome::BelowSensitivity :
-            f->half_duplex[rx] ? Outcome::HalfDuplex :
-            f->min_sinr[rx]<config_.sinr_threshold_db ? Outcome::Interference : Outcome::Received;
-        deliver(f->packet,rx,outcome,f->dbm[rx],f->min_sinr[rx],f->start,f->blockage[rx]);
-    });
     ensure_slot();
 }
 

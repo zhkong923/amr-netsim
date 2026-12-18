@@ -64,6 +64,12 @@ with tempfile.TemporaryDirectory() as tmp:
         assert material_result["nodes"] == 3 and material_result["events"] == 41
         assert "delivery_mismatches=0,same_schedule=1" in material_result["log"]
         assert request(url + material_result["scenario"]) == material
+        reliable = request(url + "/api/preset/reliable_lab")
+        reliable_result = json.loads(request(url + "/api/run", reliable, headers))
+        assert reliable_result["events"] == 10
+        assert reliable_result["summary"][1]["ack_received"] == "10"
+        reliable_replay = request(url + reliable_result["replay"]).decode()
+        assert '"ack_enabled":true' in reliable_replay and '"neighbor":{' in reliable_replay
         node = shutil.which("node")
         if node:
             test_html = pathlib.Path(tmp) / "workbench.html"
