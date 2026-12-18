@@ -16,7 +16,8 @@ from replay import build
 ROOT = Path(__file__).resolve().parents[1]
 MAX_SCENE_BYTES = 1_000_000
 PRESETS = {"warehouse": ROOT / "scenarios/warehouse.amr",
-           "crossing": ROOT / "scenarios/crossing.amr"}
+           "crossing": ROOT / "scenarios/crossing.amr",
+           "material_lab": ROOT / "scenarios/material_lab.amr"}
 
 
 class Workbench(ThreadingHTTPServer):

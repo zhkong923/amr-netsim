@@ -29,6 +29,11 @@ bool intersects(Vec2 a,Vec2 b,Vec2 c,Vec2 d) {
 void valid_radius(double r) {
     if (!std::isfinite(r) || r < 0) throw std::invalid_argument("invalid radius");
 }
+void valid_material(const std::optional<MaterialLoss>& m) {
+    if (m && (!std::isfinite(m->fixed_db) || !std::isfinite(m->per_m_db)
+              || m->fixed_db < 0 || m->per_m_db < 0))
+        throw std::invalid_argument("invalid material loss");
+}
 void valid_time(double time) {
     if (!std::isfinite(time) || time < 0) throw std::invalid_argument("invalid time");
 }
@@ -39,6 +44,7 @@ World::World(std::vector<Robot> robots, std::vector<Obstacle> obstacles,
     : robots_(std::move(robots)), obstacles_(std::move(obstacles)), polygons_(std::move(polygons)) {
     for (const auto& r : robots_) {
         valid_radius(r.radius);
+        valid_material(r.material);
         if (!finite(r.initial) || !finite(r.velocity) || !std::isfinite(norm(r.velocity)))
             throw std::invalid_argument("invalid robot motion");
         double speed=norm(r.velocity);
@@ -61,9 +67,11 @@ World::World(std::vector<Robot> robots, std::vector<Obstacle> obstacles,
     }
     for (const auto& o : obstacles_) {
         valid_radius(o.radius);
+        valid_material(o.material);
         if (!finite(o.center)) throw std::invalid_argument("invalid obstacle");
     }
     for (auto& polygon:polygons_) {
+        valid_material(polygon.material);
         auto& v=polygon.vertices;
         if (v.size()<3) throw std::invalid_argument("polygon needs at least three vertices");
         for (auto p:v) if (!finite(p)) throw std::invalid_argument("invalid polygon vertex");
@@ -492,11 +500,83 @@ double LossModel::received_dbm(double tx, double d, LinkState link) const {
     if (!std::isfinite(tx) || !std::isfinite(d) || d < 0 ||
         !std::isfinite(reference_db) || !std::isfinite(exponent) ||
         !std::isfinite(static_loss_db) || !std::isfinite(mobile_loss_db) ||
-        exponent < 0 || static_loss_db < 0 || mobile_loss_db < 0)
+        exponent < 0 || static_loss_db < 0 || mobile_loss_db < 0 ||
+        obstruction_model > 1 || !std::isfinite(static_loss_db_per_m) ||
+        !std::isfinite(mobile_loss_db_per_m) || static_loss_db_per_m < 0 ||
+        mobile_loss_db_per_m < 0)
         throw std::invalid_argument("invalid loss parameters");
     return tx-reference_db-10*exponent*std::log10(std::max(1.0,d))
         -(link.static_blocked ? static_loss_db : 0)
         -(link.mobile_blocked ? mobile_loss_db : 0);
+}
+
+namespace {
+// Positive length of intersection with the closed disc. A single tangent point
+// contributes zero. Use projected distance along the ray to avoid quadratic
+// cancellation for thin obstacles far from the source.
+double disc_chord(Vec2 a, Vec2 b, Vec2 c, double radius) {
+    const long double dx=static_cast<long double>(b.x)-a.x, dy=static_cast<long double>(b.y)-a.y;
+    const long double length=std::hypot(dx,dy);
+    if (length==0 || radius==0) return 0;
+    const long double x=static_cast<long double>(c.x)-a.x, y=static_cast<long double>(c.y)-a.y;
+    const long double along=(x*dx+y*dy)/length, perp=(x*dy-y*dx)/length;
+    const long double r=radius;
+    const long double half_squared=(r-std::abs(perp))*(r+std::abs(perp));
+    if (half_squared<=0) return 0;
+    const auto half=std::sqrt(half_squared);
+    return static_cast<double>(std::max(0.0L,std::min(length,along+half)-std::max(0.0L,along-half)));
+}
+double polygon_chord(Vec2 a, Vec2 b, const Polygon& p) {
+    long double lo=0,hi=1;
+    for (std::size_t i=0;i<p.vertices.size();++i) {
+        const auto c=p.vertices[i],d=p.vertices[(i+1)%p.vertices.size()];
+        const auto f=cross(c,d,a),g=cross(c,d,b);
+        // A path on the boundary does not enter the interior.
+        if ((f<=0 && g<=0)) return 0;
+        if (f<0) lo=std::max(lo,-f/(g-f));
+        else if (g<0) hi=std::min(hi,f/(f-g));
+        if (lo>=hi) return 0;
+    }
+    return static_cast<double>((hi-lo)*std::hypot(static_cast<long double>(b.x)-a.x,
+                                               static_cast<long double>(b.y)-a.y));
+}
+} // namespace
+
+double LossModel::received_on_link_dbm(double tx, const World& world,
+                                      std::size_t a, std::size_t b, double time,
+                                      LinkState link) const {
+    // Canonical direction ensures reciprocal arithmetic as well as physics.
+    if (a>b) std::swap(a,b);
+    const auto pa=world.position(a,time), pb=world.position(b,time);
+    const auto distance=norm({pa.x-pb.x,pa.y-pb.y});
+    if (obstruction_model==0) return received_dbm(tx,distance,link);
+    const auto base=received_dbm(tx,distance,{});
+    long double loss=0;
+    const auto add=[&](double chord,const std::optional<MaterialLoss>& override,
+                      MaterialLoss fallback) {
+        if (chord>0) {
+            const auto m=override.value_or(fallback);
+            loss+=m.fixed_db+static_cast<long double>(m.per_m_db)*chord;
+        }
+    };
+    // Boolean certificates may skip completely clear groups. A blocked group
+    // is scanned afresh: a witness alone cannot certify total chord loss.
+    if (link.static_blocked) {
+        const MaterialLoss fallback{static_loss_db,static_loss_db_per_m};
+        for (const auto& o:world.obstacles())
+            add(disc_chord(pa,pb,o.center,o.radius),o.material,fallback);
+        for (const auto& p:world.polygons()) add(polygon_chord(pa,pb,p),p.material,fallback);
+    }
+    if (link.mobile_blocked) {
+        const MaterialLoss fallback{mobile_loss_db,mobile_loss_db_per_m};
+        for (std::size_t i=0;i<world.size();++i) if (i!=a && i!=b) {
+            const auto& r=world.robot(i);
+            add(disc_chord(pa,pb,world.position(i,time),r.radius),r.material,fallback);
+        }
+    }
+    const auto power=static_cast<double>(base-loss);
+    if (!std::isfinite(power)) throw std::overflow_error("nonfinite object attenuation");
+    return power;
 }
 
 } // namespace amr

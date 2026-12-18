@@ -140,8 +140,10 @@ void MacNetwork::start(NodeId src) {
         const auto b=world_.position(i,time);
         const auto link=geometry_.query(src,i,time);
         f->blockage[i]=link;
-        const auto power=config_.radio.loss.received_dbm(config_.radio.tx_dbm,
-            std::hypot(a.x-b.x,a.y-b.y),link);
+        const auto& loss=config_.radio.loss;
+        const auto power=loss.obstruction_model==0 ? loss.received_dbm(config_.radio.tx_dbm,
+            std::hypot(a.x-b.x,a.y-b.y),link)
+            : loss.received_on_link_dbm(config_.radio.tx_dbm,world_,src,i,time,link);
         f->dbm[i]=power;
         f->mw[i]=milliwatts(power);
     }

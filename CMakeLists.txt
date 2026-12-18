@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(AMRNetSim VERSION 1.0.0 LANGUAGES CXX)
+project(AMRNetSim VERSION 1.3.0 LANGUAGES CXX)
 
 add_library(amr_geometry src/geometry.cpp)
 target_include_directories(amr_geometry PUBLIC include)
@@ -63,6 +63,7 @@ if(BUILD_TESTING)
   target_link_libraries(amr_scenario_tests PRIVATE amr_scene)
   add_test(NAME scenario COMMAND amr_scenario_tests)
   add_test(NAME scenario_crossing COMMAND amr_scenario "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/crossing.amr")
+  add_test(NAME scenario_material_lab COMMAND amr_scenario "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/material_lab.amr" )
   add_test(NAME scenario_warehouse COMMAND amr_scenario "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/warehouse.amr")
   add_executable(amr_spatial_tests tests/spatial_test.cpp)
   target_link_libraries(amr_spatial_tests PRIVATE amr_scene)
@@ -73,6 +74,8 @@ if(BUILD_TESTING)
   if(Python3_Interpreter_FOUND)
     add_test(NAME propagation_audit COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/propagation_test.py" $<TARGET_FILE:amr_scenario>)
+    add_test(NAME material_audit COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/material_test.py" $<TARGET_FILE:amr_scenario>)
     add_test(NAME research_smoke COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/research_test.py" $<TARGET_FILE:amr_benchmark>)
     add_test(NAME benchmark_smoke COMMAND "${Python3_EXECUTABLE}"

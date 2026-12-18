@@ -18,11 +18,13 @@ vm.createContext(context);vm.runInContext(html.match(/<script>([\s\S]*?)<\/scrip
 setImmediate(async()=>{
  assert.match($("scene-info").textContent,/3 台机器人/);
  const before=$("dsl").value;
+ $("dsl").value=before.replace(/(robot 2 [^\n]+)/, "$1 8 20");
+ $("dsl").listeners.input();
  // Drag the moving third robot one metre to the right; all waypoints shift.
  $("map").listeners.pointerdown({clientX:400,clientY:285.6,pointerId:1});
  $("map").listeners.pointermove({clientX:437.8,clientY:285.6,pointerId:1});
  $("map").listeners.pointerup();
- assert.match($("dsl").value,/robot 2 0.4 11 3/);
+ assert.match($("dsl").value,/robot 2 0.4 11 3 8 20/);
  assert.match($("dsl").value,/waypoint 2 4 13 7/);
  $("parameter").value="mobile_loss_db";$("value").value="18";$("apply-param").onclick();
  assert.match($("dsl").value,/set mobile_loss_db 18/);

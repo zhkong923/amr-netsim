@@ -4,7 +4,7 @@
 
 AMRNetSim is a course project exploring packet-level wireless network simulation for autonomous mobile robots in industrial environments. Robots can act as both communication endpoints and moving occluders.
 
-## Current status (v1.1 validated; v1.2 application and mechanism studies)
+## Current status (v1.3 propagation extension; v1.1/v1.2 results retained)
 
 The [fixed research roadmap](docs/research-roadmap.md) records the teacher's five requirements, scope and acceptance gates. See [propagation and external-reference audit](docs/validation-v1.1.md) for reproducible validation (18/18 tests, 67 ns-3 reference comparisons, up to 2000 nodes in the author's bounded CLI stress test). The [v1.2 application and mechanism study](docs/research-v1.2.md) tests nearby-peer reception and certificate capacity. The [v1.2 technical report](docs/report-v1.2.md) consolidates the course project results and limitations.
 
@@ -24,6 +24,12 @@ The [fixed research roadmap](docs/research-roadmap.md) records the teacher's fiv
 - Independent static/mobile certificates for clear and blocked states; expired blocked-state witnesses are rechecked before a full BVH query.
 - Self-contained offline HTML replay: exact waypoint interpolation, packet-outcome links, playback, time scrubbing, node/outcome filters, per-delivery details, cumulative PDR and method comparison.
 - Loopback-only graphical scenario workbench with editable map, drag-and-drop robot placement, obstacle creation/deletion, scenario source, radio/traffic parameters and verified C++ execution.
+
+v1.3 adds an opt-in effective per-object attenuation model: fixed dB plus dB/m of the ray inside each obstacle, with per-object overrides. The original binary model remains the default. See [v1.3 propagation model, independent audit and limitations](docs/propagation-v1.3.md). Use the **材料遮挡实验** workbench preset to explore a moving blocker and shelves with distinct coefficients. Coefficients are synthetic, not measured metal properties.
+
+```bash
+python3 scripts/validate_material.py --out benchmarks/material_v13
+```
 
 The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **v0.3 is a simplified, slotted, one-attempt CSMA/CA model, not a standards-compliant Wi-Fi implementation.** It neglects propagation time for MAC and reception overlap, freezes power per frame, and has no ACK/retry, exponential backoff, detailed PHY/PER, or routing. No external simulator dependency is required. RF parameters are synthetic.
 
@@ -150,3 +156,4 @@ Compare per-query geometry against a cache that reuses a clear link only during 
 The scale benchmark covers 50–500 nodes under explicit synthetic traffic assumptions; completion does not imply real-time operation, a maximum supported node count, or reliable communication. Final scale and real-world fidelity remain to be established.
 
 See [design and validation](docs/design.md) for assumptions, derivation, limitations and planned network functionality.
+

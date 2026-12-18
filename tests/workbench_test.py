@@ -58,6 +58,12 @@ with tempfile.TemporaryDirectory() as tmp:
         saved = pathlib.Path(tmp) / result["run"]
         assert (saved / "trace/deliveries.csv").is_file()
         assert (saved / "run.log").is_file()
+        material = request(url + "/api/preset/material_lab")
+        assert b"set obstruction_model 1" in material
+        material_result = json.loads(request(url + "/api/run", material, headers))
+        assert material_result["nodes"] == 3 and material_result["events"] == 41
+        assert "delivery_mismatches=0,same_schedule=1" in material_result["log"]
+        assert request(url + material_result["scenario"]) == material
         node = shutil.which("node")
         if node:
             test_html = pathlib.Path(tmp) / "workbench.html"

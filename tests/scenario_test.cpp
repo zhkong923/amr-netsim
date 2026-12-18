@@ -79,7 +79,9 @@ int main() {
     for(const auto* bad:{"unknown 0\n","set cw -1\n","set seed -1\n","set cw 2\n",
                          "set slot_ns 0\n","robot 7 0.4 1 1\n","waypoint 1 0 4 4\n",
                          "traffic 0 0 0 0.1 1 256\n","traffic 0 1 0 0.1 100 256\n",
-                         "rect 2 2 1 3\n","map 5 5\n"}) {
+                         "rect 2 2 1 3\n","map 5 5\n",
+                         "set obstruction_model 2\n","set static_loss_db_per_m -1\n",
+                         "rect 1 1 2 2 -1 3\n","disc 2 2 1 2\n"}) {
         rejects([&]{std::istringstream invalid(input+bad);(void)load_scenario(invalid);});
     }
     std::cout<<"scenario tests passed\n";

@@ -43,3 +43,20 @@ v1.1 A/B/C passed on the author's Ubuntu 24.04 environment, including 18/18 CTes
 The author approved deeper application and mechanism experiments: (G) generation-time local receiver cohorts on unchanged broadcast traces, (H) controlled certificate-capacity intervention with replacement counters, and (I) limited related-model positioning. These address scenario relevance and the observed high-scale speedup decline, without adding a new protocol or changing the default radio/geometry behavior. See [research-v1.2](research-v1.2.md).
 
 Development evidence for G/H is now complete: 54 local paired workload cases, 500-node repeated cache-size intervention and 2000-node single-seed controlled default/full-table comparison. Default cap unchanged. The author's three targeted reproduction commands completed normally: 54 local PDR pairs agree at console precision; all 27 counter summaries match exactly; 2000-node full-table runtime falls from 20.573 to 13.062 s. Console summaries and report updated. Full author CSVs and updated-build CTest output remain to be archived; no additional experiment is required for this gate unless a discrepancy is found.
+
+
+## Revised development plan (2026-12-18)
+
+The author requested a more substantial scenario-specific network tool and explicitly authorized continued development. Retain the teacher's five original requirements, historical baseline, and scope boundaries. The previous feature freeze applies to the v1.2 reference only; new features are opt-in where feasible.
+
+| Milestone | Scope | Verification gate |
+|---|---|---|
+| v1.3 | Effective per-object propagation model, distinct region loss coefficients, GUI preset | Independent analytic cases, legacy regression, exact/indexed agreement; document RF limits |
+| v1.4 | MAC fidelity (unicast ACK/retry/backoff), neighbor state freshness and traffic | Protocol behavior tests, coherent counters, unchanged broadcast baseline |
+| v1.5 | Warehouse peer-state exchange under different motion, layouts and offered loads | Controlled comparisons, application-oriented metrics, disaggregate completion and communication capacity |
+| v1.6 | Integrated analysis workbench (diagnostics, paired experiments and scale) | Accurate results from actual simulations, clear interpretation and model assumptions |
+| v2.0 | Consolidated final course deliverables | All teacher points demonstrated, acknowledged limitations, reproducible cases |
+
+Prioritize single-hop local robot communication. Multi-hop routing remains conditional on a concrete application requirement. Full TCP/IP, electromagnetic ray tracing, full robot dynamics and industrial-grade prediction remain outside coursework scope. Do not claim that added propagation physics is novel. The principal existing contribution remains the dynamic-obstruction computation mechanism.
+
+v1.3 implementation: [propagation model and validation](propagation-v1.3.md). New cumulative-loss mode is opt-in. Analytic and regression tests passed in the development environment; Ubuntu CMake and actual browser acceptance are pending. The new mode has not inherited the old capacity claims.

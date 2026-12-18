@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -20,6 +21,10 @@ struct Waypoint {
     Vec2 position;
 };
 
+// Effective excess loss of a crossed object, in dB and dB/metre.
+// Parameters are empirical region coefficients, not bulk metal constants.
+struct MaterialLoss { double fixed_db{}, per_m_db{}; };
+
 struct Robot {
     Vec2 initial;
     Vec2 velocity;
@@ -27,15 +32,17 @@ struct Robot {
     // Nonempty: interpolate from initial at t=0, then hold last point.
     // Constant velocity is only used when waypoints is empty.
     std::vector<Waypoint> waypoints{};
+    std::optional<MaterialLoss> material{};
 };
 
 struct Obstacle {
     Vec2 center;
     double radius;
+    std::optional<MaterialLoss> material{};
 };
 
 // Strictly convex polygon, clockwise or counterclockwise on input.
-struct Polygon { std::vector<Vec2> vertices; };
+struct Polygon { std::vector<Vec2> vertices; std::optional<MaterialLoss> material{}; };
 
 // Immutable motion and geometry; shared by both evaluators.
 class World {
@@ -109,7 +116,14 @@ struct LossModel {
     double exponent{2.0};
     double static_loss_db{20.0};
     double mobile_loss_db{15.0};
+    // 0: legacy binary group loss; 1: cumulative object crossing loss.
+    unsigned obstruction_model{0};
+    double static_loss_db_per_m{0.0};
+    double mobile_loss_db_per_m{0.0};
     double received_dbm(double tx_dbm, double distance_m, LinkState link) const;
+    double received_on_link_dbm(double tx_dbm, const World& world,
+                                std::size_t a, std::size_t b, double time,
+                                LinkState link) const;
 };
 
 } // namespace amr

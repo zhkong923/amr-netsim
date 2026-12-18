@@ -1,0 +1,23 @@
+# Synthetic effective attenuation, not calibrated material data.
+# Two fixed radios exchange messages while a robot crosses the direct ray.
+map 14 10
+duration 4.2
+sample 0.05
+set obstruction_model 1
+set tx_dbm 20
+set reference_db 40
+set exponent 2
+set sensitivity_dbm -65
+set noise_dbm -110
+set static_loss_db 3
+set static_loss_db_per_m 2
+set mobile_loss_db 8
+set mobile_loss_db_per_m 20
+robot 0 0.4 2 5
+robot 1 0.4 12 5
+robot 2 0.5 9 3 8 20
+waypoint 2 4 9 7
+# Two shelves with different effective loss profiles (fixed dB, dB/m)
+rect 4 4 4.5 6 3 2
+rect 6 4 7 6 5 4
+traffic 0 1 0 0.1 41 256

@@ -104,7 +104,8 @@ void Network::start(Packet packet) {
         const auto q=world_.position(id,time);
         const double d=std::hypot(q.x-p.x,q.y-p.y);
         const auto link=geometry_.query(packet.source,id,time);
-        const double power=config_.loss.received_dbm(config_.tx_dbm,d,link);
+        const double power=config_.loss.obstruction_model==0 ? config_.loss.received_dbm(config_.tx_dbm,d,link)
+            : config_.loss.received_on_link_dbm(config_.tx_dbm,world_,packet.source,id,time,link);
         const auto arrival=checked_add(end,duration_ticks(static_cast<long double>(d)/config_.propagation_mps));
         const auto outcome=power>=config_.sensitivity_dbm ? Outcome::Received : Outcome::BelowSensitivity;
         sim_.schedule_at(arrival,[this,packet,id,outcome,power]{deliver(packet,id,outcome,power);});

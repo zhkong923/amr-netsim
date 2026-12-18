@@ -38,6 +38,11 @@ void arity(const Tokens& t,std::size_t n) {
     if(t.size()!=n) throw std::invalid_argument("wrong number of fields for "+t.front());
 }
 Vec2 point(const Tokens& t,std::size_t i) {return {real(t.at(i)),real(t.at(i+1))};}
+std::optional<MaterialLoss> material(const Tokens& t,std::size_t n) {
+    if(t.size()==n) return {};
+    arity(t,n+2);
+    return MaterialLoss{real(t[n]),real(t[n+1])};
+}
 void set(MacConfig& c,const std::string& k,const std::string& v) {
     auto& r=c.radio;
     if(k=="seed") c.seed=static_cast<std::uint32_t>(uint(v,UINT32_MAX));
@@ -56,6 +61,9 @@ void set(MacConfig& c,const std::string& k,const std::string& v) {
     else if(k=="exponent") r.loss.exponent=real(v);
     else if(k=="static_loss_db") r.loss.static_loss_db=real(v);
     else if(k=="mobile_loss_db") r.loss.mobile_loss_db=real(v);
+    else if(k=="obstruction_model") r.loss.obstruction_model=static_cast<unsigned>(uint(v,1));
+    else if(k=="static_loss_db_per_m") r.loss.static_loss_db_per_m=real(v);
+    else if(k=="mobile_loss_db_per_m") r.loss.mobile_loss_db_per_m=real(v);
     else throw std::invalid_argument("unknown parameter: "+k);
 }
 }
@@ -89,27 +97,27 @@ Scenario load_scenario(std::istream& input) {
                 if(!parameters.insert(t[1]).second) throw std::invalid_argument("duplicate parameter");
                 set(mac,t[1],t[2]);
             } else if(key=="robot") {
-                arity(t,5);
+                const auto m=material(t,5);
                 if(uint(t[1],10000)!=robots.size() || robots.size()>=10000)
                     throw std::invalid_argument("robot IDs must be contiguous from zero");
-                robots.push_back({point(t,3),{},real(t[2])});
+                robots.push_back({point(t,3),{},real(t[2]),{},m});
             } else if(key=="waypoint") {
                 arity(t,5);
                 const auto id=uint(t[1],10000);
                 if(id>=robots.size()) throw std::invalid_argument("waypoint requires an existing robot");
                 robots[id].waypoints.push_back({real(t[2]),point(t,3)});
             } else if(key=="disc") {
-                arity(t,4);discs.push_back({point(t,1),real(t[3])});
+                const auto m=material(t,4);discs.push_back({point(t,1),real(t[3]),m});
             } else if(key=="rect") {
-                arity(t,5);
+                const auto m=material(t,5);
                 auto a=point(t,1),b=point(t,3);
                 if(a.x>=b.x || a.y>=b.y) throw std::invalid_argument("rectangle needs min < max");
-                polygons.push_back({{a,{b.x,a.y},b,{a.x,b.y}}});
+                polygons.push_back({{a,{b.x,a.y},b,{a.x,b.y}},m});
             } else if(key=="polygon") {
                 if(t.size()<2) throw std::invalid_argument("missing polygon vertex count");
                 const auto n=uint(t[1],1000);
-                if(n<3 || t.size()!=2+2*n) throw std::invalid_argument("wrong polygon vertex count");
-                Polygon p;
+                if(n<3) throw std::invalid_argument("wrong polygon vertex count");
+                Polygon p; p.material=material(t,2+2*n);
                 for(std::size_t j=0;j<n;++j) p.vertices.push_back(point(t,2+2*j));
                 polygons.push_back(std::move(p));
             } else if(key=="traffic") {
