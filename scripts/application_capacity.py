@@ -28,6 +28,25 @@ VARIANTS.update({
     "witness_swept10_candidates50": ("witness_cache",False,10,50),
     "witness_swept10_candidates250": ("witness_cache",False,10,250),
 })
+# Identical variants except for the conservative fast box predicate.
+FAST_VARIANTS = {
+    "index_fast": "index",
+    "witness_fast": "witness_cache",
+    "witness_swept10_fast": "witness_swept10",
+    "witness_swept10_candidates250_fast": "witness_swept10_candidates250",
+}
+VARIANTS.update({name: VARIANTS[base] for name, base in FAST_VARIANTS.items()})
+SHARED_VARIANTS = {
+    "witness_swept10_shared": "witness_swept10",
+    "witness_swept10_fast_shared": "witness_swept10_fast",
+    "witness_swept10_candidates250_fast_shared": "witness_swept10_candidates250_fast",
+}
+VARIANTS.update({name: VARIANTS[base] for name, base in SHARED_VARIANTS.items()})
+FAST_VARIANTS.update({name: base for name, base in SHARED_VARIANTS.items() if base in FAST_VARIANTS})
+POWER_VARIANTS = {"witness_swept10_fast_shared_power": "witness_swept10_fast_shared"}
+VARIANTS.update({name: VARIANTS[base] for name,base in POWER_VARIANTS.items()})
+FAST_VARIANTS.update(POWER_VARIANTS)
+SHARED_VARIANTS.update(POWER_VARIANTS)
 OUTCOMES = ("received", "weak", "interference", "half_duplex", "queue_dropped")
 ACK = ("unfinished_packets", "data_attempts", "unicast_failed_attempts",
        "retries", "duplicate_data", "ack_attempts", "ack_received", "ack_failed",
@@ -43,7 +62,7 @@ FIELDS = ("nodes", "seed", "condition", "policy", "method", "variant", "repeat",
           "queries", "checks", "cache_hits", "certificate_replacements",
           "box_tests", "static_hits", "mobile_hits", "witness_tests", "witness_hits",
           "material_box_tests", "material_chord_tests", "index_refits", "sweep_ms", "candidate_ms",
-          "material_candidate_hits", "material_candidate_misses", "material_candidate_oversize")
+          "material_candidate_hits", "material_candidate_misses", "material_candidate_oversize", "fast_bvh", "shared_channel_sum", "channel_sum_passes", "binary_power_cache", "power_cache_hits", "power_cache_misses")
 
 
 def decode(stdout, row, code, rss_mib, expected_generated):
@@ -68,6 +87,14 @@ def decode(stdout, row, code, rss_mib, expected_generated):
         _, _, sweep, candidate = VARIANTS[row["variant"]]
         if float(data.get("sweep_ms",0))!=sweep or float(data.get("candidate_ms",0))!=candidate:
             raise ValueError("spatial reuse interval mismatch")
+        if int(data.get("fast_bvh",0)) != (row["variant"] in FAST_VARIANTS):
+            raise ValueError("fast box predicate mismatch")
+        if int(data.get("shared_channel_sum",0)) != (row["variant"] in SHARED_VARIANTS):
+            raise ValueError("shared channel sum mismatch")
+        if int(data.get("binary_power_cache",0)) != (row["variant"] in POWER_VARIANTS):
+            raise ValueError("binary power cache mismatch")
+        if row.get("condition")=="material" and int(data.get("power_cache_hits",0))+int(data.get("power_cache_misses",0)):
+            raise ValueError("binary cache used for material attenuation")
     if row.get("condition") == "material":
         v("material_chord_tests"); v("material_box_tests")
         if row.get("variant","").endswith("_scan") and v("material_box_tests"):
@@ -151,7 +178,10 @@ def run(exe, out, nodes, seeds, conditions, policies, timeout, rss_mib,
                                 try:
                                     p = subprocess.run([str(exe), str(scene), method, "--application"] + (["--material-scan"] if scan else [])
                                                        + (["--swept-bvh-ms",str(sweep)] if sweep else [])
-                                                       + (["--material-cache-ms",str(candidate)] if candidate else []),
+                                                       + (["--material-cache-ms",str(candidate)] if candidate else [])
+                                                       + (["--fast-bvh"] if variant in FAST_VARIANTS else [])
+                                                       + (["--shared-channel-sum"] if variant in SHARED_VARIANTS else [])
+                                                       + (["--binary-power-cache"] if variant in POWER_VARIANTS else []),
                                                        capture_output=True, text=True, timeout=timeout,
                                                        preexec_fn=limit)
                                     log.write_text(p.stdout+p.stderr)

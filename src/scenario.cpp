@@ -46,6 +46,9 @@ std::optional<MaterialLoss> material(const Tokens& t,std::size_t n) {
 void set(MacConfig& c,const std::string& k,const std::string& v) {
     auto& r=c.radio;
     if(k=="seed") c.seed=static_cast<std::uint32_t>(uint(v,UINT32_MAX));
+    else if(k=="binary_power_cache") c.binary_power_cache=uint(v,1)!=0;
+    else if(k=="shared_channel_sum") c.shared_channel_sum=uint(v,1)!=0;
+    else if(k=="fast_bvh") c.fast_bvh=uint(v,1)!=0;
     else if(k=="bvh_sweep_ms") c.bvh_sweep_ms=real(v);
     else if(k=="material_cache_ms") c.material_cache_ms=real(v);
     else if(k=="slot_ns") c.slot_ns=static_cast<Tick>(uint(v,INT64_MAX));

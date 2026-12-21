@@ -74,3 +74,32 @@ with tempfile.TemporaryDirectory() as tmp:
             assert int(r["material_candidate_hits"])>0
         if r["condition"]=="base":
             assert int(r["material_candidate_hits"])==0
+
+    # Fast broad phase is a separate ablation, including cumulative material loss.
+    run(benchmark, base/"fast", [12], [42], ["base","material"], ["local_ack"],
+        20, 256, ("index","index_fast","witness_swept10_candidates250","witness_swept10_candidates250_fast"), 1)
+    with (base/"fast"/"capacity.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==8
+    assert all(r["status"]=="pass" and r["paired_status"]=="match" for r in rows)
+    assert sum(int(r["fast_bvh"]) for r in rows)==4
+
+    # Shared summation must retain ordered fingerprint and reduce passes.
+    run(benchmark, base/"shared", [12], [42], ["base","material"], ["local_ack"],
+        20, 256, ("witness_swept10_fast","witness_swept10_fast_shared"), 1)
+    with (base/"shared"/"capacity.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==4
+    assert all(r["status"]=="pass" and r["paired_status"]=="match" for r in rows)
+    for i in (0,2):
+        assert int(rows[i]["channel_sum_passes"])>int(rows[i+1]["channel_sum_passes"])
+
+    run(benchmark, base/"power", [12], [42], ["base","material"], ["local_ack"],
+        20, 256, ("witness_swept10_fast_shared","witness_swept10_fast_shared_power"), 1)
+    with (base/"power"/"capacity.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==4
+    assert all(r["status"]=="pass" and r["paired_status"]=="match" for r in rows)
+    assert int(rows[1]["power_cache_hits"])>0
+    assert int(rows[1]["power_cache_hits"])+int(rows[1]["power_cache_misses"])==int(rows[1]["queries"])
+    assert int(rows[3]["power_cache_hits"])+int(rows[3]["power_cache_misses"])==0

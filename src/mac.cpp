@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <stdexcept>
 
@@ -19,7 +20,7 @@ double ratio_db(long double signal,long double noise) {
 
 MacNetwork::MacNetwork(const World& world, Method method, MacConfig config,std::size_t certificate_limit,bool material_index,double sweep_seconds,double candidate_seconds)
     : world_(world),config_(config),geometry_(world,method,certificate_limit,material_index,sweep_seconds==-1?config.bvh_sweep_ms/1000:sweep_seconds,
-      candidate_seconds==-1?config.material_cache_ms/1000:candidate_seconds),nodes_(world.size()),
+      candidate_seconds==-1?config.material_cache_ms/1000:candidate_seconds,config.fast_bvh),nodes_(world.size()),
       cca_busy_until_(world.size(),0),rng_(config.seed) {
     const auto& r=config_.radio;
     if (world.size()<2 || !std::isfinite(r.bitrate_bps) || r.bitrate_bps<=0 ||
@@ -37,6 +38,7 @@ MacNetwork::MacNetwork(const World& world, Method method, MacConfig config,std::
     if (noise_mw_<=0 || cca_mw_<=0) throw std::invalid_argument("underflowing noise/CCA power");
     const double strongest=r.loss.received_dbm(r.tx_dbm,1,{});
     (void)milliwatts(strongest);
+    if(config_.binary_power_cache&&r.loss.obstruction_model==0) power_cache_.resize(32768);
 }
 
 Tick MacNetwork::next_slot() const {
@@ -123,7 +125,7 @@ void MacNetwork::slot() {
         mac_.simultaneous_transmissions+=ready.size();
     }
     for (auto i:ready) start(i);
-    if (!ready.empty()) { update_cca(); assess(); }
+    if (!ready.empty()) { refresh_on_start(); }
     ensure_slot();
 }
 
@@ -158,22 +160,52 @@ void MacNetwork::launch(Packet p,bool ack,unsigned attempt,unsigned window,Tick 
         const auto link=geometry_.query(src,i,time);
         f->blockage[i]=link;
         const auto& loss=config_.radio.loss;
-        const auto power=loss.obstruction_model==0 ? loss.received_dbm(config_.radio.tx_dbm,
-            std::hypot(a.x-b.x,a.y-b.y),link)
-            : geometry_.material_power(loss,config_.radio.tx_dbm,src,i,time,link);
-        f->dbm[i]=power;
-        f->mw[i]=milliwatts(power);
+        if(!power_cache_.empty()) {
+            // Use the exact distance argument to the unchanged binary model.
+            // Distinct rays can share a result only when distance bits and
+            // both blockage flags are identical. Radio config is immutable.
+            const double d=std::hypot(a.x-b.x,a.y-b.y);
+            std::uint64_t key;
+            static_assert(sizeof(key)==sizeof(d));
+            std::memcpy(&key,&d,sizeof(key));
+            const unsigned flags=unsigned(link.static_blocked)+2*unsigned(link.mobile_blocked);
+            // Mix all distance bits (including exponent) before bounded lookup.
+            auto hash=key^(0x9e3779b97f4a7c15ULL*(flags+1));
+            hash=(hash^(hash>>30))*0xbf58476d1ce4e5b9ULL;
+            hash=(hash^(hash>>27))*0x94d049bb133111ebULL;
+            hash^=hash>>31;
+            auto& entry=power_cache_[hash%power_cache_.size()];
+            if(entry.valid&&entry.key==key&&entry.flags==flags) ++mac_.power_cache_hits;
+            else {
+                ++mac_.power_cache_misses;
+                const auto power=loss.received_dbm(config_.radio.tx_dbm,d,link);
+                entry={key,flags,true,power,milliwatts(power)};
+            }
+            f->dbm[i]=entry.dbm; f->mw[i]=entry.mw;
+        } else {
+            const auto power=loss.obstruction_model==0 ? loss.received_dbm(config_.radio.tx_dbm,
+                std::hypot(a.x-b.x,a.y-b.y),link)
+                : geometry_.material_power(loss,config_.radio.tx_dbm,src,i,time,link);
+            f->dbm[i]=power;
+            f->mw[i]=milliwatts(power);
+        }
     }
     nodes_[src].transmitting=true;
     active_.push_back(f);
     sim_.schedule_at(f->end,[this,f]{finish(f);});
 }
 
-void MacNetwork::update_cca() {
+void MacNetwork::refresh_on_start() {
+    if(config_.shared_channel_sum) update_cca(true);
+    else {update_cca(); assess();}
+}
+
+void MacNetwork::update_cca(bool assess_now) {
     // Whenever the transmission set changes, aggregate all incident power.
     // If above threshold it remains so at least until the earliest active
     // end. Retain that busy horizon even after a frame has ended, so the
     // next decision cannot mistakenly count a partially busy slot as idle.
+    ++mac_.channel_sum_passes;
     std::vector<long double> energy(world_.size(),0);
     Tick first_end=std::numeric_limits<Tick>::max();
     bool any=false;
@@ -184,18 +216,21 @@ void MacNetwork::update_cca() {
     }
     if (any) for (NodeId i=0;i<world_.size();++i)
         if (energy[i]>=cca_mw_) cca_busy_until_[i]=std::max(cca_busy_until_[i],first_end);
+    if(assess_now) assess(&energy);
 }
 
-void MacNetwork::assess() {
+void MacNetwork::assess(const std::vector<long double>* shared) {
     // Only starts can worsen a reception. Reassess all overlapping positive-
     // duration frame intervals as a batch, irrespective of source ordering.
-    std::vector<long double> total(world_.size(),0);
+    std::vector<long double> local;
+    if(!shared) {local.assign(world_.size(),0); ++mac_.channel_sum_passes;}
+    const auto& total=shared?*shared:local;
     std::vector<bool> transmitting(world_.size(),false);
     std::size_t count=0;
     for (const auto& f:active_) if (f->end>now()) {
         ++count;
         transmitting[f->packet.source]=true;
-        for (NodeId i=0;i<world_.size();++i) total[i]+=f->mw[i];
+        if(!shared) for (NodeId i=0;i<world_.size();++i) local[i]+=f->mw[i];
     }
     mac_.peak_active=std::max(mac_.peak_active,count);
     for (const auto& f:active_) if (f->end>now()) {
@@ -251,7 +286,7 @@ void MacNetwork::send_ack(const Packet& p,unsigned attempt,unsigned window) {
     }
     Packet ack{p.id,*p.destination,p.source,config_.ack_bytes,p.generated};
     launch(ack,true,attempt,window,ack_airtime());
-    update_cca(); assess();
+    refresh_on_start();
     ensure_slot();
 }
 

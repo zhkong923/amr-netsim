@@ -21,6 +21,9 @@ struct MacConfig {
     unsigned retry_limit{3}; // additional attempts after the initial data frame
     unsigned cw_max{1023};
     Tick sifs_ns{16000};
+    bool fast_bvh{false};
+    bool shared_channel_sum{false};
+    bool binary_power_cache{false};
     double bvh_sweep_ms{}, material_cache_ms{}; // optional exact geometry acceleration
     unsigned ack_bytes{14}; // total control-frame bytes at the configured rate
 };
@@ -29,6 +32,7 @@ struct MacStats {
     std::uint64_t slot_events{}, cca_busy_slots{}, backoff_slots{}, difs_slots{};
     std::uint64_t simultaneous_batches{}, simultaneous_transmissions{};
     std::size_t peak_active{};
+    std::uint64_t channel_sum_passes{}, power_cache_hits{}, power_cache_misses{};
     std::uint64_t data_attempts{}, data_failed_attempts{}, retries{}, duplicate_data{};
     std::uint64_t ack_attempts{}, ack_received{}, ack_failed{}, ack_suppressed{}, ack_timeouts{}, retry_exhausted{};
     bool recovery_equals(const MacStats& b) const noexcept {
@@ -116,8 +120,9 @@ private:
     Outcome outcome(const Frame& f, NodeId rx) const;
     void observe_attempt(const Frame& f, NodeId rx, Outcome result);
     void finish(const std::shared_ptr<Frame>& frame);
-    void assess();
-    void update_cca();
+    void assess(const std::vector<long double>* shared=nullptr);
+    void update_cca(bool assess_now=false);
+    void refresh_on_start();
     void deliver(const Packet& p, NodeId rx, Outcome outcome,
                  std::optional<double> power, std::optional<double> sinr,
                  std::optional<Tick> started={}, std::optional<LinkState> blockage={});
@@ -137,6 +142,15 @@ private:
     std::vector<Tick> cca_before_ack_;
     Tick cca_snapshot_time_{-1};
     std::vector<std::shared_ptr<Frame>> active_;
+    struct PowerEntry {
+        std::uint64_t key{};
+        unsigned flags{};
+        bool valid{};
+        double dbm{};
+        long double mw{};
+    };
+    // Bounded exact-input memoization; never used for material chord loss.
+    std::vector<PowerEntry> power_cache_;
     std::mt19937 rng_;
     NetworkStats stats_;
     MacStats mac_;

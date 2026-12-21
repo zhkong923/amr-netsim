@@ -11,7 +11,9 @@ void compare(const World& w) {
               sc(w,Method::SplitCache),wc(w,Method::WitnessCache),
               swept(w,Method::WitnessCache,default_certificate_slots,true,.1),
               swept_index(w,Method::IndexedExact,default_certificate_slots,true,.1),
-              reused(w,Method::WitnessCache,default_certificate_slots,true,.1,.2);
+              reused(w,Method::WitnessCache,default_certificate_slots,true,.1,.2),
+              fast(w,Method::WitnessCache,default_certificate_slots,true,.1,.2,true),
+              fast_index(w,Method::IndexedExact,default_certificate_slots,true,.1,0,true);
     LossModel loss; loss.obstruction_model=1; loss.static_loss_db_per_m=2.3; loss.mobile_loss_db_per_m=4.1;
     std::mt19937 rng(17);
     for(int step=0;step<110;++step) {
@@ -28,6 +30,8 @@ void compare(const World& w) {
             CHECK(ref==swept.query(a,b,t));
             CHECK(ref==swept_index.query(b,a,t));
             CHECK(ref==reused.query(b,a,t));
+            CHECK(ref==fast.query(b,a,t));
+            CHECK(ref==fast_index.query(a,b,t));
             if(k%4==0) {
                 const auto expected=loss.received_on_link_dbm(20,w,a,b,t,ref);
                 CHECK(expected==e.material_power(loss,20,a,b,t,ref));
@@ -38,6 +42,8 @@ void compare(const World& w) {
                 CHECK(expected==swept.material_power(loss,20,b,a,t,ref));
                 CHECK(expected==swept_index.material_power(loss,20,a,b,t,ref));
                 CHECK(expected==reused.material_power(loss,20,b,a,t,ref));
+                CHECK(expected==fast.material_power(loss,20,a,b,t,ref));
+                CHECK(expected==fast_index.material_power(loss,20,b,a,t,ref));
             }
         }
     }
@@ -54,9 +60,10 @@ void network_compare(const Scenario& scene) {
     std::vector<Attempt> attempt_ref;
     MacStats mac_ref;
     std::uint64_t events=0;
-    for(double sweep:{0.,.02,.1}) for(auto m:{Method::Exact,Method::CertifiedCache,Method::IndexedExact,Method::IndexedCache,Method::SplitCache,Method::WitnessCache}) {
-        if(sweep>0 && m!=Method::IndexedExact && m!=Method::WitnessCache) continue;
-        MacNetwork network(scene.world,m,scene.mac,default_certificate_slots,true,sweep,sweep);
+    for(double sweep:{0.,.02,.1}) for(bool fast:{false,true}) for(auto m:{Method::Exact,Method::CertifiedCache,Method::IndexedExact,Method::IndexedCache,Method::SplitCache,Method::WitnessCache}) {
+        if((sweep>0||fast) && m!=Method::IndexedExact && m!=Method::WitnessCache) continue;
+        auto config=scene.mac; config.fast_bvh=fast; config.shared_channel_sum=fast; config.binary_power_cache=fast;
+        MacNetwork network(scene.world,m,config,default_certificate_slots,true,sweep,sweep);
         std::size_t count=0,attempt_count=0;
         network.set_attempt_observer([&](const Attempt& a) {
             if(m==Method::Exact) attempt_ref.push_back(a);
@@ -154,6 +161,20 @@ int main(int argc,char** argv) {
         for(double t:{0.,1e-10,1e-9,1e-8,.1,.4,1.,2.,0.}) {
             const auto r=ref.query(0,1,t);
             CHECK(r==s.query(0,1,t));CHECK(r==c.query(1,0,t));
+        }
+    }
+    // Fast ordinary-scale boxes and mandatory extended-precision fallback.
+    // Include near-grazing, tiny directions and large translations.
+    for(double shift:{0.,1e6,1e9,1e12}) for(double off:{-1e-7,0.,1e-7}) {
+        World w({{{shift,shift},{},.1},{{shift+10,shift},{},.1},
+                 {{shift+5,shift+.4+off},{0,.01},.4},{{shift+1e-8,shift},{},.1}},
+                {{{shift+5,shift+.5+off},.5}});
+        Evaluator exact(w,Method::Exact), fast(w,Method::WitnessCache,1,true,.1,.2,true);
+        LossModel l;l.obstruction_model=1;l.static_loss_db_per_m=3;l.mobile_loss_db_per_m=5;
+        for(double t:{0.,.000001,.1,.3,0.}) for(std::size_t b:{1u,3u}) {
+            const auto r=exact.query(0,b,t);
+            CHECK(r==fast.query(b,0,t));
+            CHECK(exact.material_power(l,20,0,b,t,r)==fast.material_power(l,20,b,0,t,r));
         }
     }
     // Multiple blockers, different materials, tangency, coincident endpoints

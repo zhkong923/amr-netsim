@@ -93,7 +93,7 @@ enum class Method { Exact, CertifiedCache, IndexedExact, IndexedCache, SplitCach
 class Evaluator {
 public:
     Evaluator(const World& world, Method method, std::size_t certificate_limit=default_certificate_slots,
-              bool material_index=true, double sweep_seconds=0, double candidate_seconds=0);
+              bool material_index=true, double sweep_seconds=0, double candidate_seconds=0, bool fast_bvh=false);
     ~Evaluator();
     Evaluator(const Evaluator&) = delete;
     Evaluator& operator=(const Evaluator&) = delete;

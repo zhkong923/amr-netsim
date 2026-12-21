@@ -71,13 +71,16 @@ long peak_rss_kib() {
 }
 int main(int argc,char** argv) {
     try {
-        if(argc<3) throw std::invalid_argument("usage: amr_benchmark <scene.amr> <method> [--local|--application] [--cache-slots N] [--material-scan] [--swept-bvh-ms N] [--material-cache-ms N]");
-        bool local=false, application=false, material_index=true;
+        if(argc<3) throw std::invalid_argument("usage: amr_benchmark <scene.amr> <method> [--local|--application] [--cache-slots N] [--material-scan] [--swept-bvh-ms N] [--material-cache-ms N] [--fast-bvh] [--shared-channel-sum] [--binary-power-cache]");
+        bool local=false, application=false, material_index=true, fast_bvh=false, shared_channel_sum=false, binary_power_cache=false;
         std::size_t slots=default_certificate_slots;
         double sweep_ms=0,candidate_ms=0;
         for(int i=3;i<argc;++i) {
             std::string opt=argv[i];
             if(opt=="--local") local=true;
+            else if(opt=="--binary-power-cache") binary_power_cache=true;
+            else if(opt=="--shared-channel-sum") shared_channel_sum=true;
+            else if(opt=="--fast-bvh") fast_bvh=true;
             else if(opt=="--material-scan") material_index=false;
             else if(opt=="--application") local=application=true;
             else if((opt=="--swept-bvh-ms"||opt=="--material-cache-ms") && i+1<argc) {
@@ -97,7 +100,8 @@ int main(int argc,char** argv) {
                 slots=static_cast<std::size_t>(value);
             } else throw std::invalid_argument("unknown benchmark option");
         }
-        const auto scene=amr::load_scenario(std::string(argv[1]));
+        auto scene=amr::load_scenario(std::string(argv[1]));
+        scene.mac.fast_bvh=fast_bvh; scene.mac.shared_channel_sum=shared_channel_sum; scene.mac.binary_power_cache=binary_power_cache;
         const auto m=method(argv[2]);
         Fingerprint fingerprint;
         const auto start=std::chrono::steady_clock::now();
@@ -154,7 +158,7 @@ int main(int argc,char** argv) {
         std::cout<<"method,nodes,seed,sim_seconds,generated,started,completed,intended,received,weak,interference,"
                     "half_duplex,queue_dropped,pending,pdr,mean_delay_ms,goodput_bps,events,queries,checks,cache_hits,"
                     "box_tests,index_builds,index_refits,static_hits,mobile_hits,blocked_hits,witness_tests,witness_hits,wall_ms,peak_rss_kib,sim_seconds_per_wall_second,fingerprint,"
-                    "certificate_slots,certificate_empty,certificate_replacements,certificate_key_hits,material_box_tests,material_chord_tests,sweep_ms,candidate_ms,material_candidate_hits,material_candidate_misses,material_candidate_oversize";
+                    "certificate_slots,certificate_empty,certificate_replacements,certificate_key_hits,material_box_tests,material_chord_tests,sweep_ms,candidate_ms,material_candidate_hits,material_candidate_misses,material_candidate_oversize,fast_bvh,shared_channel_sum,channel_sum_passes,binary_power_cache,power_cache_hits,power_cache_misses";
         if(scene.mac.ack_enabled)
             std::cout<<",unfinished_packets,data_attempts,unicast_failed_attempts,retries,duplicate_data,ack_attempts,ack_received,ack_failed,ack_suppressed,ack_timeouts,retry_exhausted";
         if(local) for(auto r:radii) {
@@ -170,7 +174,7 @@ int main(int argc,char** argv) {
             <<','<<g.cache_hits<<','<<g.index_box_tests<<','<<g.index_builds<<','<<g.index_refits<<','<<g.static_hits<<','<<g.mobile_hits<<','<<g.blocked_hits
             <<','<<g.witness_tests<<','<<g.witness_hits<<','<<ms
             <<','<<peak_rss_kib()<<','<<amr::seconds(scene.duration)*1000/ms<<','<<std::hex<<fingerprint.hash<<std::dec<<','<<g.certificate_slots<<','<<g.certificate_empty
-            <<','<<g.certificate_replacements<<','<<g.certificate_key_hits<<','<<g.material_box_tests<<','<<g.material_chord_tests<<','<<sweep_ms<<','<<candidate_ms<<','<<g.material_candidate_hits<<','<<g.material_candidate_misses<<','<<g.material_candidate_oversize;
+            <<','<<g.certificate_replacements<<','<<g.certificate_key_hits<<','<<g.material_box_tests<<','<<g.material_chord_tests<<','<<sweep_ms<<','<<candidate_ms<<','<<g.material_candidate_hits<<','<<g.material_candidate_misses<<','<<g.material_candidate_oversize<<','<<fast_bvh<<','<<shared_channel_sum<<','<<mac.channel_sum_passes<<','<<binary_power_cache<<','<<mac.power_cache_hits<<','<<mac.power_cache_misses;
         if(scene.mac.ack_enabled)
             std::cout<<','<<net.unfinished_packets()<<','<<mac.data_attempts<<','<<mac.data_failed_attempts<<','<<mac.retries
                 <<','<<mac.duplicate_data<<','<<mac.ack_attempts<<','<<mac.ack_received<<','<<mac.ack_failed

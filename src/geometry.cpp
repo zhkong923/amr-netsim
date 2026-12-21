@@ -184,14 +184,57 @@ Box polygon_box(const Polygon& p) {
     for(auto v:p.vertices) b=unite(b,{{v.x,v.y},{v.x,v.y}});
     return b;
 }
+// Precompute ordinary-scale box geometry at build/refit time. The optional
+// fast path computes only conservative separation lower bounds, never hits.
+struct FastBox {
+    double x{},y{},hx{},hy{},scale{};
+    bool valid{};
+    explicit FastBox(const Box& b) {
+        constexpr double limit=1e9;
+        for(int i=0;i<2;++i)
+            if(!std::isfinite(b.lo[i])||!std::isfinite(b.hi[i])||
+               std::abs(b.lo[i])>limit||std::abs(b.hi[i])>limit) return;
+        x=b.lo[0]/2+b.hi[0]/2; y=b.lo[1]/2+b.hi[1]/2;
+        hx=std::max(x-b.lo[0],b.hi[0]-x); hy=std::max(y-b.lo[1],b.hi[1]-y);
+        scale=std::abs(b.lo[0])+std::abs(b.hi[0])+std::abs(b.lo[1])+std::abs(b.hi[1]);
+        valid=true;
+    }
+};
 struct Ray {
     long double x,y,dx,dy,ax,ay,pad;
-    Ray(Vec2 a,Vec2 b,double padding):
+    double fx{},fy{},fdx{},fdy{},fax{},fay{},fscale{},fpad{};
+    bool fast{};
+    Ray(Vec2 a,Vec2 b,double padding,bool enable_fast):
         x(static_cast<long double>(a.x)/2+static_cast<long double>(b.x)/2),
         y(static_cast<long double>(a.y)/2+static_cast<long double>(b.y)/2),
         dx(static_cast<long double>(b.x)/2-static_cast<long double>(a.x)/2),
         dy(static_cast<long double>(b.y)/2-static_cast<long double>(a.y)/2),
-        ax(std::abs(dx)),ay(std::abs(dy)),pad(padding) {}
+        ax(std::abs(dx)),ay(std::abs(dy)),pad(padding) {
+        constexpr double limit=1e9;
+        fast=enable_fast&&std::isfinite(padding)&&padding>=0&&padding<=limit&&
+            std::abs(a.x)<=limit&&std::abs(a.y)<=limit&&std::abs(b.x)<=limit&&std::abs(b.y)<=limit;
+        if(fast) {
+            fx=static_cast<double>(x); fy=static_cast<double>(y);
+            fdx=static_cast<double>(dx); fdy=static_cast<double>(dy);
+            fax=std::abs(fdx); fay=std::abs(fdy); fpad=padding;
+            fscale=1+std::abs(a.x)+std::abs(a.y)+std::abs(b.x)+std::abs(b.y)+padding;
+        }
+    }
+    double fast_separation(const FastBox& b) const {
+        // The scale-dependent slack covers midpoint, half extent, ray and
+        // axis rounding. For the segment-normal test also bound the product
+        // error proportional to all operand magnitudes. No uncertain
+        // separation is used for pruning or a clearance certificate.
+        const double guard=512*std::numeric_limits<double>::epsilon()*(fscale+b.scale);
+        const double tx=fx-b.x,ty=fy-b.y,hx=b.hx+fpad,hy=b.hy+fpad;
+        const double ag=std::max(std::abs(tx)-hx-fax,std::abs(ty)-hy-fay)-guard;
+        if(ag>0) return ag;
+        const double denom=fax+fay;
+        if(denom<=guard) return 0;
+        const double ng=std::abs(tx*fdy-ty*fdx)-hx*fay-hy*fax;
+        const double err=guard*(1+std::abs(tx)+std::abs(ty)+hx+hy+denom+guard);
+        return ng>err?(ng-err)/(denom+guard):0;
+    }
     long double separation(const Box& box) const {
         // Separating axes: box x/y and the segment normal.
         // Inflate by a scale-dependent roundoff allowance; never prune
@@ -212,7 +255,8 @@ struct Ray {
     }
 };
 class Tree {
-    struct Node { Box box; std::size_t id,left,right; };
+    struct Node { Box box; std::size_t id,left,right; FastBox fast; };
+    bool fast_{};
     static constexpr std::size_t leaf=std::numeric_limits<std::size_t>::max();
     std::vector<Node> nodes_;
     std::vector<std::size_t> ids_;
@@ -220,7 +264,7 @@ class Tree {
         Box bounds=boxes[ids_[lo]];
         for(auto i=lo+1;i<hi;++i) bounds=unite(bounds,boxes[ids_[i]]);
         const auto n=nodes_.size();
-        nodes_.push_back({bounds,ids_[lo],leaf,leaf});
+        nodes_.push_back({bounds,ids_[lo],leaf,leaf,FastBox(bounds)});
         if(hi-lo>1) {
             const int axis=(bounds.hi[1]-bounds.lo[1]>bounds.hi[0]-bounds.lo[0])?1:0;
             const auto mid=lo+(hi-lo)/2;
@@ -242,7 +286,7 @@ class Tree {
     template<class F> bool visit(std::size_t n,const Ray& ray,std::uint64_t& box_tests,double* gap,F& f) const {
         const auto& node=nodes_[n];
         ++box_tests;
-        const auto sep=ray.separation(node.box);
+        const auto sep=ray.fast&&node.fast.valid?ray.fast_separation(node.fast):ray.separation(node.box);
         if(sep>0) {
             if(gap) *gap=std::min(*gap,static_cast<double>(sep)*0.999999999999);
             return false;
@@ -251,6 +295,7 @@ class Tree {
         return visit(node.left,ray,box_tests,gap,f)||visit(node.right,ray,box_tests,gap,f);
     }
 public:
+    explicit Tree(bool fast=false):fast_(fast) {}
     void build(const std::vector<Box>& boxes) {
         ids_.resize(boxes.size());
         for(std::size_t i=0;i<ids_.size();++i) ids_[i]=i;
@@ -258,11 +303,13 @@ public:
         if(!ids_.empty()) {nodes_.reserve(2*ids_.size()-1);build(boxes,0,ids_.size());}
     }
     void refit(const std::vector<Box>& boxes) {
-        for(auto it=nodes_.rbegin();it!=nodes_.rend();++it)
+        for(auto it=nodes_.rbegin();it!=nodes_.rend();++it) {
             it->box=it->left==leaf?boxes[it->id]:unite(nodes_[it->left].box,nodes_[it->right].box);
+            if(fast_) it->fast=FastBox(it->box);
+        }
     }
     template<class F> bool visit(Vec2 a,Vec2 b,double pad,Stats& stats,double* gap,F f) const {
-        return !nodes_.empty()&&visit(0,Ray(a,b,pad),stats.index_box_tests,gap,f);
+        return !nodes_.empty()&&visit(0,Ray(a,b,pad,fast_),stats.index_box_tests,gap,f);
     }
     // A separate exhaustive traversal, never terminate on the first blocker.
     // Sort the result to reproduce the original scan's accumulation order.
@@ -271,7 +318,7 @@ public:
         ids.clear();
         if(nodes_.empty()) return;
         auto collect=[&](std::size_t id){ids.push_back(id);return false;};
-        visit(0,Ray(a,b,pad),box_tests,nullptr,collect);
+        visit(0,Ray(a,b,pad,fast_),box_tests,nullptr,collect);
         std::sort(ids.begin(),ids.end());
     }
 };
@@ -345,8 +392,8 @@ struct Evaluator::Index {
         } else ++stats.certificate_key_hits;
         return e;
     }
-    explicit Index(const World& w,Stats& stats,double sweep,double candidate):
-        sweep_seconds(sweep),candidate_seconds(candidate) {
+    explicit Index(const World& w,Stats& stats,double sweep,double candidate,bool fast):
+        fixed(fast),mobile(fast),sweep_seconds(sweep),candidate_seconds(candidate) {
         if(candidate_seconds>0 && w.size()>std::numeric_limits<std::size_t>::max()/std::max<std::size_t>(1,w.size()))
             throw std::length_error("too many nodes for candidate keys");
         std::vector<Box> static_boxes;
@@ -391,13 +438,13 @@ struct Evaluator::Index {
         last_time=time;
     }
 };
-Evaluator::Evaluator(const World& world,Method method,std::size_t certificate_limit,bool material_index,double sweep_seconds,double candidate_seconds)
+Evaluator::Evaluator(const World& world,Method method,std::size_t certificate_limit,bool material_index,double sweep_seconds,double candidate_seconds,bool fast_bvh)
     :world_(world),method_(method),material_index_(material_index) {
     if(!std::isfinite(sweep_seconds)||sweep_seconds<0||!std::isfinite(candidate_seconds)||candidate_seconds<0)
         throw std::invalid_argument("invalid spatial reuse interval");
     if(method==Method::IndexedExact||method==Method::IndexedCache||
        method==Method::SplitCache||method==Method::WitnessCache)
-        index_=std::make_unique<Index>(world,stats_,sweep_seconds,candidate_seconds);
+        index_=std::make_unique<Index>(world,stats_,sweep_seconds,candidate_seconds,fast_bvh);
     if(method==Method::SplitCache||method==Method::WitnessCache)
         if(world.size()>=2) index_->init_cache(world.size(),certificate_limit,stats_);
 }

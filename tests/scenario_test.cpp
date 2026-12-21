@@ -76,14 +76,14 @@ int main() {
         CHECK(d.transmission_started && d.blockage && !d.blockage->blocked());
         CHECK(d.completed>*d.transmission_started && *d.transmission_started>=d.packet.generated);
     }
-    std::istringstream accelerated(input+"set bvh_sweep_ms 10\nset material_cache_ms 250\n");
+    std::istringstream accelerated(input+"set bvh_sweep_ms 10\nset material_cache_ms 250\nset fast_bvh 1\nset shared_channel_sum 1\nset binary_power_cache 1\n");
     auto optimized=load_scenario(accelerated);
-    CHECK(optimized.mac.bvh_sweep_ms==10 && optimized.mac.material_cache_ms==250);
+    CHECK(optimized.mac.bvh_sweep_ms==10 && optimized.mac.material_cache_ms==250 && optimized.mac.fast_bvh && optimized.mac.shared_channel_sum && optimized.mac.binary_power_cache);
     MacNetwork fast(optimized.world,Method::CertifiedCache,optimized.mac);
     schedule_traffic(fast,optimized); fast.run_until(optimized.duration);
     CHECK(fast.stats().received_copies==net.stats().received_copies);
     for(const auto* bad:{"unknown 0\n","set cw -1\n","set seed -1\n","set cw 2\n",
-                         "set slot_ns 0\n","set bvh_sweep_ms -1\n","set material_cache_ms 1001\n","robot 7 0.4 1 1\n","waypoint 1 0 4 4\n",
+                         "set slot_ns 0\n","set bvh_sweep_ms -1\n","set material_cache_ms 1001\n","set fast_bvh 2\n","set shared_channel_sum 2\n","set binary_power_cache 2\n","robot 7 0.4 1 1\n","waypoint 1 0 4 4\n",
                          "traffic 0 0 0 0.1 1 256\n","traffic 0 1 0 0.1 100 256\n",
                          "rect 2 2 1 3\n","map 5 5\n",
                          "set obstruction_model 2\n","set static_loss_db_per_m -1\n",
