@@ -1,0 +1,9 @@
+site,frequency_ghz,route,far_exponent,breakpoint_m,mean_delay_spread_ns
+automotive,2.2,external,4.3,30,115.5
+automotive,2.2,internal,5.9,30,131.8
+automotive,5.4,external,3.9,30,162.1
+automotive,5.4,internal,5.8,30,154.4
+machine_shop,2.2,external,1.9,10,74.3
+machine_shop,5.4,external,1.6,10,70.1
+steam_plant,2.2,external,2.7,5,36.1
+steam_plant,5.4,external,2.8,5,45.4

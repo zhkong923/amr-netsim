@@ -79,6 +79,10 @@ if(BUILD_TESTING)
   if(Python3_Interpreter_FOUND)
     add_test(NAME propagation_audit COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/propagation_test.py" $<TARGET_FILE:amr_scenario>)
+    add_test(NAME ns3_wifi_controls COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/ns3_wifi_test.py" $<TARGET_FILE:amr_scenario>)
+    add_test(NAME industrial_sensitivity COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/industrial_sensitivity_test.py" $<TARGET_FILE:amr_scenario>)
     add_test(NAME material_audit COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/material_test.py" $<TARGET_FILE:amr_scenario>)
     add_test(NAME neighbor_analysis COMMAND "${Python3_EXECUTABLE}"
