@@ -1,0 +1,31 @@
+name: AMRNetSim external checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ns3:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Ubuntu ns-3 development packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config libns3-dev libgsl-dev python3-dev
+      - name: Run regression and external checks
+        run: bash scripts/check_ns3.sh evidence
+      - name: Preserve logs and comparison data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ns3-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence/
+            !evidence/build/
+          retention-days: 14
+          if-no-files-found: warn

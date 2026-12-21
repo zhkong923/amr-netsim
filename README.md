@@ -191,3 +191,11 @@ The third v2.0 consolidation increment adds [temporal geometry reuse](docs/tempo
 The fourth v2.0 consolidation increment implements [guarded fast BVH, shared channel sums and exact-input binary-power memoization](docs/radio-hotspots-v2.0.md). The final opt-in combination passed the 500-node binary reliable-unicast workload for seeds 42–44 within 30 s / 256 MiB (17.62–20.56 s process time, about 18 MiB peak RSS), with all logical counters and fingerprints matching same-seed no-power references. This is not a universal capacity claim: small-scene timing benefits are mixed, material mode bypasses the power memo, and author-machine validation remains outstanding.
 
 The fifth v2.0 consolidation increment adds [external propagation evidence and controlled Wi-Fi reference](docs/external-evidence-v2.0.md). The new isolated AMR delivery audit passed 360 copies; a separate optional ns-3.41 Wi-Fi receiver probe is supplied for Ubuntu but not yet run. The NIST TN 1951 slope context and 96 matched 48-node synthetic sensitivity runs expose how strongly uncertain propagation parameters affect local delivery. This is not physical calibration or a cross-simulator speed claim.
+
+## 无现场测量条件下的课程验证
+
+本项目用仿真研究给定遮挡条件下的通信变化。固定损耗和单位长度损耗均为假设参数。现场测量协议留作后续研究，本次项目不估计真实金属的穿透率，也不预测具体仓库的覆盖范围。
+
+在 Ubuntu 24.04 安装 build-essential、cmake、pkg-config、libns3-dev、libgsl-dev 和 python3-dev 后，从仓库根目录运行 `bash scripts/check_ns3.sh`。脚本在 benchmarks 下新建目录，记录版本和测试日志，检查 67 条共同距离域内的组合功率与 360 条独立链路收包判定。只有两项实际对照都通过时才会打印 External checks passed。缺少 ns-3、未运行或记录不完整均视作失败。详细范围见[外部验证说明](docs/external-evidence-v2.0.md)。
+
+对照中的附加损耗由实验预设。即使全部通过，结论也只覆盖这些受控条件，不代表多节点竞争、时延分布或材料参数得到验证。
