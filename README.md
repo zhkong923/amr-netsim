@@ -190,7 +190,7 @@ The third v2.0 consolidation increment adds [temporal geometry reuse](docs/tempo
 
 The fourth v2.0 consolidation increment implements [guarded fast BVH, shared channel sums and exact-input binary-power memoization](docs/radio-hotspots-v2.0.md). The final opt-in combination passed the 500-node binary reliable-unicast workload for seeds 42–44 within 30 s / 256 MiB (17.62–20.56 s process time, about 18 MiB peak RSS), with all logical counters and fingerprints matching same-seed no-power references. This is not a universal capacity claim: small-scene timing benefits are mixed, material mode bypasses the power memo, and author-machine validation remains outstanding.
 
-The fifth v2.0 consolidation increment adds [external propagation evidence and controlled Wi-Fi reference](docs/external-evidence-v2.0.md). The new isolated AMR delivery audit passed 360 copies; a separate optional ns-3.41 Wi-Fi receiver probe is supplied for Ubuntu but not yet run. The NIST TN 1951 slope context and 96 matched 48-node synthetic sensitivity runs expose how strongly uncertain propagation parameters affect local delivery. This is not physical calibration or a cross-simulator speed claim.
+The fifth v2.0 consolidation increment adds [external propagation evidence and controlled Wi-Fi reference](docs/external-evidence-v2.0.md). The new isolated AMR delivery audit passed 360 copies; the [Ubuntu ns-3.41 run](https://github.com/zhkong923/amr-netsim/actions/runs/50797956872) confirmed all 360 isolated delivery decisions. The NIST TN 1951 slope context and 96 matched 48-node synthetic sensitivity runs expose how strongly uncertain propagation parameters affect local delivery. This is not physical calibration or a cross-simulator speed claim.
 
 ## 无现场测量条件下的课程验证
 

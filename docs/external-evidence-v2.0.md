@@ -6,7 +6,7 @@
 |---|---|---|
 | Is common log-distance arithmetic correct? | Previous ns-3 3.41 probe, analytic 29 cases/69 copies | Prior verified shared-domain probe (67 copies); see validation-v1.1.md |
 | Are dynamic blockage, recovery and isolated delivery computed correctly? | New AMR control cases against independent analytic expectations | 36 cases / 360 compared receiver copies passed |
-| Does real ns-3 Wi-Fi behavior give the same high-margin isolated delivery decisions? | New optional executable, real ns-3 receiver callback | **Not run** in development; requires ns-3 3.41 |
+| Does real ns-3 Wi-Fi behavior give the same high-margin isolated delivery decisions? | New optional executable, real ns-3 receiver callback | **0 differences in 360 decisions**, Ubuntu 24.04, ns-3.41 |
 | How sensitive are conclusions to uncertain industrial parameters? | Published measured slope context + matched 48-node synthetic cases | 96 cases passed; strong variation in local PDR |
 | Are per-object metal loss coefficients physically calibrated? | Matched clear/blocked hardware measurements, held-out trials | **Not done** |
 | Is AMR faster than ns-3 on a common-fidelity workload? | Same scene, traffic and equivalent model semantics with timing | **Not established** |
@@ -42,11 +42,17 @@ or placeholder ns-3 output was substituted.
 The reference uses fixed-rate 802.11a ad hoc Wi-Fi with direct NetDevice
 sends, controlled log-distance parameters and the prescribed excess-loss
 schedule. See [build/run instructions](../validation/ns3/README.md).
-The reference source was checked against ns-3.41 APIs
-(`examples/wireless/wifi-simple-adhoc.cc`,
-`src/wifi/model/yans-wifi-channel.h`, `wifi-net-device.cc`,
-`wifi-phy.cc`), but the actual ns-3 development libraries were
-unavailable. Thus compilation and execution are pending on Ubuntu.
+The [Ubuntu 24.04 workflow](https://github.com/zhkong923/amr-netsim/actions/runs/50797956872)
+compiled and ran both probes on commit 4ec98f631048f247a54e9bc90f642f130529f93c.
+All 28 tests passed. The [power audit](ns3-run-50797956872/propagation/audit.csv)
+matched 67 shared-domain copies. The [Wi-Fi comparison](ns3-run-50797956872/wifi/comparison.csv)
+matched all 360 decisions across six cases, two delivery modes and three seeds.
+Recheck both archived CSVs with
+`python3 scripts/audit_external.py docs/ns3-run-50797956872`.
+The source artifact ZIP SHA-256 was
+`bee0c2c5667cc99faa8ca83865f094aa69cb6d7d41b9bc165394ae133c762901`.
+Delays were logged but equality was not required. These isolated cases
+cannot establish contention fidelity or validate real metal losses.
 
 ## Published industrial channel measurements
 

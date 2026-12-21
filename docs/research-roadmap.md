@@ -81,3 +81,5 @@ v2.0 consolidation increment 5: [external propagation evidence and isolated Wi-F
 ### Course scope without site access
 
 Field measurements remain optional future calibration. Report imposed attenuation, published industrial context and simulated sensitivity separately. Use `bash scripts/check_ns3.sh` for a fresh Ubuntu 24.04 reference run. Preserve the commit, log, propagation/audit.csv and wifi/comparison.csv. Record missing probes or disagreement explicitly. A passing run covers composed power and isolated receive decisions only.
+
+Ubuntu 24.04 [run 50797956872](https://github.com/zhkong923/amr-netsim/actions/runs/50797956872) completed the pending ns-3.41 isolated reference. All 28 tests passed, 67 shared powers matched and no delivery differences occurred across 360 copies. See [archived evidence](external-evidence-v2.0.md).
