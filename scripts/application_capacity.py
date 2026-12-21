@@ -18,7 +18,7 @@ from application_study import Warehouse, WARM, STOP, POLICIES, CONDITIONS
 METHODS = ("index", "witness_cache")
 # Each scan variant disables only the material candidate traversal. The
 # Boolean evaluator, MAC, traffic, and certificate settings stay identical.
-VARIANTS = {m: (m, False, 0, 0) for m in ("index", "index_cache", "split_cache", "witness_cache")}
+VARIANTS = {m: (m, False, 0, 0) for m in ("exact", "index", "index_cache", "split_cache", "witness_cache")}
 VARIANTS.update({m+"_scan": (m, True, 0, 0) for m in VARIANTS.copy()})
 VARIANTS.update({
     "index_swept10": ("index",False,10,0),

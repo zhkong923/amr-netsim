@@ -1,0 +1,36 @@
+name: AMRNetSim v2.0 controlled study
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/final-study.yml'
+      - 'scripts/final_study.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        block: [binary_ablation, material_ablation, sensitivity, binary_200, material_200, binary_500, material_500]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Release build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target amr_benchmark -j 2
+      - name: Serial controlled benchmark
+        run: python3 scripts/final_study.py --block ${{ matrix.block }} --out evidence
+      - name: Archive attempts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: study-${{ matrix.block }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: warn
