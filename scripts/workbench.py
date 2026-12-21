@@ -18,7 +18,8 @@ MAX_SCENE_BYTES = 1_000_000
 PRESETS = {"warehouse": ROOT / "scenarios/warehouse.amr",
            "crossing": ROOT / "scenarios/crossing.amr",
            "material_lab": ROOT / "scenarios/material_lab.amr",
-           "reliable_lab": ROOT / "scenarios/reliable_lab.amr"}
+           "reliable_lab": ROOT / "scenarios/reliable_lab.amr",
+           "peer_warehouse": ROOT / "scenarios/peer_warehouse.amr"}
 
 
 class Workbench(ThreadingHTTPServer):

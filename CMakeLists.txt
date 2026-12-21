@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(AMRNetSim VERSION 1.4.0 LANGUAGES CXX)
+project(AMRNetSim VERSION 1.5.0 LANGUAGES CXX)
 
 add_library(amr_geometry src/geometry.cpp)
 target_include_directories(amr_geometry PUBLIC include)
@@ -82,6 +82,8 @@ if(BUILD_TESTING)
     add_test(NAME neighbor_analysis COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/neighbor_test.py" $<TARGET_FILE:amr_scenario>
       "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/reliable_lab.amr")
+    add_test(NAME application_study COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/application_test.py" $<TARGET_FILE:amr_scenario>)
     add_test(NAME research_smoke COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/research_test.py" $<TARGET_FILE:amr_benchmark>)
     add_test(NAME benchmark_smoke COMMAND "${Python3_EXECUTABLE}"

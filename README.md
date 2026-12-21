@@ -4,7 +4,7 @@
 
 AMRNetSim is a course project exploring packet-level wireless network simulation for autonomous mobile robots in industrial environments. Robots can act as both communication endpoints and moving occluders.
 
-## Current status (v1.4 reliable unicast and neighbor freshness; legacy modes retained)
+## Current status (v1.5 warehouse peer-state application experiments; legacy modes retained)
 
 The [fixed research roadmap](docs/research-roadmap.md) records the teacher's five requirements, scope and acceptance gates. See [propagation and external-reference audit](docs/validation-v1.1.md) for reproducible validation (18/18 tests, 67 ns-3 reference comparisons, up to 2000 nodes in the author's bounded CLI stress test). The [v1.2 application and mechanism study](docs/research-v1.2.md) tests nearby-peer reception and certificate capacity. The [v1.2 technical report](docs/report-v1.2.md) consolidates the course project results and limitations.
 
@@ -35,6 +35,13 @@ v1.4 adds opt-in SIFS ACK frames, bounded retransmissions, binary exponential ba
 
 ```bash
 python3 scripts/validate_reliability.py --out benchmarks/reliability_v14
+```
+
+v1.5 adds controlled warehouse peer-state exchange with broadcast, local unicast and reliable local unicast under matched motion, radio, traffic and local demand. It computes nearby-peer PDR, timely delivery and sampled freshness including never-received peers, and records physical attempt overhead. See [v1.5 application study](docs/application-v1.5.md) and select **仓库近邻通信** in the workbench to replay the baseline scene.
+
+```bash
+python3 scripts/application_study.py --out benchmarks/application_v15
+python3 scripts/application_study.py --nodes 200 --seeds 42 --conditions base --timeout 90 --out benchmarks/application_200_v15
 ```
 
 The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **The default v0.3 mode remains simplified, slotted, one-attempt CSMA/CA.** The optional v1.4 mode adds ACK/retry and exponential backoff. Both neglect propagation time for MAC and reception overlap, freeze power per frame, and omit detailed PHY/PER and routing; neither implements standards-compliant Wi-Fi. No external simulator dependency is required. RF parameters are synthetic.

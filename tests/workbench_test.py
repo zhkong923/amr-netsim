@@ -70,6 +70,11 @@ with tempfile.TemporaryDirectory() as tmp:
         assert reliable_result["summary"][1]["ack_received"] == "10"
         reliable_replay = request(url + reliable_result["replay"]).decode()
         assert '"ack_enabled":true' in reliable_replay and '"neighbor":{' in reliable_replay
+        peer = request(url + "/api/preset/peer_warehouse")
+        assert 'value="peer_warehouse"' in html
+        peer_result = json.loads(request(url + "/api/run", peer, headers))
+        assert peer_result["nodes"] == 12 and peer_result["events"] == 2112
+        assert "delivery_mismatches=0,same_schedule=1" in peer_result["log"]
         node = shutil.which("node")
         if node:
             test_html = pathlib.Path(tmp) / "workbench.html"

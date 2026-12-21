@@ -9,7 +9,7 @@
 <main class="wrap">
 <div class="workspace">
 <div class="stack">
-<section class="panel"><div class="head"><div><h2>场景编辑</h2><p id="scene-info" class="sub">正在载入预设</p></div><div class="row"><select id="preset" aria-label="场景预设"><option value="warehouse">工业仓库</option><option value="crossing">动态遮挡</option><option value="material_lab">材料遮挡实验</option><option value="reliable_lab">可靠单播实验</option></select><button id="load">载入</button></div></div>
+<section class="panel"><div class="head"><div><h2>场景编辑</h2><p id="scene-info" class="sub">正在载入预设</p></div><div class="row"><select id="preset" aria-label="场景预设"><option value="warehouse">工业仓库</option><option value="crossing">动态遮挡</option><option value="material_lab">材料遮挡实验</option><option value="reliable_lab">可靠单播实验</option><option value="peer_warehouse">仓库近邻通信</option></select><button id="load">载入</button></div></div>
 <div class="body row"><button data-mode="move" class="active">选择 / 拖动</button><button data-mode="robot">添加机器人</button><button data-mode="rect">添加货架</button><button id="delete" disabled>删除选中</button><span class="sub" id="selection">未选择</span></div>
 <canvas id="map" class="map" aria-label="可编辑仓库地图"></canvas>
 <div class="note" id="map-note">拖动机器人会平移其所有航点；货架用两个角点创建。障碍物可点击选择后删除。复杂路径、圆形障碍物和多边形可在右侧源码编辑器配置。对象行可附加固定损耗(dB)与单位路径损耗(dB/m)，obstruction_model=1 时生效。</div>
