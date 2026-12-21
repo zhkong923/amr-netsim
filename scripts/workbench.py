@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from replay import build
+from study_workbench import plan, start_state, execute
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_SCENE_BYTES = 1_000_000
@@ -33,6 +34,7 @@ class Workbench(ThreadingHTTPServer):
         self.timeout = timeout
         self.token = secrets.token_hex(32)
         self.lock = threading.Lock()
+        self.active_study = None
         self.origin = f"http://127.0.0.1:{self.server_port}"
 
 
@@ -69,6 +71,12 @@ class Handler(BaseHTTPRequestHandler):
             html = (ROOT / "viewer/workbench.html").read_text(encoding="utf-8")
             self.send_bytes(200, html.replace("__WORKBENCH_TOKEN__", self.server.token).encode(),
                             "text/html; charset=utf-8")
+        elif route == "/experiments":
+            html = (ROOT / "viewer/experiments.html").read_text(encoding="utf-8")
+            self.send_bytes(200, html.replace("__WORKBENCH_TOKEN__", self.server.token).encode(),
+                            "text/html; charset=utf-8")
+        elif route.startswith("/api/study/"):
+            self.get_study(route)
         elif route.startswith("/api/preset/") and route.rsplit("/", 1)[-1] in PRESETS:
             preset = PRESETS[route.rsplit("/", 1)[-1]]
             self.send_bytes(200, preset.read_bytes(), "text/plain; charset=utf-8")
@@ -86,10 +94,67 @@ class Handler(BaseHTTPRequestHandler):
                             "text/html; charset=utf-8" if is_html else "text/plain; charset=utf-8",
                             None if is_html else "scenario.amr")
 
+    def get_study(self, route):
+        match = re.fullmatch(r"/api/study/([0-9a-f]{32})(?:/(results\.csv|case[0-8]/(?:diagnostics\.json|scene\.amr|summary\.csv)))?", route)
+        if not match:
+            self.json(404, {"error": "not found"})
+            return
+        directory = self.server.runs / "studies" / match[1]
+        path = directory / (match[2] or "status.json")
+        if not path.is_file():
+            self.json(404, {"error": "study artifact not found"})
+            return
+        # On-disk status is atomic. Only approved artifact names are served.
+        kind = {".json": "application/json", ".csv": "text/csv", ".amr": "text/plain"}[path.suffix]
+        if match[2] is None:
+            state = json.loads(path.read_text(encoding="utf-8"))
+            if state["state"] == "running" and self.server.active_study != match[1]:
+                # A restart may leave an interrupted job on disk. Do not
+                # present it as running forever or infer successful completion.
+                # Re-read after observing the inactive job: the worker may
+                # have just published its terminal state between the reads.
+                state = json.loads(path.read_text(encoding="utf-8"))
+                if state["state"] == "running":
+                    state.update(state="error", current=None, error="study interrupted by server restart")
+            self.json(200, state)
+            return
+        self.send_bytes(200, path.read_bytes(), kind+"; charset=utf-8",
+                        path.name if path.suffix != ".json" else None)
+
+    def post_study(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if self.headers.get_content_type() != "application/json" or not 0 < length <= 4096:
+                raise ValueError("expected JSON <= 4 KiB")
+            spec = json.loads(self.rfile.read(length))
+            cases = plan(spec)
+        except (ValueError, UnicodeError) as exc:
+            self.json(400, {"error": str(exc)})
+            return
+        if not self.server.lock.acquire(blocking=False):
+            self.json(409, {"error": "another simulation is running"})
+            return
+        try:
+            ident = uuid.uuid4().hex
+            directory = self.server.runs / "studies" / ident
+            state = start_state(directory, spec, cases)
+            self.server.active_study = ident
+            worker = threading.Thread(target=execute, args=(self.server, directory, state), daemon=True)
+            worker.start()
+        except (OSError, RuntimeError) as exc:
+            self.server.active_study = None
+            self.server.lock.release()
+            self.json(500, {"error": str(exc)})
+            return
+        self.json(202, {"id": ident, "total": len(cases)})
+
     def do_POST(self):
         if not self.valid_host() or self.headers.get("Origin") != self.server.origin or (
                 self.headers.get("X-AMR-Token") != self.server.token):
             self.json(403, {"error": "invalid local workbench request"})
+            return
+        if urlsplit(self.path).path == "/api/study":
+            self.post_study()
             return
         if urlsplit(self.path).path != "/api/run":
             self.json(404, {"error": "not found"})

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import csv
+import math
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/"scripts"))
 from application_study import Warehouse, measure, WARM, STOP, DEADLINE
 
+# Optimized aisle candidate enumeration must exactly match the brute-force
+# predicate, including radius boundaries, non-full rows and motion reversal.
+for n in (2, 12, 48, 200):
+    for condition in ("base","stationary"):
+        world = Warehouse(n,42,condition)
+        for t in (0, WARM, 2_500_000_000, STOP, 5_000_000_000):
+            for s in range(n):
+                assert world.peers(s,t)==[r for r in range(n) if r!=s and
+                    math.dist(world.position(s,t),world.position(r,t))<=6]
 # Two static robots 5 m apart. One successful warmup update, a newer
 # successful late update and a weak reverse update. Unknown peers count.
 w = Warehouse(2, 42, "stationary")
