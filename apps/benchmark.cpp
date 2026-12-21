@@ -71,12 +71,13 @@ long peak_rss_kib() {
 }
 int main(int argc,char** argv) {
     try {
-        if(argc<3) throw std::invalid_argument("usage: amr_benchmark <scene.amr> <method> [--local] [--cache-slots N]");
-        bool local=false;
+        if(argc<3) throw std::invalid_argument("usage: amr_benchmark <scene.amr> <method> [--local|--application] [--cache-slots N]");
+        bool local=false, application=false;
         std::size_t slots=default_certificate_slots;
         for(int i=3;i<argc;++i) {
             std::string opt=argv[i];
             if(opt=="--local") local=true;
+            else if(opt=="--application") local=application=true;
             else if(opt=="--cache-slots" && i+1<argc) {
                 std::string arg=argv[++i];
                 if(arg.empty()||arg.find_first_not_of("0123456789")!=std::string::npos)
@@ -94,13 +95,16 @@ int main(int argc,char** argv) {
         amr::MacNetwork net(scene.world,m,scene.mac,slots);
         constexpr std::array<int,4> radii{4,6,10,20};
         struct Local {
-            std::uint64_t intended{},received{},weak{},interference{},half{},queue{};
+            std::uint64_t intended{},received{},weak{},interference{},half{},queue{},timely{};
             long double delay{};
         };
         std::array<Local,radii.size()> cohort{};
         net.set_observer([&](const amr::Delivery& d){
             fingerprint.delivery(d);
             if(!local) return;
+            // Match application_study.py: generation in [1,4) seconds,
+            // a 300 ms deadline, with completion allowed in the drain interval.
+            if(application && (d.packet.generated<1000000000LL || d.packet.generated>=4000000000LL)) return;
             // Application interest is defined at generation, including queue drops.
             // No change to broadcast reception, power, or medium access.
             const auto t=seconds(d.packet.generated);
@@ -110,7 +114,9 @@ int main(int argc,char** argv) {
             for(std::size_t i=0;i<radii.size();++i) if(dist<=radii[i]) {
                 auto& c=cohort[i]; ++c.intended;
                 switch(d.outcome) {
-                    case Outcome::Received: ++c.received; c.delay+=seconds(d.completed-d.packet.generated)*1000; break;
+                    case Outcome::Received: ++c.received; c.delay+=seconds(d.completed-d.packet.generated)*1000;
+                        if(d.completed-d.packet.generated<=300000000LL) ++c.timely;
+                        break;
                     case Outcome::BelowSensitivity: ++c.weak; break;
                     case Outcome::Interference: ++c.interference; break;
                     case Outcome::HalfDuplex: ++c.half; break;
@@ -143,7 +149,7 @@ int main(int argc,char** argv) {
         if(scene.mac.ack_enabled)
             std::cout<<",unfinished_packets,data_attempts,unicast_failed_attempts,retries,duplicate_data,ack_attempts,ack_received,ack_failed,ack_suppressed,ack_timeouts,retry_exhausted";
         if(local) for(auto r:radii) {
-            for(const char* name:{"intended","received","weak","interference","half","queue","pdr","mean_delay_ms"})
+            for(const char* name:{"intended","received","weak","interference","half","queue","pdr","mean_delay_ms","timely"})
                 std::cout<<",r"<<r<<'_'<<name;
         }
         std::cout<<'\n';
@@ -163,7 +169,7 @@ int main(int argc,char** argv) {
         if(local) for(const auto& c:cohort) {
             std::cout<<','<<c.intended<<','<<c.received<<','<<c.weak<<','<<c.interference<<','<<c.half<<','<<c.queue
                 <<','<<(c.intended?static_cast<double>(c.received)/c.intended:0)
-                <<','<<(c.received?static_cast<double>(c.delay/c.received):0);
+                <<','<<(c.received?static_cast<double>(c.delay/c.received):0)<<','<<c.timely;
         }
         std::cout<<'\n';
         return n.pending_copies()||net.unfinished_packets()?1:0;

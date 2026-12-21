@@ -30,10 +30,17 @@ void compare(const World& w) {
 }
 void network_compare(const Scenario& scene) {
     std::vector<Delivery> ref;
+    std::vector<Attempt> attempt_ref;
+    MacStats mac_ref;
     std::uint64_t events=0;
     for(auto m:{Method::Exact,Method::CertifiedCache,Method::IndexedExact,Method::IndexedCache,Method::SplitCache,Method::WitnessCache}) {
         MacNetwork network(scene.world,m,scene.mac);
-        std::size_t count=0;
+        std::size_t count=0,attempt_count=0;
+        network.set_attempt_observer([&](const Attempt& a) {
+            if(m==Method::Exact) attempt_ref.push_back(a);
+            else {CHECK(attempt_count<attempt_ref.size()); CHECK(a==attempt_ref[attempt_count]);}
+            ++attempt_count;
+        });
         network.set_observer([&](const Delivery& d) {
             if(m==Method::Exact) ref.push_back(d);
             else {
@@ -51,8 +58,10 @@ void network_compare(const Scenario& scene) {
         schedule_traffic(network,scene); network.run_until(scene.duration);
         CHECK(count==ref.size());
         CHECK(network.stats().pending_copies()==0);
-        if(m==Method::Exact) events=network.executed_events();
-        else CHECK(network.executed_events()==events);
+        CHECK(network.unfinished_packets()==0);
+        CHECK(attempt_count==attempt_ref.size());
+        if(m==Method::Exact) {events=network.executed_events(); mac_ref=network.mac_stats();}
+        else {CHECK(network.executed_events()==events); CHECK(mac_ref.recovery_equals(network.mac_stats()));}
     }
 }
 int main(int argc,char** argv) {
@@ -136,6 +145,14 @@ int main(int argc,char** argv) {
     CHECK(cc.stats().certificate_empty==1);
     CHECK(cc.stats().certificate_replacements==2);
     CHECK(cc.stats().certificate_key_hits==1);
-    for(int j=1;j<argc;++j) network_compare(load_scenario(std::string(argv[j])));
+    for(int j=1;j<argc;++j) {
+        auto scene=load_scenario(std::string(argv[j]));
+        network_compare(scene);
+        // Cross-feature interaction: cumulative material propagation and
+        // physical ACK/retry must preserve ordered logical AND control traces.
+        scene.mac.ack_enabled=true;
+        scene.mac.radio.loss.obstruction_model=1;
+        network_compare(scene);
+    }
     std::cout<<"spatial and full-delivery comparison tests passed\n";
 }

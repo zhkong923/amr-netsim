@@ -51,6 +51,12 @@ diagnostics, blockage associations and indexed/cache geometry counts, and export
 actual run results. See [Chinese demonstration and interpretation guide](docs/workbench-v1.6.md).
 The original scenario editor and replay remain available.
 
+v2.0 consolidation (in progress): [cross-feature correctness and revised capacity](docs/consolidation-v2.0.md). The reliable warehouse workload now has a bounded streaming capacity benchmark with a policy-independent nearby-peer denominator, separate ACK counters and explicit timeout evidence. The 2000-node v1.1 result is not transferable to this workload.
+
+```bash
+python3 scripts/application_capacity.py --nodes 50 200 500 --seeds 42 --timeout 30 --rss-mib 256 --out benchmarks/application_capacity_v20
+```
+
 The original v0.2 contention-free model remains available as a reference; the new v0.3 model shares a single channel. **The default v0.3 mode remains simplified, slotted, one-attempt CSMA/CA.** The optional v1.4 mode adds ACK/retry and exponential backoff. Both neglect propagation time for MAC and reception overlap, freeze power per frame, and omit detailed PHY/PER and routing; neither implements standards-compliant Wi-Fi. No external simulator dependency is required. RF parameters are synthetic.
 
 ## Quick start (Ubuntu 24.04)

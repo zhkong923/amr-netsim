@@ -72,7 +72,9 @@ if(BUILD_TESTING)
   target_link_libraries(amr_spatial_tests PRIVATE amr_scene)
   add_test(NAME spatial COMMAND amr_spatial_tests
     "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/crossing.amr"
-    "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/warehouse.amr")
+    "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/warehouse.amr"
+    "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/material_lab.amr"
+    "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/reliable_lab.amr")
   find_package(Python3 COMPONENTS Interpreter QUIET)
   if(Python3_Interpreter_FOUND)
     add_test(NAME propagation_audit COMMAND "${Python3_EXECUTABLE}"
@@ -84,6 +86,9 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/reliable_lab.amr")
     add_test(NAME application_study COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/application_test.py" $<TARGET_FILE:amr_scenario>)
+    add_test(NAME application_capacity COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/application_capacity_test.py"
+      $<TARGET_FILE:amr_benchmark> $<TARGET_FILE:amr_scenario>)
     add_test(NAME research_smoke COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/research_test.py" $<TARGET_FILE:amr_benchmark>)
     add_test(NAME benchmark_smoke COMMAND "${Python3_EXECUTABLE}"
