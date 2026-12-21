@@ -44,7 +44,7 @@ const char* header="method,generated,started,completed,queue_dropped_packets,int
     "weak_copies,interference_copies,half_duplex_copies,queue_dropped_copies,pending_copies,pdr_resolved,"
     "mean_delay_ms,goodput_bps,cca_busy_slots,backoff_slots,peak_active,geometry_queries,geometry_checks,"
     "cache_hits,events,wall_ms,unfinished_packets,data_attempts,unicast_failed_attempts,retries,duplicate_data,"
-    "ack_attempts,ack_received,ack_failed,ack_suppressed,ack_timeouts,retry_exhausted,material_box_tests,material_chord_tests";
+    "ack_attempts,ack_received,ack_failed,ack_suppressed,ack_timeouts,retry_exhausted,material_box_tests,material_chord_tests,index_refits,material_candidate_hits,material_candidate_misses,material_candidate_oversize";
 void print(std::ostream& out,const char* name,const Result& r,Tick duration) {
     const auto& n=r.net;
     out<<std::setprecision(17)<<name<<','<<n.generated_packets<<','<<n.started_packets<<','<<n.completed_packets
@@ -55,7 +55,9 @@ void print(std::ostream& out,const char* name,const Result& r,Tick duration) {
        <<','<<r.geometry.obstacle_checks<<','<<r.geometry.cache_hits<<','<<r.events<<','<<r.wall_ms<<','<<r.unfinished<<','<<r.mac.data_attempts<<','<<r.mac.data_failed_attempts
        <<','<<r.mac.retries<<','<<r.mac.duplicate_data<<','<<r.mac.ack_attempts<<','<<r.mac.ack_received
        <<','<<r.mac.ack_failed<<','<<r.mac.ack_suppressed<<','<<r.mac.ack_timeouts<<','<<r.mac.retry_exhausted
-       <<','<<r.geometry.material_box_tests<<','<<r.geometry.material_chord_tests<<'\n';
+       <<','<<r.geometry.material_box_tests<<','<<r.geometry.material_chord_tests<<','<<r.geometry.index_refits
+       <<','<<r.geometry.material_candidate_hits<<','<<r.geometry.material_candidate_misses
+       <<','<<r.geometry.material_candidate_oversize<<'\n';
 }
 std::ofstream file(const fs::path& path) {
     std::ofstream out(path);

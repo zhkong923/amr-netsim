@@ -81,6 +81,7 @@ struct Stats {
     std::uint64_t static_hits{}, mobile_hits{}, blocked_hits{}, witness_tests{}, witness_hits{};
     std::uint64_t certificate_slots{}, certificate_empty{}, certificate_replacements{}, certificate_key_hits{};
     std::uint64_t material_box_tests{}, material_chord_tests{};
+    std::uint64_t material_candidate_hits{}, material_candidate_misses{}, material_candidate_oversize{};
 };
 
 struct LossModel;
@@ -92,7 +93,7 @@ enum class Method { Exact, CertifiedCache, IndexedExact, IndexedCache, SplitCach
 class Evaluator {
 public:
     Evaluator(const World& world, Method method, std::size_t certificate_limit=default_certificate_slots,
-              bool material_index=true);
+              bool material_index=true, double sweep_seconds=0, double candidate_seconds=0);
     ~Evaluator();
     Evaluator(const Evaluator&) = delete;
     Evaluator& operator=(const Evaluator&) = delete;

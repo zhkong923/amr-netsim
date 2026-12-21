@@ -17,14 +17,17 @@ double ratio_db(long double signal,long double noise) {
 }
 }
 
-MacNetwork::MacNetwork(const World& world, Method method, MacConfig config,std::size_t certificate_limit,bool material_index)
-    : world_(world),config_(config),geometry_(world,method,certificate_limit,material_index),nodes_(world.size()),
+MacNetwork::MacNetwork(const World& world, Method method, MacConfig config,std::size_t certificate_limit,bool material_index,double sweep_seconds,double candidate_seconds)
+    : world_(world),config_(config),geometry_(world,method,certificate_limit,material_index,sweep_seconds==-1?config.bvh_sweep_ms/1000:sweep_seconds,
+      candidate_seconds==-1?config.material_cache_ms/1000:candidate_seconds),nodes_(world.size()),
       cca_busy_until_(world.size(),0),rng_(config.seed) {
     const auto& r=config_.radio;
     if (world.size()<2 || !std::isfinite(r.bitrate_bps) || r.bitrate_bps<=0 ||
         !std::isfinite(r.tx_dbm) || !std::isfinite(r.sensitivity_dbm) ||
         !std::isfinite(config_.noise_dbm) || !std::isfinite(config_.cca_dbm) ||
         !std::isfinite(config_.sinr_threshold_db) || config_.sinr_threshold_db<=0 ||
+        !std::isfinite(config_.bvh_sweep_ms) || config_.bvh_sweep_ms<0 || config_.bvh_sweep_ms>1000 ||
+        !std::isfinite(config_.material_cache_ms) || config_.material_cache_ms<0 || config_.material_cache_ms>1000 ||
         config_.slot_ns<=0 || (config_.ack_enabled &&
         (config_.cw_max<config_.cw || config_.retry_limit>16 || config_.sifs_ns<=0 ||
          config_.ack_bytes==0)))

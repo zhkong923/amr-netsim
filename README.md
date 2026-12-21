@@ -185,3 +185,5 @@ The scale benchmark covers 50–500 nodes under explicit synthetic traffic assum
 
 See [design and validation](docs/design.md) for assumptions, derivation, limitations and planned network functionality.
 
+
+The third v2.0 consolidation increment adds [temporal geometry reuse](docs/temporal-index-v2.0.md): opt-in swept mobile BVH bounds and bounded material candidate sets. Narrow-phase motion and chord lengths remain fresh. At 200 nodes the material reliable-unicast development run decreased from 24.13 to 14.48 seconds with matching event fingerprints; 500-node binary reliable unicast still exceeds 30 seconds. See the linked report for ablation, limitations and reproduction.

@@ -282,7 +282,39 @@ struct Evaluator::Index {
     std::vector<Vec2> positions;
     std::vector<Box> boxes;
     std::vector<std::size_t> fixed_candidates,mobile_candidates;
-    double last_time=-1;
+    double last_time=-1, sweep_end=-1, sweep_seconds=0, candidate_seconds=0;
+    long double global_coordinate_scale=0;
+    static constexpr std::size_t candidate_limit=32, candidate_slots=32768;
+    struct Candidate {
+        double start=0,end=-1;
+        std::vector<std::size_t> ids;
+        bool valid(double t) const {return t>=start&&t<end;}
+    };
+    struct CandidateEntry {
+        std::size_t key=std::numeric_limits<std::size_t>::max();
+        Candidate fixed,mobile;
+    };
+    std::vector<CandidateEntry> candidate_entries;
+    CandidateEntry& candidate_entry(std::size_t a,std::size_t b,std::size_t count) {
+        if(candidate_entries.empty()) candidate_entries.resize(std::min(count*(count-1)/2,candidate_slots));
+        const auto key=b*(b-1)/2+a;
+        auto& e=candidate_entries[key%candidate_entries.size()];
+        if(e.key!=key) {
+            // Reuse bounded allocation, but never the old key's validity.
+            e.key=key; e.fixed.end=e.mobile.end=-1;
+        }
+        return e;
+    }
+    // Position timestamps are independent of the broad-phase bound interval.
+    std::vector<double> position_times;
+    std::vector<long double> coordinate_scale;
+    Vec2 position(const World& w,std::size_t i,double time) {
+        if(position_times[i]!=time) {
+            positions[i]=w.position(i,time);
+            position_times[i]=time;
+        }
+        return positions[i];
+    }
     static constexpr std::size_t none=std::numeric_limits<std::size_t>::max();
     struct Certificate {
         double start=0,end=-1;
@@ -313,29 +345,59 @@ struct Evaluator::Index {
         } else ++stats.certificate_key_hits;
         return e;
     }
-    explicit Index(const World& w,Stats& stats) {
+    explicit Index(const World& w,Stats& stats,double sweep,double candidate):
+        sweep_seconds(sweep),candidate_seconds(candidate) {
+        if(candidate_seconds>0 && w.size()>std::numeric_limits<std::size_t>::max()/std::max<std::size_t>(1,w.size()))
+            throw std::length_error("too many nodes for candidate keys");
         std::vector<Box> static_boxes;
         for(const auto& o:w.obstacles()) static_boxes.push_back(disc_box(o.center,o.radius));
         for(const auto& p:w.polygons()) static_boxes.push_back(polygon_box(p));
         fixed.build(static_boxes); ++stats.index_builds;
         positions.resize(w.size()); boxes.resize(w.size());
+        position_times.assign(w.size(),-1);
+        if(sweep_seconds>0||candidate_seconds>0) for(std::size_t i=0;i<w.size();++i) {
+            const auto& robot=w.robot(i);
+            auto scale=std::max(std::abs(robot.initial.x),std::abs(robot.initial.y));
+            for(const auto& wp:robot.waypoints)
+                scale=std::max({scale,std::abs(wp.position.x),std::abs(wp.position.y)});
+            coordinate_scale.push_back(scale);
+            global_coordinate_scale=std::max(global_coordinate_scale,static_cast<long double>(scale));
+        }
     }
     void update(const World& w,double time,Stats& stats) {
-        if(time==last_time) return;
+        if(time==last_time || (sweep_seconds>0 && time>=last_time && time<sweep_end)) return;
+        sweep_end=time+sweep_seconds;
+        if(!std::isfinite(sweep_end)) sweep_end=time;
         for(std::size_t i=0;i<w.size();++i) {
-            positions[i]=w.position(i,time);
-            boxes[i]=disc_box(positions[i],w.robot(i).radius);
+            const auto p=position(w,i,time);
+            double radius=w.robot(i).radius;
+            if(sweep_seconds>0) {
+                // A ball centered at p contains every position over the forward
+                // interval by the global speed bound, including waypoint turns.
+                // Inflate for ordinary floating-point interpolation/rounding.
+                const long double motion=static_cast<long double>(w.speed_bound(i))*
+                    (static_cast<long double>(sweep_end)-time);
+                const auto& robot=w.robot(i);
+                const long double scale=1+coordinate_scale[i]+std::abs(p.x)+std::abs(p.y)
+                    +static_cast<long double>(sweep_end)*std::max(std::abs(robot.velocity.x),std::abs(robot.velocity.y))
+                    +motion+radius;
+                const long double expanded=radius+motion+64*std::numeric_limits<double>::epsilon()*scale;
+                radius=std::nextafter(static_cast<double>(expanded),INFINITY);
+            }
+            boxes[i]=disc_box(p,radius);
         }
         if(last_time<0) {mobile.build(boxes);++stats.index_builds;}
         else {mobile.refit(boxes);++stats.index_refits;}
         last_time=time;
     }
 };
-Evaluator::Evaluator(const World& world,Method method,std::size_t certificate_limit,bool material_index)
+Evaluator::Evaluator(const World& world,Method method,std::size_t certificate_limit,bool material_index,double sweep_seconds,double candidate_seconds)
     :world_(world),method_(method),material_index_(material_index) {
+    if(!std::isfinite(sweep_seconds)||sweep_seconds<0||!std::isfinite(candidate_seconds)||candidate_seconds<0)
+        throw std::invalid_argument("invalid spatial reuse interval");
     if(method==Method::IndexedExact||method==Method::IndexedCache||
        method==Method::SplitCache||method==Method::WitnessCache)
-        index_=std::make_unique<Index>(world,stats_);
+        index_=std::make_unique<Index>(world,stats_,sweep_seconds,candidate_seconds);
     if(method==Method::SplitCache||method==Method::WitnessCache)
         if(world.size()>=2) index_->init_cache(world.size(),certificate_limit,stats_);
 }
@@ -413,7 +475,7 @@ LinkState Evaluator::query_split(std::size_t a,std::size_t b,double time) {
             blocked=index_->mobile.visit(pa,pb,pad,stats_,&gap,[&](std::size_t i) {
                 if(i==a||i==b) return false;
                 ++stats_.obstacle_checks;
-                const double d=distance_to_segment(index_->positions[i],pa,pb)-world_.robot(i).radius;
+                const double d=distance_to_segment(index_->position(world_,i,time),pa,pb)-world_.robot(i).radius;
                 if(d<=margin) {witness=i;gap=d;return true;}
                 gap=std::min(gap,d);
                 return false;
@@ -462,7 +524,7 @@ LinkState Evaluator::query(std::size_t a, std::size_t b, double time) {
         result.mobile_blocked=index_->mobile.visit(pa,pb,pad,stats_,cached?&mobile_gap:nullptr,[&](std::size_t i) {
             if(i==a||i==b) return false;
             ++stats_.obstacle_checks;
-            const double gap=distance_to_segment(index_->positions[i],pa,pb)-world_.robot(i).radius;
+            const double gap=distance_to_segment(index_->position(world_,i,time),pa,pb)-world_.robot(i).radius;
             mobile_gap=std::min(mobile_gap,gap);
             return gap<=margin;
         });
@@ -622,16 +684,49 @@ double Evaluator::material_power(const LossModel& loss,double tx,std::size_t a,
         return chord_power(loss,tx,world_,a,b,time,link,nullptr,nullptr,&stats_);
     if(a>b) std::swap(a,b);
     const auto pa=world_.position(a,time),pb=world_.position(b,time);
-    // The BVH's existing conservative separating-axis predicate is used for
-    // all candidates, with the same padding as the Boolean query.
-    if(link.static_blocked)
-        index_->fixed.candidates(pa,pb,2*margin,stats_.material_box_tests,index_->fixed_candidates);
-    if(link.mobile_blocked) {
-        index_->update(world_,time,stats_);
-        index_->mobile.candidates(pa,pb,2*margin,stats_.material_box_tests,index_->mobile_candidates);
+    // Candidate-set cache is independent of the Boolean witnesses. A set is
+    // conservative over a forward interval, but every chord uses fresh motion.
+    const std::vector<std::size_t>* fixed=&index_->fixed_candidates;
+    const std::vector<std::size_t>* mobile=&index_->mobile_candidates;
+    if(index_->candidate_seconds>0) {
+        auto& entry=index_->candidate_entry(a,b,world_.size());
+        const double end=time+index_->candidate_seconds;
+        const long double dt=std::isfinite(end)?static_cast<long double>(end)-time:0;
+        const auto endpoint=std::max(world_.speed_bound(a),world_.speed_bound(b));
+        const auto obtain=[&](bool moving,Index::Candidate& c,std::vector<std::size_t>& scratch)
+                ->const std::vector<std::size_t>* {
+            if(c.valid(time)) {++stats_.material_candidate_hits;return &c.ids;}
+            ++stats_.material_candidate_misses;
+            const long double speed=static_cast<long double>(endpoint)+(moving?world_.max_speed():0);
+            const long double motion=speed*dt;
+            const long double guard=128*std::numeric_limits<double>::epsilon()*
+                (1+index_->global_coordinate_scale+static_cast<long double>(world_.max_speed())*time+motion);
+            const auto pad=std::nextafter(static_cast<double>(2*margin+motion+guard),INFINITY);
+            if(moving) index_->update(world_,time,stats_);
+            const auto& tree=moving?index_->mobile:index_->fixed;
+            tree.candidates(pa,pb,pad,stats_.material_box_tests,scratch);
+            if(moving) scratch.erase(std::remove_if(scratch.begin(),scratch.end(),
+                [&](std::size_t i){return i==a||i==b;}),scratch.end());
+            if(scratch.size()>Index::candidate_limit||!std::isfinite(end)||end<=time) {
+                ++stats_.material_candidate_oversize;
+                c.end=-1; return &scratch;
+            }
+            c.ids.assign(scratch.begin(),scratch.end());c.start=time;c.end=end;
+            return &c.ids;
+        };
+        if(link.static_blocked) fixed=obtain(false,entry.fixed,index_->fixed_candidates);
+        if(link.mobile_blocked) mobile=obtain(true,entry.mobile,index_->mobile_candidates);
+    } else {
+        if(link.static_blocked)
+            index_->fixed.candidates(pa,pb,2*margin,stats_.material_box_tests,index_->fixed_candidates);
+        if(link.mobile_blocked) {
+            index_->update(world_,time,stats_);
+            index_->mobile.candidates(pa,pb,2*margin,stats_.material_box_tests,index_->mobile_candidates);
+        }
     }
-    return chord_power(loss,tx,world_,a,b,time,link,&index_->fixed_candidates,
-                       &index_->mobile_candidates,&stats_,&index_->positions);
+    // Candidate reuse can bypass refitting: never use a stale position vector.
+    return chord_power(loss,tx,world_,a,b,time,link,fixed,mobile,&stats_,
+        (index_->sweep_seconds>0||index_->candidate_seconds>0)?nullptr:&index_->positions);
 }
 
 } // namespace amr

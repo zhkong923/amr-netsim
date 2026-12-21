@@ -61,3 +61,16 @@ with tempfile.TemporaryDirectory() as tmp:
             scan, opt=cases[method+"_scan"], cases[method]
             assert int(scan["material_box_tests"])==0 < int(opt["material_box_tests"])
             assert 0 < int(opt["material_chord_tests"]) < int(scan["material_chord_tests"])
+
+    # Temporal bounding and material subset reuse are independently switchable.
+    run(benchmark, base/"temporal", [12], [42], ["base","material"], ["local_ack"],
+        20, 256, ("witness_cache","witness_swept10","witness_candidates50","witness_swept10_candidates50"), 1)
+    with (base/"temporal"/"capacity.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==8
+    assert all(r["status"]=="pass" and r["paired_status"]=="match" for r in rows)
+    for r in rows:
+        if r["condition"]=="material" and int(r["candidate_ms"]):
+            assert int(r["material_candidate_hits"])>0
+        if r["condition"]=="base":
+            assert int(r["material_candidate_hits"])==0

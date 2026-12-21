@@ -18,8 +18,16 @@ from application_study import Warehouse, WARM, STOP, POLICIES, CONDITIONS
 METHODS = ("index", "witness_cache")
 # Each scan variant disables only the material candidate traversal. The
 # Boolean evaluator, MAC, traffic, and certificate settings stay identical.
-VARIANTS = {m: (m, False) for m in ("index", "index_cache", "split_cache", "witness_cache")}
-VARIANTS.update({m+"_scan": (m, True) for m in VARIANTS.copy()})
+VARIANTS = {m: (m, False, 0, 0) for m in ("index", "index_cache", "split_cache", "witness_cache")}
+VARIANTS.update({m+"_scan": (m, True, 0, 0) for m in VARIANTS.copy()})
+VARIANTS.update({
+    "index_swept10": ("index",False,10,0),
+    "witness_swept10": ("witness_cache",False,10,0),
+    "witness_swept50": ("witness_cache",False,50,0),
+    "witness_candidates50": ("witness_cache",False,0,50),
+    "witness_swept10_candidates50": ("witness_cache",False,10,50),
+    "witness_swept10_candidates250": ("witness_cache",False,10,250),
+})
 OUTCOMES = ("received", "weak", "interference", "half_duplex", "queue_dropped")
 ACK = ("unfinished_packets", "data_attempts", "unicast_failed_attempts",
        "retries", "duplicate_data", "ack_attempts", "ack_received", "ack_failed",
@@ -34,7 +42,8 @@ FIELDS = ("nodes", "seed", "condition", "policy", "method", "variant", "repeat",
           "confirmed_fraction", "wall_ms", "peak_rss_kib", "sim_seconds_per_wall_second",
           "queries", "checks", "cache_hits", "certificate_replacements",
           "box_tests", "static_hits", "mobile_hits", "witness_tests", "witness_hits",
-          "material_box_tests", "material_chord_tests")
+          "material_box_tests", "material_chord_tests", "index_refits", "sweep_ms", "candidate_ms",
+          "material_candidate_hits", "material_candidate_misses", "material_candidate_oversize")
 
 
 def decode(stdout, row, code, rss_mib, expected_generated):
@@ -55,6 +64,10 @@ def decode(stdout, row, code, rss_mib, expected_generated):
         or v("r6_intended") > row["expected_local"]
         or not v("completed") <= v("started") <= v("generated")):
         raise ValueError("copy accounting mismatch")
+    if "variant" in row:
+        _, _, sweep, candidate = VARIANTS[row["variant"]]
+        if float(data.get("sweep_ms",0))!=sweep or float(data.get("candidate_ms",0))!=candidate:
+            raise ValueError("spatial reuse interval mismatch")
     if row.get("condition") == "material":
         v("material_chord_tests"); v("material_box_tests")
         if row.get("variant","").endswith("_scan") and v("material_box_tests"):
@@ -125,7 +138,7 @@ def run(exe, out, nodes, seeds, conditions, policies, timeout, rss_mib,
                             order = list(variants[offset:])+list(variants[:offset])
                             pair = []
                             for variant in order:
-                                method, scan = VARIANTS[variant]
+                                method, scan, sweep, candidate = VARIANTS[variant]
                                 row = dict(nodes=n, seed=seed, condition=condition,
                                            policy=policy, method=method, variant=variant, repeat=repeat, expected_copies=expected,
                                            timeout_s=timeout, rss_limit_mib=rss_mib,
@@ -136,7 +149,9 @@ def run(exe, out, nodes, seeds, conditions, policies, timeout, rss_mib,
                                 start = time.monotonic()
                                 log = out/f"{stem}_r{repeat}_{variant}.log"
                                 try:
-                                    p = subprocess.run([str(exe), str(scene), method, "--application"] + (["--material-scan"] if scan else []),
+                                    p = subprocess.run([str(exe), str(scene), method, "--application"] + (["--material-scan"] if scan else [])
+                                                       + (["--swept-bvh-ms",str(sweep)] if sweep else [])
+                                                       + (["--material-cache-ms",str(candidate)] if candidate else []),
                                                        capture_output=True, text=True, timeout=timeout,
                                                        preexec_fn=limit)
                                     log.write_text(p.stdout+p.stderr)

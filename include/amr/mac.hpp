@@ -21,6 +21,7 @@ struct MacConfig {
     unsigned retry_limit{3}; // additional attempts after the initial data frame
     unsigned cw_max{1023};
     Tick sifs_ns{16000};
+    double bvh_sweep_ms{}, material_cache_ms{}; // optional exact geometry acceleration
     unsigned ack_bytes{14}; // total control-frame bytes at the configured rate
 };
 
@@ -61,7 +62,7 @@ class MacNetwork {
 public:
     using Observer=Network::Observer;
     MacNetwork(const World& world, Method method, MacConfig config={},
-               std::size_t certificate_limit=default_certificate_slots, bool material_index=true);
+               std::size_t certificate_limit=default_certificate_slots, bool material_index=true, double sweep_seconds=-1, double candidate_seconds=-1);
     MacNetwork(const MacNetwork&)=delete;
     MacNetwork& operator=(const MacNetwork&)=delete;
     void schedule_packet(Tick at, NodeId source, std::optional<NodeId> dest, std::uint32_t bytes);

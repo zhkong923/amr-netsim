@@ -8,7 +8,10 @@ using namespace amr;
 void compare(const World& w) {
     Evaluator e(w,Method::Exact),c(w,Method::CertifiedCache),
               i(w,Method::IndexedExact),ic(w,Method::IndexedCache),
-              sc(w,Method::SplitCache),wc(w,Method::WitnessCache);
+              sc(w,Method::SplitCache),wc(w,Method::WitnessCache),
+              swept(w,Method::WitnessCache,default_certificate_slots,true,.1),
+              swept_index(w,Method::IndexedExact,default_certificate_slots,true,.1),
+              reused(w,Method::WitnessCache,default_certificate_slots,true,.1,.2);
     LossModel loss; loss.obstruction_model=1; loss.static_loss_db_per_m=2.3; loss.mobile_loss_db_per_m=4.1;
     std::mt19937 rng(17);
     for(int step=0;step<110;++step) {
@@ -22,6 +25,9 @@ void compare(const World& w) {
             CHECK(ref==ic.query(b,a,t));
             CHECK(ref==sc.query(a,b,t));
             CHECK(ref==wc.query(b,a,t));
+            CHECK(ref==swept.query(a,b,t));
+            CHECK(ref==swept_index.query(b,a,t));
+            CHECK(ref==reused.query(b,a,t));
             if(k%4==0) {
                 const auto expected=loss.received_on_link_dbm(20,w,a,b,t,ref);
                 CHECK(expected==e.material_power(loss,20,a,b,t,ref));
@@ -29,6 +35,9 @@ void compare(const World& w) {
                 CHECK(expected==ic.material_power(loss,20,a,b,t,ref));
                 CHECK(expected==sc.material_power(loss,20,b,a,t,ref));
                 CHECK(expected==wc.material_power(loss,20,a,b,t,ref));
+                CHECK(expected==swept.material_power(loss,20,b,a,t,ref));
+                CHECK(expected==swept_index.material_power(loss,20,a,b,t,ref));
+                CHECK(expected==reused.material_power(loss,20,b,a,t,ref));
             }
         }
     }
@@ -36,6 +45,7 @@ void compare(const World& w) {
     CHECK(i.stats().material_chord_tests<e.stats().material_chord_tests);
     CHECK(i.stats().index_builds==2);
     CHECK(i.stats().index_refits>0);
+    CHECK(swept_index.stats().index_refits<i.stats().index_refits);
     CHECK(ic.stats().cache_hits>0);
     CHECK(ic.stats().obstacle_checks<=i.stats().obstacle_checks);
 }
@@ -44,8 +54,9 @@ void network_compare(const Scenario& scene) {
     std::vector<Attempt> attempt_ref;
     MacStats mac_ref;
     std::uint64_t events=0;
-    for(auto m:{Method::Exact,Method::CertifiedCache,Method::IndexedExact,Method::IndexedCache,Method::SplitCache,Method::WitnessCache}) {
-        MacNetwork network(scene.world,m,scene.mac);
+    for(double sweep:{0.,.02,.1}) for(auto m:{Method::Exact,Method::CertifiedCache,Method::IndexedExact,Method::IndexedCache,Method::SplitCache,Method::WitnessCache}) {
+        if(sweep>0 && m!=Method::IndexedExact && m!=Method::WitnessCache) continue;
+        MacNetwork network(scene.world,m,scene.mac,default_certificate_slots,true,sweep,sweep);
         std::size_t count=0,attempt_count=0;
         network.set_attempt_observer([&](const Attempt& a) {
             if(m==Method::Exact) attempt_ref.push_back(a);
@@ -161,6 +172,34 @@ int main(int argc,char** argv) {
         }
         CHECK(scan.stats().material_box_tests==0);
         CHECK(indexed.stats().material_box_tests>0);
+    }
+    // A moving obstacle enters and exits while another maintains the Boolean
+    // blockage. Candidate reuse must detect its varying chord contribution.
+    {
+        World w({{{0,0},{},.4},{{10,0},{},.4},{{3,0},{},.5},
+                 {{7,-2},{0,4},.5,{},MaterialLoss{17,3}}});
+        LossModel l;l.obstruction_model=1;
+        Evaluator ref(w,Method::Exact), opt(w,Method::WitnessCache,1,true,.2,1.);
+        double prior=0;
+        for(double t:{0.,.5,.9,1.,.5,0.}) {
+            const auto state=ref.query(0,1,t);CHECK(state==opt.query(1,0,t));
+            const auto expected=ref.material_power(l,20,0,1,t,state);
+            CHECK(expected==opt.material_power(l,20,1,0,t,state));
+            if(t==.5) CHECK(expected!=prior);
+            prior=expected;
+        }
+        CHECK(opt.stats().material_candidate_hits>0);
+        CHECK(opt.stats().material_candidate_misses>1);
+    }
+    // Candidate sets that exceed the bounded storage are never truncated.
+    {
+        std::vector<Robot> robots{{{0,0},{},.1},{{100,0},{},.1}};
+        for(int j=1;j<=40;++j) robots.push_back({{2.*j,0},{},.3});
+        World w(std::move(robots));LossModel l;l.obstruction_model=1;
+        Evaluator ref(w,Method::Exact),opt(w,Method::WitnessCache,1,true,.1,.2);
+        const auto state=ref.query(0,1,0);CHECK(state==opt.query(0,1,0));
+        CHECK(ref.material_power(l,20,0,1,0,state)==opt.material_power(l,20,0,1,0,state));
+        CHECK(opt.stats().material_candidate_oversize==1);
     }
     // Deliberately force two different unordered links into one slot.
     // Replacement must discard, never reuse, the old witness.
