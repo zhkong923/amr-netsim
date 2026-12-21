@@ -93,6 +93,8 @@ if(BUILD_TESTING)
     add_test(NAME application_capacity COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/application_capacity_test.py"
       $<TARGET_FILE:amr_benchmark> $<TARGET_FILE:amr_scenario>)
+    add_test(NAME final_study_smoke COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/final_study_test.py" $<TARGET_FILE:amr_benchmark>)
     add_test(NAME research_smoke COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/research_test.py" $<TARGET_FILE:amr_benchmark>)
     add_test(NAME benchmark_smoke COMMAND "${Python3_EXECUTABLE}"
