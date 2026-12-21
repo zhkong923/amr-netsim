@@ -199,3 +199,11 @@ The fifth v2.0 consolidation increment adds [external propagation evidence and c
 在 Ubuntu 24.04 安装 build-essential、cmake、pkg-config、libns3-dev、libgsl-dev 和 python3-dev 后，从仓库根目录运行 `bash scripts/check_ns3.sh`。脚本在 benchmarks 下新建目录，记录版本和测试日志，检查 67 条共同距离域内的组合功率与 360 条独立链路收包判定。只有两项实际对照都通过时才会打印 External checks passed。缺少 ns-3、未运行或记录不完整均视作失败。详细范围见[外部验证说明](docs/external-evidence-v2.0.md)。
 
 对照中的附加损耗由实验预设。即使全部通过，结论也只覆盖这些受控条件，不代表多节点竞争、时延分布或材料参数得到验证。
+
+### v2.0 unified algorithm and capacity study
+See [final study](docs/final-study-v2.0.md) for the seven Ubuntu 24.04
+blocks: 516 attempts, 503 passes, 13 retained timeouts and no observed
+completed-pair mismatches. The full binary profile gives 5.95x median
+speedup against pure BVH at 200-node reliable local unicast; cumulative
+material reliable completes 6/6 at 200 nodes but 0/3 at 500 nodes within
+30 s / 256 MiB. These bounds apply to the specified workload.

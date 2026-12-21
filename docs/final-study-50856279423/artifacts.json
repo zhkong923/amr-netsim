@@ -1,0 +1,37 @@
+[
+  {
+    "name": "study-material_500-50856279423-1",
+    "id": 17462566225,
+    "digest": "sha256:4307789f7047bc7d26093282e6f70d7db53b9aaeab9cfe9d18e4a2b80dc91df7"
+  },
+  {
+    "name": "study-binary_ablation-50856279423-1",
+    "id": 17462106123,
+    "digest": "sha256:1245d145200e5cbf2ecde226bd51513ddccf3cc9255b58f19a12bed42b6e3b14"
+  },
+  {
+    "name": "study-material_ablation-50856279423-1",
+    "id": 17461787809,
+    "digest": "sha256:add45f9095ee9c3a3116f3123373f781207b55a1df550fde226c170abbdbee3b"
+  },
+  {
+    "name": "study-sensitivity-50856279423-1",
+    "id": 17461616886,
+    "digest": "sha256:5b364f3ef0e542f76d56f35ea67d0f7a734e65706d1bff92f1f5b4f7d3795ce6"
+  },
+  {
+    "name": "study-binary_500-50856279423-1",
+    "id": 17461252981,
+    "digest": "sha256:d8d0ef35e3e9a69176dda1e0342c56c9023fbb07136543db176a1dd23712d3e6"
+  },
+  {
+    "name": "study-material_200-50856279423-1",
+    "id": 17460964106,
+    "digest": "sha256:084b65d362f06112fc4417613552b18dcdfa9c224a4f3cad14feadd5478af641"
+  },
+  {
+    "name": "study-binary_200-50856279423-1",
+    "id": 17460709519,
+    "digest": "sha256:777f3b1fb49ac49a5cdd18515257b75c5addd7797747c049ab0bfa92eac14b5d"
+  }
+]
