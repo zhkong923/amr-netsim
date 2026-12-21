@@ -53,6 +53,8 @@ The original scenario editor and replay remain available.
 
 v2.0 consolidation (in progress): [cross-feature correctness and revised capacity](docs/consolidation-v2.0.md). The reliable warehouse workload now has a bounded streaming capacity benchmark with a policy-independent nearby-peer denominator, separate ACK counters and explicit timeout evidence. The 2000-node v1.1 result is not transferable to this workload.
 
+The second consolidation increment adds [indexed cumulative attenuation and mechanism ablation](docs/material-index-v2.0.md). In material mode, indexed geometry methods now enumerate all potentially crossed objects with the BVH, recomputing exact chord lengths in original object order. Use --material-scan to isolate that optimization; the benchmark reports separate material chord and box operation counts. No changes to RF coefficients or binary-mode behavior.
+
 ```bash
 python3 scripts/application_capacity.py --nodes 50 200 500 --seeds 42 --timeout 30 --rss-mib 256 --out benchmarks/application_capacity_v20
 ```

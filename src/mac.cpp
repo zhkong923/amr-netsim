@@ -17,8 +17,8 @@ double ratio_db(long double signal,long double noise) {
 }
 }
 
-MacNetwork::MacNetwork(const World& world, Method method, MacConfig config,std::size_t certificate_limit)
-    : world_(world),config_(config),geometry_(world,method,certificate_limit),nodes_(world.size()),
+MacNetwork::MacNetwork(const World& world, Method method, MacConfig config,std::size_t certificate_limit,bool material_index)
+    : world_(world),config_(config),geometry_(world,method,certificate_limit,material_index),nodes_(world.size()),
       cca_busy_until_(world.size(),0),rng_(config.seed) {
     const auto& r=config_.radio;
     if (world.size()<2 || !std::isfinite(r.bitrate_bps) || r.bitrate_bps<=0 ||
@@ -157,7 +157,7 @@ void MacNetwork::launch(Packet p,bool ack,unsigned attempt,unsigned window,Tick 
         const auto& loss=config_.radio.loss;
         const auto power=loss.obstruction_model==0 ? loss.received_dbm(config_.radio.tx_dbm,
             std::hypot(a.x-b.x,a.y-b.y),link)
-            : loss.received_on_link_dbm(config_.radio.tx_dbm,world_,src,i,time,link);
+            : geometry_.material_power(loss,config_.radio.tx_dbm,src,i,time,link);
         f->dbm[i]=power;
         f->mw[i]=milliwatts(power);
     }

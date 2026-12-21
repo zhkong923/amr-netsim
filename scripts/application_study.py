@@ -250,6 +250,12 @@ def run_case(exe, world, policy, folder, timeout, keep, detailed=False):
                 "geometry_checks", "cache_hits", "wall_ms")},
                index_wall_ms=ref["wall_ms"], index_checks=ref["geometry_checks"],
                **{k:v for k,v in metrics.items() if k!="local_expected"})
+    # Add material-specific operation counts without changing historical
+    # Boolean geometry_checks or requiring a new export format in the UI.
+    for k in ("material_box_tests", "material_chord_tests"):
+        if k in opt and k in ref:
+            row[k] = opt[k]
+            row["index_"+k] = ref[k]
     (folder/"metrics.json").write_text(json.dumps(row, indent=2)+"\n")
     if detailed:
         (folder/"diagnostics.json").write_text(json.dumps(details, separators=(",",":"))+"\n")

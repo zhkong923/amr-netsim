@@ -45,3 +45,19 @@ with tempfile.TemporaryDirectory() as tmp:
         timed = list(csv.DictReader(f))
     assert all(r["status"] == "timeout" and r["paired_status"] == "not_comparable"
                and not r["local_pdr"] for r in timed)
+
+    # Isolate the new candidate traversal from the Boolean certificate method;
+    # all variants and repeated runs must preserve exact trace fingerprints.
+    run(benchmark, base/"ablation", [12], [42], ["material"], ["local_ack"],
+        20, 256, ("index_scan","index","split_cache","witness_cache_scan","witness_cache"), 2)
+    with (base/"ablation"/"capacity.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==10
+    assert all(r["status"]=="pass" and r["paired_status"]=="match" for r in rows)
+    assert len({r["fingerprint"] for r in rows})==1
+    for repeat in ("0","1"):
+        cases={r["variant"]:r for r in rows if r["repeat"]==repeat}
+        for method in ("index","witness_cache"):
+            scan, opt=cases[method+"_scan"], cases[method]
+            assert int(scan["material_box_tests"])==0 < int(opt["material_box_tests"])
+            assert 0 < int(opt["material_chord_tests"]) < int(scan["material_chord_tests"])

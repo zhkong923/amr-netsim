@@ -61,7 +61,7 @@ class MacNetwork {
 public:
     using Observer=Network::Observer;
     MacNetwork(const World& world, Method method, MacConfig config={},
-               std::size_t certificate_limit=default_certificate_slots);
+               std::size_t certificate_limit=default_certificate_slots, bool material_index=true);
     MacNetwork(const MacNetwork&)=delete;
     MacNetwork& operator=(const MacNetwork&)=delete;
     void schedule_packet(Tick at, NodeId source, std::optional<NodeId> dest, std::uint32_t bytes);

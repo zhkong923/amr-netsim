@@ -9,6 +9,7 @@ void compare(const World& w) {
     Evaluator e(w,Method::Exact),c(w,Method::CertifiedCache),
               i(w,Method::IndexedExact),ic(w,Method::IndexedCache),
               sc(w,Method::SplitCache),wc(w,Method::WitnessCache);
+    LossModel loss; loss.obstruction_model=1; loss.static_loss_db_per_m=2.3; loss.mobile_loss_db_per_m=4.1;
     std::mt19937 rng(17);
     for(int step=0;step<110;++step) {
         const double t=step<100?step*0.025:(110-step)*0.1;
@@ -21,8 +22,18 @@ void compare(const World& w) {
             CHECK(ref==ic.query(b,a,t));
             CHECK(ref==sc.query(a,b,t));
             CHECK(ref==wc.query(b,a,t));
+            if(k%4==0) {
+                const auto expected=loss.received_on_link_dbm(20,w,a,b,t,ref);
+                CHECK(expected==e.material_power(loss,20,a,b,t,ref));
+                CHECK(expected==i.material_power(loss,20,b,a,t,ref));
+                CHECK(expected==ic.material_power(loss,20,a,b,t,ref));
+                CHECK(expected==sc.material_power(loss,20,b,a,t,ref));
+                CHECK(expected==wc.material_power(loss,20,a,b,t,ref));
+            }
         }
     }
+    CHECK(i.stats().material_box_tests>0);
+    CHECK(i.stats().material_chord_tests<e.stats().material_chord_tests);
     CHECK(i.stats().index_builds==2);
     CHECK(i.stats().index_refits>0);
     CHECK(ic.stats().cache_hits>0);
@@ -74,12 +85,12 @@ int main(int argc,char** argv) {
         for(int j=0;j<32;++j) {
             Vec2 p{pos(rng),pos(rng)};
             robots.push_back({p,{},rad(rng),{{0.7,{p.x+vel(rng),p.y+vel(rng)}},
-                {1.5,{p.x+vel(rng),p.y+vel(rng)}}}});
+                {1.5,{p.x+vel(rng),p.y+vel(rng)}}},MaterialLoss{j*0.17,j*.13}});
         }
         for(int j=0;j<8;++j) {
             const double x=pos(rng),y=pos(rng);
-            discs.push_back({{x,y},rad(rng)});
-            polys.push_back({{{x+1,y},{x+3,y},{x+3,y+0.5},{x+1,y+0.5}}});
+            discs.push_back({{x,y},rad(rng),MaterialLoss{j*.33,j*.19}});
+            polys.push_back({{{x+1,y},{x+3,y},{x+3,y+0.5},{x+1,y+0.5}},MaterialLoss{j*.07,j*.23}});
         }
         compare(World(std::move(robots),std::move(discs),std::move(polys)));
     }
@@ -133,6 +144,23 @@ int main(int argc,char** argv) {
             const auto r=ref.query(0,1,t);
             CHECK(r==s.query(0,1,t));CHECK(r==c.query(1,0,t));
         }
+    }
+    // Multiple blockers, different materials, tangency, coincident endpoints
+    // and moving overlap. Sorted candidate IDs must give identical power
+    // even when the first Boolean witness remains valid.
+    {
+        World w({{{0,0},{},.4},{{10,0},{},.4},{{5,0},{0,1},.7,{},MaterialLoss{7.1,2.9}},
+                 {{7,0},{},.5,{},MaterialLoss{2.7,1.3}},{{0,0},{},.4}},
+                 {{{1,0},.3,MaterialLoss{3.5,.7}},{{2,1},1,MaterialLoss{99,99}}},
+                 {{{{3,-1},{4,-1},{4,1},{3,1}},MaterialLoss{8.5,1.8}}});
+        LossModel l;l.obstruction_model=1;
+        Evaluator scan(w,Method::WitnessCache,1,false), indexed(w,Method::WitnessCache,1,true);
+        for(double t:{0.,0.1,0.7,0.8,1.,0.3,0.}) for(std::size_t b:{1u,4u}) {
+            auto ref=scan.query(0,b,t); CHECK(ref==indexed.query(b,0,t));
+            CHECK(scan.material_power(l,20,0,b,t,ref)==indexed.material_power(l,20,b,0,t,ref));
+        }
+        CHECK(scan.stats().material_box_tests==0);
+        CHECK(indexed.stats().material_box_tests>0);
     }
     // Deliberately force two different unordered links into one slot.
     // Replacement must discard, never reuse, the old witness.

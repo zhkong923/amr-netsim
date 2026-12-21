@@ -80,7 +80,10 @@ struct Stats {
     std::uint64_t index_box_tests{}, index_builds{}, index_refits{};
     std::uint64_t static_hits{}, mobile_hits{}, blocked_hits{}, witness_tests{}, witness_hits{};
     std::uint64_t certificate_slots{}, certificate_empty{}, certificate_replacements{}, certificate_key_hits{};
+    std::uint64_t material_box_tests{}, material_chord_tests{};
 };
+
+struct LossModel;
 
 enum class Method { Exact, CertifiedCache, IndexedExact, IndexedCache, SplitCache, WitnessCache };
 
@@ -88,11 +91,16 @@ enum class Method { Exact, CertifiedCache, IndexedExact, IndexedCache, SplitCach
 // Validity is conservative for this geometry, not a physical RF guarantee.
 class Evaluator {
 public:
-    Evaluator(const World& world, Method method, std::size_t certificate_limit=default_certificate_slots);
+    Evaluator(const World& world, Method method, std::size_t certificate_limit=default_certificate_slots,
+              bool material_index=true);
     ~Evaluator();
     Evaluator(const Evaluator&) = delete;
     Evaluator& operator=(const Evaluator&) = delete;
     LinkState query(std::size_t a, std::size_t b, double time);
+    // Exact cumulative chord loss for the current ray; indexed methods may
+    // prune disjoint objects but never reuse a previous chord or power.
+    double material_power(const LossModel& loss,double tx,std::size_t a,std::size_t b,
+                          double time,LinkState link);
     const Stats& stats() const noexcept { return stats_; }
 private:
     struct Interval { double start, end; };
@@ -101,6 +109,7 @@ private:
     std::unique_ptr<Index> index_;
     const World& world_;
     Method method_;
+    bool material_index_;
     Stats stats_;
     std::map<std::pair<std::size_t, std::size_t>, Interval> clear_;
 };

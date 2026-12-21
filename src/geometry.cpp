@@ -239,16 +239,16 @@ class Tree {
         }
         return n;
     }
-    template<class F> bool visit(std::size_t n,const Ray& ray,Stats& stats,double* gap,F& f) const {
+    template<class F> bool visit(std::size_t n,const Ray& ray,std::uint64_t& box_tests,double* gap,F& f) const {
         const auto& node=nodes_[n];
-        ++stats.index_box_tests;
+        ++box_tests;
         const auto sep=ray.separation(node.box);
         if(sep>0) {
             if(gap) *gap=std::min(*gap,static_cast<double>(sep)*0.999999999999);
             return false;
         }
         if(node.left==leaf) return f(node.id);
-        return visit(node.left,ray,stats,gap,f)||visit(node.right,ray,stats,gap,f);
+        return visit(node.left,ray,box_tests,gap,f)||visit(node.right,ray,box_tests,gap,f);
     }
 public:
     void build(const std::vector<Box>& boxes) {
@@ -262,7 +262,17 @@ public:
             it->box=it->left==leaf?boxes[it->id]:unite(nodes_[it->left].box,nodes_[it->right].box);
     }
     template<class F> bool visit(Vec2 a,Vec2 b,double pad,Stats& stats,double* gap,F f) const {
-        return !nodes_.empty()&&visit(0,Ray(a,b,pad),stats,gap,f);
+        return !nodes_.empty()&&visit(0,Ray(a,b,pad),stats.index_box_tests,gap,f);
+    }
+    // A separate exhaustive traversal, never terminate on the first blocker.
+    // Sort the result to reproduce the original scan's accumulation order.
+    void candidates(Vec2 a,Vec2 b,double pad,std::uint64_t& box_tests,
+                    std::vector<std::size_t>& ids) const {
+        ids.clear();
+        if(nodes_.empty()) return;
+        auto collect=[&](std::size_t id){ids.push_back(id);return false;};
+        visit(0,Ray(a,b,pad),box_tests,nullptr,collect);
+        std::sort(ids.begin(),ids.end());
     }
 };
 } // namespace
@@ -271,6 +281,7 @@ struct Evaluator::Index {
     Tree fixed,mobile;
     std::vector<Vec2> positions;
     std::vector<Box> boxes;
+    std::vector<std::size_t> fixed_candidates,mobile_candidates;
     double last_time=-1;
     static constexpr std::size_t none=std::numeric_limits<std::size_t>::max();
     struct Certificate {
@@ -320,7 +331,8 @@ struct Evaluator::Index {
         last_time=time;
     }
 };
-Evaluator::Evaluator(const World& world,Method method,std::size_t certificate_limit):world_(world),method_(method) {
+Evaluator::Evaluator(const World& world,Method method,std::size_t certificate_limit,bool material_index)
+    :world_(world),method_(method),material_index_(material_index) {
     if(method==Method::IndexedExact||method==Method::IndexedCache||
        method==Method::SplitCache||method==Method::WitnessCache)
         index_=std::make_unique<Index>(world,stats_);
@@ -542,41 +554,84 @@ double polygon_chord(Vec2 a, Vec2 b, const Polygon& p) {
 }
 } // namespace
 
-double LossModel::received_on_link_dbm(double tx, const World& world,
-                                      std::size_t a, std::size_t b, double time,
-                                      LinkState link) const {
-    // Canonical direction ensures reciprocal arithmetic as well as physics.
+namespace {
+// Same arithmetic and addition order for both full scan and BVH candidates.
+// Positive chords are evaluated afresh; missing candidates have exactly zero
+// contribution in the geometric model. No reuse of a blocked-state witness
+// as an exhaustive set of intersected objects.
+double chord_power(const LossModel& model,double tx,const World& world,
+                   std::size_t a,std::size_t b,double time,LinkState link,
+                   const std::vector<std::size_t>* fixed,
+                   const std::vector<std::size_t>* mobile,Stats* stats,
+                   const std::vector<Vec2>* positions=nullptr) {
     if (a>b) std::swap(a,b);
     const auto pa=world.position(a,time), pb=world.position(b,time);
     const auto distance=norm({pa.x-pb.x,pa.y-pb.y});
-    if (obstruction_model==0) return received_dbm(tx,distance,link);
-    const auto base=received_dbm(tx,distance,{});
+    if (model.obstruction_model==0) return model.received_dbm(tx,distance,link);
+    const auto base=model.received_dbm(tx,distance,{});
     long double loss=0;
     const auto add=[&](double chord,const std::optional<MaterialLoss>& override,
                       MaterialLoss fallback) {
+        if(stats) ++stats->material_chord_tests;
         if (chord>0) {
             const auto m=override.value_or(fallback);
             loss+=m.fixed_db+static_cast<long double>(m.per_m_db)*chord;
         }
     };
-    // Boolean certificates may skip completely clear groups. A blocked group
-    // is scanned afresh: a witness alone cannot certify total chord loss.
     if (link.static_blocked) {
-        const MaterialLoss fallback{static_loss_db,static_loss_db_per_m};
-        for (const auto& o:world.obstacles())
-            add(disc_chord(pa,pb,o.center,o.radius),o.material,fallback);
-        for (const auto& p:world.polygons()) add(polygon_chord(pa,pb,p),p.material,fallback);
+        const MaterialLoss fallback{model.static_loss_db,model.static_loss_db_per_m};
+        const auto& discs=world.obstacles(); const auto& polys=world.polygons();
+        const auto one=[&](std::size_t i) {
+            if(i<discs.size()) {
+                const auto& o=discs[i]; add(disc_chord(pa,pb,o.center,o.radius),o.material,fallback);
+            } else {
+                const auto& p=polys[i-discs.size()]; add(polygon_chord(pa,pb,p),p.material,fallback);
+            }
+        };
+        if(fixed) for(auto i:*fixed) one(i);
+        else for(std::size_t i=0;i<discs.size()+polys.size();++i) one(i);
     }
     if (link.mobile_blocked) {
-        const MaterialLoss fallback{mobile_loss_db,mobile_loss_db_per_m};
-        for (std::size_t i=0;i<world.size();++i) if (i!=a && i!=b) {
+        const MaterialLoss fallback{model.mobile_loss_db,model.mobile_loss_db_per_m};
+        const auto one=[&](std::size_t i) {
+            if(i==a||i==b) return;
             const auto& r=world.robot(i);
-            add(disc_chord(pa,pb,world.position(i,time),r.radius),r.material,fallback);
-        }
+            const auto p=positions?(*positions)[i]:world.position(i,time);
+            add(disc_chord(pa,pb,p,r.radius),r.material,fallback);
+        };
+        if(mobile) for(auto i:*mobile) one(i);
+        else for(std::size_t i=0;i<world.size();++i) one(i);
     }
     const auto power=static_cast<double>(base-loss);
     if (!std::isfinite(power)) throw std::overflow_error("nonfinite object attenuation");
     return power;
+}
+} // namespace
+
+double LossModel::received_on_link_dbm(double tx,const World& world,
+                                      std::size_t a,std::size_t b,double time,
+                                      LinkState link) const {
+    return chord_power(*this,tx,world,a,b,time,link,nullptr,nullptr,nullptr);
+}
+
+double Evaluator::material_power(const LossModel& loss,double tx,std::size_t a,
+                                 std::size_t b,double time,LinkState link) {
+    valid_time(time);
+    if(a==b||a>=world_.size()||b>=world_.size()) throw std::invalid_argument("invalid link endpoints");
+    if(!material_index_||!index_||loss.obstruction_model!=1||!link.blocked())
+        return chord_power(loss,tx,world_,a,b,time,link,nullptr,nullptr,&stats_);
+    if(a>b) std::swap(a,b);
+    const auto pa=world_.position(a,time),pb=world_.position(b,time);
+    // The BVH's existing conservative separating-axis predicate is used for
+    // all candidates, with the same padding as the Boolean query.
+    if(link.static_blocked)
+        index_->fixed.candidates(pa,pb,2*margin,stats_.material_box_tests,index_->fixed_candidates);
+    if(link.mobile_blocked) {
+        index_->update(world_,time,stats_);
+        index_->mobile.candidates(pa,pb,2*margin,stats_.material_box_tests,index_->mobile_candidates);
+    }
+    return chord_power(loss,tx,world_,a,b,time,link,&index_->fixed_candidates,
+                       &index_->mobile_candidates,&stats_,&index_->positions);
 }
 
 } // namespace amr

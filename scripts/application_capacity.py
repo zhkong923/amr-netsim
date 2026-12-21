@@ -16,6 +16,10 @@ from pathlib import Path
 from application_study import Warehouse, WARM, STOP, POLICIES, CONDITIONS
 
 METHODS = ("index", "witness_cache")
+# Each scan variant disables only the material candidate traversal. The
+# Boolean evaluator, MAC, traffic, and certificate settings stay identical.
+VARIANTS = {m: (m, False) for m in ("index", "index_cache", "split_cache", "witness_cache")}
+VARIANTS.update({m+"_scan": (m, True) for m in VARIANTS.copy()})
 OUTCOMES = ("received", "weak", "interference", "half_duplex", "queue_dropped")
 ACK = ("unfinished_packets", "data_attempts", "unicast_failed_attempts",
        "retries", "duplicate_data", "ack_attempts", "ack_received", "ack_failed",
@@ -24,11 +28,13 @@ LOCAL = ("r6_intended", "r6_received", "r6_weak", "r6_interference",
          "r6_half", "r6_queue", "r6_timely", "r6_mean_delay_ms")
 LOGICAL = ("generated", "started", "completed", "intended", *OUTCOMES,
            "pending", "events", "fingerprint", *ACK, *LOCAL)
-FIELDS = ("nodes", "seed", "condition", "policy", "method", "status",
+FIELDS = ("nodes", "seed", "condition", "policy", "method", "variant", "repeat", "status",
           "paired_status", "timeout_s", "rss_limit_mib", "process_seconds", "sim_seconds", "expected_copies",
           "expected_local", *LOGICAL, "local_pdr", "local_timely_ratio",
           "confirmed_fraction", "wall_ms", "peak_rss_kib", "sim_seconds_per_wall_second",
-          "queries", "checks", "cache_hits", "certificate_replacements")
+          "queries", "checks", "cache_hits", "certificate_replacements",
+          "box_tests", "static_hits", "mobile_hits", "witness_tests", "witness_hits",
+          "material_box_tests", "material_chord_tests")
 
 
 def decode(stdout, row, code, rss_mib, expected_generated):
@@ -49,6 +55,10 @@ def decode(stdout, row, code, rss_mib, expected_generated):
         or v("r6_intended") > row["expected_local"]
         or not v("completed") <= v("started") <= v("generated")):
         raise ValueError("copy accounting mismatch")
+    if row.get("condition") == "material":
+        v("material_chord_tests"); v("material_box_tests")
+        if row.get("variant","").endswith("_scan") and v("material_box_tests"):
+            raise ValueError("material scan unexpectedly traversed spatial index")
     if row["policy"] == "local_ack":
         for k in ACK:
             v(k)
@@ -82,7 +92,10 @@ def decode(stdout, row, code, rss_mib, expected_generated):
     return "pass"
 
 
-def run(exe, out, nodes, seeds, conditions, policies, timeout, rss_mib):
+def run(exe, out, nodes, seeds, conditions, policies, timeout, rss_mib,
+        variants=METHODS, repeats=1):
+    if not variants or len(set(variants)) != len(variants) or repeats < 1:
+        raise ValueError("invalid ablation variants/repeats")
     exe = exe.resolve()
     out.mkdir(parents=True, exist_ok=False)
     errors = False
@@ -106,50 +119,57 @@ def run(exe, out, nodes, seeds, conditions, policies, timeout, rss_mib):
                         broadcast = policy == "broadcast"
                         offered = len(world.epochs) if broadcast else demand_all
                         expected = offered*(n-1) if broadcast else offered
-                        pair = []
-                        for method in METHODS:
-                            row = dict(nodes=n, seed=seed, condition=condition,
-                                       policy=policy, method=method, expected_copies=expected,
-                                       timeout_s=timeout, rss_limit_mib=rss_mib,
-                                       expected_local=demand_window)
-                            def limit():
-                                cap = 2*rss_mib*1024**2
-                                resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
-                            start = time.monotonic()
-                            log = out/f"{stem}_{method}.log"
-                            try:
-                                p = subprocess.run([str(exe), str(scene), method, "--application"],
-                                                   capture_output=True, text=True, timeout=timeout,
-                                                   preexec_fn=limit)
-                                log.write_text(p.stdout+p.stderr)
-                                if p.returncode in (0, 1):
-                                    try:
-                                        row["status"] = decode(p.stdout, row, p.returncode, rss_mib, offered)
-                                    except (ValueError, KeyError, TypeError) as e:
-                                        row["status"] = "invalid_metrics"
-                                        with log.open("a") as l:
-                                            l.write(f"\nAUDIT: {e}\n")
-                                        errors = True
-                                else:
-                                    row["status"] = f"exit_{p.returncode}"
-                            except subprocess.TimeoutExpired as e:
-                                row["status"] = "timeout"
-                                def as_text(x):
-                                    return x.decode(errors="replace") if isinstance(x, bytes) else x or ""
-                                log.write_text(as_text(e.stdout)+as_text(e.stderr)+"\nTIMEOUT\n")
-                            row["process_seconds"] = round(time.monotonic()-start, 6)
-                            pair.append(row)
-                            print(n, seed, condition, policy, method, row["status"],
-                                  row.get("wall_ms", ""), flush=True)
-                        if all(r["status"] == "pass" for r in pair):
-                            verdict = ("match" if all(pair[0].get(k) == pair[1].get(k)
-                                       for k in LOGICAL) else "mismatch")
-                            errors |= verdict == "mismatch"
-                        else:
-                            verdict = "not_comparable"
-                        for row in pair:
-                            writer.writerow(dict(row, paired_status=verdict))
-                        f.flush()
+                        reference = None
+                        for repeat in range(repeats):
+                            offset = repeat % len(variants)
+                            order = list(variants[offset:])+list(variants[:offset])
+                            pair = []
+                            for variant in order:
+                                method, scan = VARIANTS[variant]
+                                row = dict(nodes=n, seed=seed, condition=condition,
+                                           policy=policy, method=method, variant=variant, repeat=repeat, expected_copies=expected,
+                                           timeout_s=timeout, rss_limit_mib=rss_mib,
+                                           expected_local=demand_window)
+                                def limit():
+                                    cap = 2*rss_mib*1024**2
+                                    resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
+                                start = time.monotonic()
+                                log = out/f"{stem}_r{repeat}_{variant}.log"
+                                try:
+                                    p = subprocess.run([str(exe), str(scene), method, "--application"] + (["--material-scan"] if scan else []),
+                                                       capture_output=True, text=True, timeout=timeout,
+                                                       preexec_fn=limit)
+                                    log.write_text(p.stdout+p.stderr)
+                                    if p.returncode in (0, 1):
+                                        try:
+                                            row["status"] = decode(p.stdout, row, p.returncode, rss_mib, offered)
+                                        except (ValueError, KeyError, TypeError) as e:
+                                            row["status"] = "invalid_metrics"
+                                            with log.open("a") as l:
+                                                l.write(f"\nAUDIT: {e}\n")
+                                            errors = True
+                                    else:
+                                        row["status"] = f"exit_{p.returncode}"
+                                except subprocess.TimeoutExpired as e:
+                                    row["status"] = "timeout"
+                                    def as_text(x):
+                                        return x.decode(errors="replace") if isinstance(x, bytes) else x or ""
+                                    log.write_text(as_text(e.stdout)+as_text(e.stderr)+"\nTIMEOUT\n")
+                                row["process_seconds"] = round(time.monotonic()-start, 6)
+                                pair.append(row)
+                                print(n, seed, condition, policy, variant, repeat, row["status"],
+                                      row.get("wall_ms", ""), flush=True)
+                            passed = [r for r in pair if r["status"] == "pass"]
+                            if reference is None and passed:
+                                reference = passed[0]
+                            mismatch = any(any(r.get(k) != reference.get(k) for k in LOGICAL)
+                                           for r in passed)
+                            errors |= mismatch
+                            verdict = ("mismatch" if mismatch else "match" if len(passed) == len(pair)
+                                       and len(pair) > 1 else "not_comparable")
+                            for row in pair:
+                                writer.writerow(dict(row, paired_status=verdict))
+                            f.flush()
     if errors:
         raise RuntimeError("metric audit or paired equivalence failed; see CSV/logs")
 
@@ -162,13 +182,15 @@ if __name__ == "__main__":
     p.add_argument("--seeds", type=int, nargs="+", default=[42])
     p.add_argument("--conditions", nargs="+", choices=CONDITIONS, default=["base"])
     p.add_argument("--policies", nargs="+", choices=POLICIES, default=list(POLICIES))
+    p.add_argument("--variants", nargs="+", choices=VARIANTS, default=list(METHODS))
+    p.add_argument("--repeats", type=int, default=1)
     p.add_argument("--timeout", type=float, default=30)
     p.add_argument("--rss-mib", type=int, default=256)
     a = p.parse_args()
     if (any(not 2 <= n <= 10000 for n in a.nodes) or
         any(not 0 <= s <= 2**32-1 for s in a.seeds) or
-        not math.isfinite(a.timeout) or a.timeout <= 0 or a.rss_mib < 16 or
+        not math.isfinite(a.timeout) or a.timeout <= 0 or a.rss_mib < 16 or a.repeats < 1 or
         any(len(items) != len(set(items)) for items in
-            (a.nodes, a.seeds, a.conditions, a.policies))):
+            (a.nodes, a.seeds, a.conditions, a.policies, a.variants))):
         p.error("invalid or duplicate workload/budget")
-    run(a.exe, a.out, a.nodes, a.seeds, a.conditions, a.policies, a.timeout, a.rss_mib)
+    run(a.exe, a.out, a.nodes, a.seeds, a.conditions, a.policies, a.timeout, a.rss_mib, a.variants, a.repeats)
