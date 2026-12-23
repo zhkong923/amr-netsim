@@ -217,3 +217,9 @@ timeliness degradation in visible heavy traffic. The workbench links
 to archived external comparison tables and eight editable broadcast
 presets; it never labels AMR replay as a live ns-3 result. Current
 AMR MAC remains a simplified model.
+
+Experimental MAC sensitivity: set `dcf_idle_access 1` to enable conditional
+idle access and empty-queue post-backoff (legacy remains the default).
+The [MAC sensitivity study](docs/mac-sensitivity-v2.0.md) matches explicit
+attempt caps against ns-3.41 and studies the effect on moving robot update
+freshness. Neither mode is a full 802.11 implementation.

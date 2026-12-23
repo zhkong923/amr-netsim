@@ -40,7 +40,7 @@ void Send(Ptr<NetDevice> dev,Address dst,unsigned sender,unsigned seq) {
 }
 int main(int argc,char** argv) {
     bool hidden=false,unicast=false,stagger=false;
-    unsigned seed=42,periodUs=5000,offsetUs=0;
+    unsigned seed=42,periodUs=5000,offsetUs=0,maxAttempts=0;
     CommandLine cmd(__FILE__);
     cmd.AddValue("hidden","65 dB inter-sender excess loss",hidden);
     cmd.AddValue("unicast","Unicast with native ACK/retries",unicast);
@@ -48,8 +48,9 @@ int main(int argc,char** argv) {
     cmd.AddValue("offsetUs","Explicit second source offset (microseconds)",offsetUs);
     cmd.AddValue("seed","Independent random seed",seed);
     cmd.AddValue("periodUs","Generation interval in microseconds",periodUs);
+    cmd.AddValue("maxAttempts","Max failed short-frame attempts (0: native default)",maxAttempts);
     cmd.Parse(argc,argv);
-    if(seed==0 || (periodUs!=5000 && periodUs!=500) || offsetUs>=periodUs || (offsetUs&&stagger)) return 2;
+    if(maxAttempts>17 || seed==0 || (periodUs!=5000 && periodUs!=500) || offsetUs>=periodUs || (offsetUs&&stagger)) return 2;
     if(stagger) offsetUs=periodUs/2;
     RngSeedManager::SetSeed(seed); RngSeedManager::SetRun(1);
     NodeContainer nodes; nodes.Create(3);
@@ -77,6 +78,7 @@ int main(int argc,char** argv) {
     Config::SetDefault("ns3::WifiRemoteStationManager::NonUnicastMode",StringValue("OfdmRate6Mbps"));
     wifi.SetRemoteStationManager("ns3::ConstantRateWifiManager","DataMode",StringValue("OfdmRate6Mbps"),
         "ControlMode",StringValue("OfdmRate6Mbps"),"RtsCtsThreshold",UintegerValue(65535));
+    if(maxAttempts) Config::SetDefault("ns3::WifiRemoteStationManager::MaxSsrc",UintegerValue(maxAttempts));
     WifiMacHelper mac; mac.SetType("ns3::AdhocWifiMac");
     auto devices=wifi.Install(phy,mac,nodes);
     wifi.AssignStreams(devices,0);

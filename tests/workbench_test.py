@@ -76,6 +76,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert peer_result["nodes"] == 12 and peer_result["events"] == 2112
         assert "delivery_mismatches=0,same_schedule=1" in peer_result["log"]
         assert "ns-3 多节点对照" in html
+        assert "<option>dcf_idle_access</option>" in html
         assert "三节点受控通信" in request(url+"/contention").decode()
         assert len(request(url+"/contention/summary.csv").splitlines())==17
         assert len(request(url+"/contention/metrics.csv").splitlines())==161

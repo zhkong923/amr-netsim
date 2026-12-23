@@ -94,3 +94,8 @@ diagnosed with PHY starts; stagger/visible overload trends align.
 This closes the scoped external behavior evidence gate, not full
 802.11 equivalence. Workbench archived comparison and replay presets
 added; final release/course delivery remains separate.
+
+MAC model sensitivity follow-up: [study design](mac-sensitivity-v2.0.md).
+Keep the legacy MAC and previous evidence; add an opt-in DCF-inspired
+access variant, explicit attempt-cap controls and warehouse freshness
+sensitivity. The geometry innovation and its primary baseline remain frozen.

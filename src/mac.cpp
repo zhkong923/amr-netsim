@@ -70,10 +70,14 @@ void MacNetwork::schedule_periodic(Tick first,Tick interval,std::size_t count,
 
 void MacNetwork::arm(Node& node,Packet packet) {
     node.head=packet;
-    node.idle_slots=0;
     node.attempt=0; node.delivered=false; node.awaiting_ack=false;
     node.window=config_.cw;
-    node.backoff=std::uniform_int_distribution<unsigned>(0,node.window)(rng_);
+    if (config_.dcf_idle_access && node.post_pending) return;
+    node.idle_slots=0;
+    const auto id=static_cast<NodeId>(&node-nodes_.data());
+    node.idle_access=config_.dcf_idle_access && !node.transmitting && !node.ack_reserved &&
+        cca_busy_until_[id]<=now();
+    node.backoff=node.idle_access?0:std::uniform_int_distribution<unsigned>(0,node.window)(rng_);
     node.eligible_at=next_slot();
 }
 
@@ -95,7 +99,7 @@ void MacNetwork::generate(NodeId src,std::optional<NodeId> dst,std::uint32_t byt
 
 void MacNetwork::ensure_slot() {
     if (slot_scheduled_) return;
-    if (std::none_of(nodes_.begin(),nodes_.end(),[](const Node& n){return n.head && !n.transmitting && !n.awaiting_ack && !n.ack_reserved;})) return;
+    if (std::none_of(nodes_.begin(),nodes_.end(),[](const Node& n){return (n.head || n.post_pending) && !n.transmitting && !n.awaiting_ack && !n.ack_reserved;})) return;
     slot_scheduled_=true;
     sim_.schedule_at(next_slot(),[this]{slot();});
 }
@@ -108,17 +112,26 @@ void MacNetwork::slot() {
     std::vector<NodeId> ready;
     for (NodeId i=0;i<nodes_.size();++i) {
         auto& n=nodes_[i];
-        if (!n.head || n.transmitting || n.awaiting_ack || n.ack_reserved || n.eligible_at>now()) continue;
+        if ((!n.head && !n.post_pending) || n.transmitting || n.awaiting_ack || n.ack_reserved || n.eligible_at>now()) continue;
         if ((cca_snapshot_time_==now()?cca_before_ack_[i]:cca_busy_until_[i])>now()-config_.slot_ns) {
             ++mac_.cca_busy_slots;
             n.idle_slots=0;
+            // Idle access is conditional on remaining idle through DIFS.
+            if (n.idle_access) {
+                n.idle_access=false;
+                n.backoff=std::uniform_int_distribution<unsigned>(0,n.window)(rng_);
+            }
         } else if (n.idle_slots<config_.difs_slots) {
             ++n.idle_slots;
             ++mac_.difs_slots;
         } else if (n.backoff) {
             --n.backoff;
             ++mac_.backoff_slots;
-        } else ready.push_back(i);
+        } else {
+            n.post_pending=false;
+            n.idle_access=false;
+            if (n.head) ready.push_back(i);
+        }
     }
     if (ready.size()>1) {
         ++mac_.simultaneous_batches;
@@ -191,6 +204,11 @@ void MacNetwork::launch(Packet p,bool ack,unsigned attempt,unsigned window,Tick 
         }
     }
     nodes_[src].transmitting=true;
+    if (config_.dcf_idle_access) {
+        // A radio cannot count down its own local transmission as idle.
+        cca_busy_until_[src]=std::max(cca_busy_until_[src],f->end);
+        nodes_[src].idle_slots=0;
+    }
     active_.push_back(f);
     sim_.schedule_at(f->end,[this,f]{finish(f);});
 }
@@ -264,6 +282,16 @@ void MacNetwork::release(Node& n) {
     ++stats_.completed_packets;
     n.awaiting_ack=false;
     n.head.reset();
+    if (config_.dcf_idle_access) {
+        // Post-backoff also proceeds while the transmit queue is empty.
+        // A packet arriving during it inherits the remaining countdown.
+        n.post_pending=true;
+        n.idle_access=false;
+        n.window=config_.cw;
+        n.backoff=std::uniform_int_distribution<unsigned>(0,n.window)(rng_);
+        n.idle_slots=0;
+        n.eligible_at=next_slot();
+    }
     if (!n.waiting.empty()) {
         auto p=n.waiting.front(); n.waiting.pop_front(); arm(n,p);
     }

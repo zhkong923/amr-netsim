@@ -29,14 +29,15 @@ def sec(t):
     # Interior of the integer tick's ceil interval.
     return f"{(t-.25)/1e9:.12f}"
 
-def scene(hidden,offset,period,unicast,seed):
+def scene(hidden,offset,period,unicast,seed,dcf=False,retry_limit=3):
     lines=["map 14 12","duration 4","sample 0.01",f"set seed {seed}",
            "set bitrate_bps 6000000","set tx_dbm 20","set reference_db 40","set exponent 2",
            "set sensitivity_dbm -70","set cca_dbm -82","set noise_dbm -95",
            "set sinr_threshold_db 10","set slot_ns 9000","set difs_slots 4","set cw 15",
-           "set waiting_capacity 1000",f"set ack_enabled {int(unicast)}","set retry_limit 3",
+           "set waiting_capacity 1000",f"set ack_enabled {int(unicast)}",f"set retry_limit {retry_limit}",
            "set mobile_loss_db 0","set static_loss_db 65",
            "robot 0 0.1 2 2","robot 1 0.1 7 10","robot 2 0.1 12 2"]
+    if dcf: lines.append("set dcf_idle_access 1")
     if hidden: lines.append("rect 6.9 1.8 7.1 2.2")
     for src in (0,2):
         lines.append(f"traffic {src} {1 if unicast else 'broadcast'} {sec(generation(src,0,offset,period))} {sec(period*1000)} {COUNT} 256")
@@ -89,16 +90,16 @@ def save(path,rows):
     with path.open("w",newline="") as f:
         writer=csv.DictWriter(f,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
 
-def run(exe,probe,out,seeds):
+def run(exe,probe,out,seeds,dcf=False,retry_limit=3,ns3_attempt_limit=None,cases=CASES,policies=(False,True)):
     if not seeds or len(set(seeds))!=len(seeds) or any(s<=0 for s in seeds):
         raise ValueError("invalid seeds")
     out.mkdir(parents=True,exist_ok=False)
     all_rows=[]; metrics=[]
-    for name,hidden,offset,period in CASES:
-        for unicast in (False,True):
+    for name,hidden,offset,period in cases:
+        for unicast in policies:
             for seed in seeds:
                 stem=f"{name}_{'unicast' if unicast else 'broadcast'}_s{seed}"
-                source=out/(stem+".amr");source.write_text(scene(hidden,offset,period,unicast,seed))
+                source=out/(stem+".amr");source.write_text(scene(hidden,offset,period,unicast,seed,dcf,retry_limit))
                 trace=out/stem
                 p=subprocess.run([str(exe.resolve()),str(source),str(trace),"--indexed"],capture_output=True,text=True,timeout=60)
                 (out/(stem+".amr.log")).write_text(p.stdout+p.stderr);p.check_returncode()
@@ -113,8 +114,10 @@ def run(exe,probe,out,seeds):
                 ns3=None
                 ns_starts={}
                 if probe:
-                    p=subprocess.run([str(probe.resolve()),f"--hidden={int(hidden)}",f"--offsetUs={offset}",
-                        f"--unicast={int(unicast)}",f"--seed={seed}",f"--periodUs={period}"],capture_output=True,text=True,timeout=60)
+                    cmd=[str(probe.resolve()),f"--hidden={int(hidden)}",f"--offsetUs={offset}",
+                        f"--unicast={int(unicast)}",f"--seed={seed}",f"--periodUs={period}"]
+                    if ns3_attempt_limit is not None: cmd.append(f"--maxAttempts={ns3_attempt_limit}")
+                    p=subprocess.run(cmd,capture_output=True,text=True,timeout=60)
                     (out/(stem+".ns3.log")).write_text(p.stdout+p.stderr);p.check_returncode()
                     ns3=decode_ns3(p.stdout,offset,period)
                     for line in p.stderr.splitlines():
@@ -147,4 +150,5 @@ if __name__=="__main__":
     p.add_argument("--ns3-probe",type=Path)
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--seeds",type=int,nargs="+",default=SEEDS)
-    a=p.parse_args();run(a.exe,a.ns3_probe,a.out,a.seeds)
+    p.add_argument("--dcf",action="store_true",help="Enable experimental idle access/post-backoff")
+    a=p.parse_args();run(a.exe,a.ns3_probe,a.out,a.seeds,a.dcf)

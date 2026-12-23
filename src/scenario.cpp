@@ -53,6 +53,7 @@ void set(MacConfig& c,const std::string& k,const std::string& v) {
     else if(k=="material_cache_ms") c.material_cache_ms=real(v);
     else if(k=="slot_ns") c.slot_ns=static_cast<Tick>(uint(v,INT64_MAX));
     else if(k=="difs_slots") c.difs_slots=static_cast<unsigned>(uint(v,1000000));
+    else if(k=="dcf_idle_access") c.dcf_idle_access=uint(v,1)!=0;
     else if(k=="ack_enabled") c.ack_enabled=uint(v,1)!=0;
     else if(k=="retry_limit") c.retry_limit=static_cast<unsigned>(uint(v,16));
     else if(k=="cw_max") c.cw_max=static_cast<unsigned>(uint(v,1000000));

@@ -18,6 +18,7 @@ struct MacConfig {
     double sinr_threshold_db{10.0};
     std::uint32_t seed{42};
     bool ack_enabled{false};
+    bool dcf_idle_access{false}; // optional idle access and post-backoff; still slotted
     unsigned retry_limit{3}; // additional attempts after the initial data frame
     unsigned cw_max{1023};
     Tick sifs_ns{16000};
@@ -92,6 +93,7 @@ private:
         unsigned attempt{}, window{};
         Tick eligible_at{};
         unsigned idle_slots{}, backoff{};
+        bool post_pending{}, idle_access{};
     };
     struct Frame {
         Packet packet;
