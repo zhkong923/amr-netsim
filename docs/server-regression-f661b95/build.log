@@ -1,0 +1,49 @@
+[ -3%] Building CXX object CMakeFiles/amr_geometry.dir/src/geometry.cpp.o
+[  0%] Linking CXX static library libamr_geometry.a
+[  0%] Built target amr_geometry
+[  6%] Building CXX object CMakeFiles/amr_demo.dir/apps/demo.cpp.o
+[  6%] Building CXX object CMakeFiles/amr_network.dir/src/simulator.cpp.o
+[  9%] Building CXX object CMakeFiles/amr_network.dir/src/network.cpp.o
+[ 12%] Linking CXX executable amr_demo
+[ 12%] Built target amr_demo
+[ 15%] Building CXX object CMakeFiles/amr_geometry_tests.dir/tests/geometry_test.cpp.o
+[ 18%] Linking CXX static library libamr_network.a
+[ 18%] Built target amr_network
+[ 21%] Building CXX object CMakeFiles/amr_network_demo.dir/apps/network_demo.cpp.o
+[ 24%] Linking CXX executable amr_geometry_tests
+[ 24%] Built target amr_geometry_tests
+[ 27%] Building CXX object CMakeFiles/amr_mac.dir/src/mac.cpp.o
+[ 30%] Linking CXX executable amr_network_demo
+[ 30%] Built target amr_network_demo
+[ 33%] Building CXX object CMakeFiles/amr_network_tests.dir/tests/network_test.cpp.o
+[ 36%] Linking CXX static library libamr_mac.a
+[ 36%] Built target amr_mac
+[ 39%] Building CXX object CMakeFiles/amr_mac_demo.dir/apps/mac_demo.cpp.o
+[ 42%] Linking CXX executable amr_network_tests
+[ 42%] Built target amr_network_tests
+[ 45%] Building CXX object CMakeFiles/amr_scene.dir/src/scenario.cpp.o
+[ 48%] Linking CXX executable amr_mac_demo
+[ 48%] Built target amr_mac_demo
+[ 51%] Building CXX object CMakeFiles/amr_mac_tests.dir/tests/mac_test.cpp.o
+[ 54%] Linking CXX static library libamr_scene.a
+[ 54%] Built target amr_scene
+[ 57%] Building CXX object CMakeFiles/amr_reliable_tests.dir/tests/reliable_test.cpp.o
+[ 60%] Linking CXX executable amr_mac_tests
+[ 60%] Built target amr_mac_tests
+[ 63%] Building CXX object CMakeFiles/amr_dcf_tests.dir/tests/dcf_test.cpp.o
+[ 66%] Linking CXX executable amr_reliable_tests
+[ 66%] Built target amr_reliable_tests
+[ 69%] Building CXX object CMakeFiles/amr_scenario_tests.dir/tests/scenario_test.cpp.o
+[ 72%] Linking CXX executable amr_dcf_tests
+[ 72%] Built target amr_dcf_tests
+[ 75%] Building CXX object CMakeFiles/amr_spatial_tests.dir/tests/spatial_test.cpp.o
+[ 78%] Linking CXX executable amr_scenario_tests
+[ 78%] Built target amr_scenario_tests
+[ 81%] Building CXX object CMakeFiles/amr_scenario.dir/apps/scenario_demo.cpp.o
+[ 84%] Linking CXX executable amr_spatial_tests
+[ 87%] Linking CXX executable amr_scenario
+[ 87%] Built target amr_spatial_tests
+[ 90%] Building CXX object CMakeFiles/amr_benchmark.dir/apps/benchmark.cpp.o
+[ 90%] Built target amr_scenario
+[ 93%] Linking CXX executable amr_benchmark
+[ 93%] Built target amr_benchmark

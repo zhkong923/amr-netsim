@@ -1,0 +1,6 @@
+nodes=3,sim_seconds=0.2,polygons=0,discs=0
+method,generated,started,completed,queue_dropped_packets,intended_copies,received_copies,weak_copies,interference_copies,half_duplex_copies,queue_dropped_copies,pending_copies,pdr_resolved,mean_delay_ms,goodput_bps,cca_busy_slots,backoff_slots,peak_active,geometry_queries,geometry_checks,cache_hits,events,wall_ms,unfinished_packets,data_attempts,unicast_failed_attempts,retries,duplicate_data,ack_attempts,ack_received,ack_failed,ack_suppressed,ack_timeouts,retry_exhausted,material_box_tests,material_chord_tests,index_refits,material_candidate_hits,material_candidate_misses,material_candidate_oversize,channel_sum_passes,power_cache_hits,power_cache_misses
+index,10,10,10,0,10,10,0,0,0,0,0,1,5.6581669999999997,102400,16,2198,2,196,87,0,2135,0.322911,0,87,76,77,1,11,10,1,0,77,0,0,0,86,0,0,0,272,0,0
+witness_cache,10,10,10,0,10,10,0,0,0,0,0,1,5.6581669999999997,102400,16,2198,2,196,1,193,2135,0.25808900000000001,0,87,76,77,1,11,10,1,0,77,0,0,0,0,0,0,0,272,0,0
+delivery_mismatches=0,same_schedule=1
+trace_dir=benchmarks/final_local_20261223_141703_KGPXO4/reliable_lab

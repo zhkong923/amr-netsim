@@ -1,0 +1,6 @@
+nodes=12,sim_seconds=6.5,polygons=7,discs=1
+method,generated,started,completed,queue_dropped_packets,intended_copies,received_copies,weak_copies,interference_copies,half_duplex_copies,queue_dropped_copies,pending_copies,pdr_resolved,mean_delay_ms,goodput_bps,cca_busy_slots,backoff_slots,peak_active,geometry_queries,geometry_checks,cache_hits,events,wall_ms,unfinished_packets,data_attempts,unicast_failed_attempts,retries,duplicate_data,ack_attempts,ack_received,ack_failed,ack_suppressed,ack_timeouts,retry_exhausted,material_box_tests,material_chord_tests,index_refits,material_candidate_hits,material_candidate_misses,material_candidate_oversize,channel_sum_passes,power_cache_hits,power_cache_misses
+index,720,720,720,0,7920,4390,468,2590,472,0,0,0.55429292929292928,2.157182034168565,1383187.6923076923,121396,5312,4,7920,6670,0,24396,12.552448999999999,0,720,0,0,0,0,0,0,0,0,0,0,0,513,0,0,0,1748,0,0
+witness_cache,720,720,720,0,7920,4390,468,2590,472,0,0,0.55429292929292928,2.157182034168565,1383187.6923076923,121396,5312,4,7920,1781,5195,24396,8.8355709999999998,0,720,0,0,0,0,0,0,0,0,0,0,0,383,0,0,0,1748,0,0
+delivery_mismatches=0,same_schedule=1
+trace_dir=benchmarks/final_local_20261223_141703_KGPXO4/warehouse

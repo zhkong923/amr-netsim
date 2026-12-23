@@ -29,3 +29,14 @@ cmp "$CHECK/contention.csv" docs/contention-run-51295239744/summary.csv
 ## 作者数据追加规则
 
 作者的 [Ubuntu 验收](final-local-acceptance.md) 使用独立结果目录。每行绑定环境、提交、工作负载、种子、重复号。标准块为 54 次，精简块为 18 次，不混算。某个方法超时可能使整组 paired_status 为 not_comparable，其中另外两个完成方法仍可在逻辑字段一致时形成一对。没有完成对时不填倍率。作者确认前保持候选状态。
+
+## 完整实验入口
+
+| 工作 | 原始表及说明 |
+|---|---|
+| 基础几何、缓存和规模 | [索引基线](spatial-v0.5.md)、[分组证书](cache-v0.6.md)、[早期规模](v1.0-scale.csv)、[长序列](v1.0-long.csv)、[压力](v1.0-stress.csv) |
+| 传播、早期作者电脑与机制分析 | [传播和容量](validation-v1.1.md)、[近邻与缓存容量干预](research-v1.2.md)。作者控制台摘录保留其原有证据级别 |
+| 材料、可靠性、仓库应用 | [材料审计](propagation-v1.3.md)、[ACK 与新鲜度](mac-v1.4.md)、[仓库研究](application-v1.5.md)、[工作台](workbench-v1.6.md) |
+| 优化过程 | [组合测试](consolidation-v2.0.md)、[材料索引](material-index-v2.0.md)、[时间复用](temporal-index-v2.0.md)、[无线计算](radio-hotspots-v2.0.md) |
+| 最终受控实验 | [算法和容量](final-study-v2.0.md)、[传播敏感性和孤立控制](external-evidence-v2.0.md)、[竞争](contention-validation-v2.0.md)、[匹配重试上限](mac-sensitivity-v2.0.md) |
+| 交付验证 | [服务器回归实录](server-regression-f661b95/README.md)、[作者电脑收集及独立复核](author-review.md) |

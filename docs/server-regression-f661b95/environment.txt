@@ -1,0 +1,9 @@
+2026-12-23T14:17:03+00:00
+f661b95c7413b30d7ad1478537342dede7b372e6
+PRETTY_NAME="Ubuntu 22.04.4 LTS"
+Architecture:                    x86_64
+Model name:                      Intel(R) Xeon(R) Platinum 8358 CPU @ 2.60GHz
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0
+cmake version 3.29.0
+Python 3.14.6
+v16.20.2
