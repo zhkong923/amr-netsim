@@ -79,6 +79,8 @@ if(BUILD_TESTING)
   if(Python3_Interpreter_FOUND)
     add_test(NAME propagation_audit COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/propagation_test.py" $<TARGET_FILE:amr_scenario>)
+    add_test(NAME contention_controls COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/contention_test.py" $<TARGET_FILE:amr_scenario>)
     add_test(NAME ns3_wifi_controls COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/ns3_wifi_test.py" $<TARGET_FILE:amr_scenario>)
     add_test(NAME industrial_sensitivity COMMAND "${Python3_EXECUTABLE}"

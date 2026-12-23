@@ -14,7 +14,7 @@ pkg-config --exact-version=3.41 ns3-wifi || { echo "Require ns-3.41 for this com
 cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build "$build" -j 2
 ctest --test-dir "$build" --output-on-failure --no-tests=error
-for name in propagation wifi; do
+for name in propagation wifi contention; do
   c++ -std=c++20 -O2 "validation/ns3/${name}_probe.cc" \
     $(pkg-config --cflags --libs ns3-wifi ns3-mobility ns3-propagation ns3-network ns3-core) \
     -o "$build/${name}_probe"
@@ -24,3 +24,6 @@ python3 scripts/validate_propagation.py --exe "$build/amr_scenario" \
 python3 scripts/validate_ns3_wifi.py --exe "$build/amr_scenario" \
   --ns3-probe "$build/wifi_probe" --out "$out/wifi"
 python3 scripts/audit_external.py "$out"
+
+python3 scripts/validate_ns3_contention.py --exe "$build/amr_scenario" \
+  --ns3-probe "$build/contention_probe" --out "$out/contention"
