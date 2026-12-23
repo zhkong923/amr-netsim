@@ -4,7 +4,9 @@
 
 AMRNetSim is a course project exploring packet-level wireless network simulation for autonomous mobile robots in industrial environments. Robots can act as both communication endpoints and moving occluders.
 
-## Current status (v1.6 integrated application experiment workbench; legacy modes retained)
+## Current status (v2.0 final acceptance; legacy modes retained)
+
+Final development handoff: [AGENTS.md](AGENTS.md), [Chinese project handoff and evidence map](docs/final-handoff.md), and [author-computer acceptance checklist](docs/final-local-acceptance.md). The final algorithms and controlled external studies are archived; author-computer final acceptance and course delivery remain pending. Do not infer physical RF calibration or full Wi-Fi equivalence.
 
 The [fixed research roadmap](docs/research-roadmap.md) records the teacher's five requirements, scope and acceptance gates. See [propagation and external-reference audit](docs/validation-v1.1.md) for reproducible validation (18/18 tests, 67 ns-3 reference comparisons, up to 2000 nodes in the author's bounded CLI stress test). The [v1.2 application and mechanism study](docs/research-v1.2.md) tests nearby-peer reception and certificate capacity. The [v1.2 technical report](docs/report-v1.2.md) consolidates the course project results and limitations.
 
