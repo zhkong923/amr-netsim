@@ -1,82 +1,1342 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AMRNetSim · 工作台</title>
-<style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--line:#29384e;--muted:#95a6bd;--cyan:#5eead4;--text:#e2e8f0}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}header{display:flex;justify-content:space-between;align-items:center;padding:20px 28px;border-bottom:1px solid var(--line);gap:12px}h1,h2,h3,p{margin:0}h1{font-size:24px;letter-spacing:-.03em}h2{font-size:16px}h3{font-size:13px;color:var(--muted);margin:8px 0}.sub{color:var(--muted);font-size:12px}.wrap{max-width:1600px;margin:auto;padding:20px 28px 30px}.workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(330px,1fr);gap:16px}.panel{border:1px solid var(--line);background:var(--panel);border-radius:10px;overflow:hidden}.head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line)}.body{padding:14px 16px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fields label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:12px}button,select,input,textarea{font:inherit;color:var(--text);background:#1a283d;border:1px solid #35465e;border-radius:6px;padding:7px 9px;min-width:0}button{cursor:pointer}button:hover,button.active{border-color:var(--cyan)}button.active{color:var(--cyan)}button:disabled{opacity:.55;cursor:not-allowed}button.primary{background:var(--cyan);color:#092b24;font-weight:700;border-color:var(--cyan)}input:focus,textarea:focus,select:focus{outline:1px solid var(--cyan)}.map{width:100%;height:420px;display:block;background:#0c1727;touch-action:none;cursor:crosshair}.note{padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}textarea{display:block;width:100%;height:300px;resize:vertical;line-height:1.45;font:12px/1.45 ui-monospace,monospace;border:0;border-radius:0;background:#0c1727;tab-size:2}.stack{display:grid;gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line)}.status{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;color:var(--muted);font:12px/1.5 ui-monospace,monospace}.status.error{color:#fb7185}.status.ok{color:var(--cyan)}.result{margin-top:16px}.result iframe{width:100%;height:920px;border:0;display:block}.label{font-size:12px;color:var(--muted)}a{color:var(--cyan);text-decoration:none}.pill{background:#193a38;color:var(--cyan);font:12px ui-monospace,monospace;border-radius:4px;padding:6px 9px}.sep{border:0;border-top:1px solid var(--line);margin:13px 0}.hidden{display:none!important}@media(max-width:900px){.workspace{grid-template-columns:1fr}.wrap,header{padding:12px}.map{height:350px}.result iframe{height:1200px}}@media(max-width:450px){.fields{grid-template-columns:1fr}.map{height:290px}}
-</style></head>
-<body>
-<header><div><h1>AMRNetSim <span style="color:var(--cyan)">/</span> 仿真工作台</h1><p class="sub">场景编辑 · 参数配置 · C++ 仿真 · 结果回放</p></div><div class="row"><a href="/experiments">应用实验与诊断 →</a><a href="/contention">ns-3 多节点对照 →</a><span class="pill">v1.6 · 本地运行</span></div></header>
-<main class="wrap">
-<div class="workspace">
-<div class="stack">
-<section class="panel"><div class="head"><div><h2>场景编辑</h2><p id="scene-info" class="sub">正在载入预设</p></div><div class="row"><select id="preset" aria-label="场景预设"><option value="warehouse">工业仓库</option><option value="crossing">动态遮挡</option><option value="material_lab">材料遮挡实验</option><option value="reliable_lab">可靠单播实验</option><option value="peer_warehouse">仓库近邻通信</option><optgroup label="三节点竞争对照"><option value="contention_visible_sync">可互听·同步广播</option><option value="contention_hidden_sync">隐藏终端·同步广播</option><option value="contention_hidden_stagger">隐藏终端·错峰广播</option><option value="contention_visible_heavy">可互听·高负载</option><option value="contention_hidden_heavy">隐藏终端·高负载</option><option value="contention_visible_offset50">可互听·50µs错峰</option><option value="contention_hidden_offset50">隐藏终端·50µs错峰</option><option value="contention_visible_stagger">可互听·2.5ms错峰</option></optgroup></select><button id="load">载入</button></div></div>
-<div class="body row"><button data-mode="move" class="active">选择 / 拖动</button><button data-mode="robot">添加机器人</button><button data-mode="rect">添加货架</button><button id="delete" disabled>删除选中</button><span class="sub" id="selection">未选择</span></div>
-<canvas id="map" class="map" aria-label="可编辑仓库地图"></canvas>
-<div class="note" id="map-note">拖动机器人会平移其所有航点；货架用两个角点创建。障碍物可点击选择后删除。复杂路径、圆形障碍物和多边形可在右侧源码编辑器配置。对象行可附加固定损耗(dB)与单位路径损耗(dB/m)，obstruction_model=1 时生效。</div>
-</section>
-<section class="panel"><div class="head"><h2>参数配置</h2><span class="sub">修改后写入场景源码</span></div><div class="body">
-<div class="fields"><label>地图宽度 / m<input id="width" type="number" step="any" min="0.1"></label><label>地图高度 / m<input id="height" type="number" step="any" min="0.1"></label><label>仿真时长 / s<input id="duration" type="number" step="any" min="0.001"></label><label>采样周期 / s<input id="sample" type="number" step="any" min="0.000001"></label></div><div class="row" style="margin-top:8px"><button id="apply-map">应用地图 / 时间</button></div>
-<hr class="sep"><div class="fields"><label>无线参数<select id="parameter"><option>seed</option><option>bitrate_bps</option><option>tx_dbm</option><option>sensitivity_dbm</option><option>cca_dbm</option><option>noise_dbm</option><option>sinr_threshold_db</option><option>static_loss_db</option><option>mobile_loss_db</option><option>obstruction_model</option><option>static_loss_db_per_m</option><option>mobile_loss_db_per_m</option><option>reference_db</option><option>exponent</option><option>waiting_capacity</option><option>slot_ns</option><option>difs_slots</option><option>cw</option><option>dcf_idle_access</option><option>ack_enabled</option><option>retry_limit</option><option>cw_max</option><option>sifs_ns</option><option>ack_bytes</option><option>neighbor_timeout_ns</option><option>freshness_deadline_ns</option><option>overhead_bytes</option><option>bvh_sweep_ms</option><option>material_cache_ms</option><option>fast_bvh</option><option>shared_channel_sum</option><option>binary_power_cache</option></select></label><label>参数值<input id="value" type="number" step="any" value="42"></label></div><button id="apply-param" style="margin-top:8px">设置参数</button>
-<hr class="sep"><h3>新增周期业务（单播或广播）</h3><div class="fields"><label>源节点 ID<input id="source" type="number" min="0" step="1" value="0"></label><label>目的节点（broadcast 或 ID）<input id="destination" value="broadcast"></label><label>开始时刻 / s<input id="first" type="number" min="0" step="any" value="0"></label><label>发送周期 / s<input id="period" type="number" min="0.000001" step="any" value="0.1"></label><label>发送次数<input id="count" type="number" min="1" step="1" value="10"></label><label>负载字节<input id="bytes" type="number" min="1" step="1" value="256"></label></div>
-<div class="row" style="margin-top:8px"><button id="add-traffic">添加业务</button><button id="clear-traffic">清空全部业务</button></div>
-</div></section>
-</div>
-<div class="stack">
-<section class="panel"><div class="head"><div><h2>场景源码（.amr）</h2><p class="sub">唯一真实输入 · 支持完整场景语法</p></div><button id="download">导出源码</button></div><textarea id="dsl" spellcheck="false" aria-label="场景源码"></textarea><div class="note">格式：map / duration / sample / set / robot / waypoint / rect / disc / polygon / traffic。C++ 解析器最终验证所有参数和几何约束。<input type="file" id="import" accept=".amr,.txt,text/plain" style="display:block;margin-top:8px;width:100%"></div></section>
-<section class="panel"><div class="head"><h2>执行仿真</h2><span class="pill">index ↔ witness_cache</span></div><div class="body"><p class="sub">同一场景独立运行两种方法。逐事件与 MAC 调度一致才导出结果。运行时间上限由本地服务配置。</p><div class="row" style="margin:12px 0"><button id="run" class="primary">运行仿真</button><span class="sub" id="run-state">尚未运行</span></div><pre id="status" class="status">等待场景输入。</pre></div></section>
-</div></div>
-<section id="result" class="panel result hidden"><div class="head"><div><h2>仿真结果</h2><p id="result-info" class="sub"></p></div><div class="row"><a id="open" target="_blank" rel="noopener">独立回放</a><a id="saved">下载本次场景</a></div></div><iframe id="replay" title="本次仿真回放" sandbox="allow-scripts"></iframe></section>
-<p class="sub" style="margin-top:16px">本地工作台仅监听 127.0.0.1。真实仿真由 C++ 核心执行；编辑器不负责动力学、避碰规划、完整 Wi-Fi 或实际金属电磁传播。</p></main>
-<script>
-"use strict";
-const TOKEN="__WORKBENCH_TOKEN__",$=id=>document.getElementById(id);
-const dsl=$("dsl"),canvas=$("map");let scene=null,mode="move",selection=null,corner=null,drag=null,trans=null,loading=false,running=false;
-const round=x=>Number(x.toFixed(5)),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-function say(text,error=false){$("status").textContent=text;$("status").className="status"+(error?" error":"")}
-function split(line){return line.split("#")[0].trim().split(/\s+/).filter(Boolean)}
-function parse(text){const lines=text.split(/\r?\n/),s={lines,robots:[],obstacles:[],traffic:[],width:0,height:0,duration:0,sample:0,params:{}};
-for(let i=0;i<lines.length;i++){const t=split(lines[i]),k=t[0];if(!k)continue;const n=j=>{const v=Number(t[j]);if(t[j]===undefined||!Number.isFinite(v))throw Error("第 "+(i+1)+" 行数字无效");return v};
-if(k==="map"){s.width=n(1);s.height=n(2)}else if(k==="duration")s.duration=n(1);else if(k==="sample")s.sample=n(1);else if(k==="set")s.params[t[1]]=t[2];else if(k==="robot"){const id=n(1);if(id!==s.robots.length)throw Error("机器人 ID 必须连续");s.robots.push({id,r:n(2),x:n(3),y:n(4),line:i,points:[]})}
-else if(k==="waypoint"){const r=s.robots[n(1)];if(!r)throw Error("航点缺少机器人");r.points.push({time:n(2),x:n(3),y:n(4),line:i})}
-else if(k==="rect")s.obstacles.push({kind:k,line:i,points:[[n(1),n(2)],[n(3),n(2)],[n(3),n(4)],[n(1),n(4)]]});
-else if(k==="disc")s.obstacles.push({kind:k,line:i,x:n(1),y:n(2),r:n(3)});
-else if(k==="polygon"){const q=n(1),points=[];if(!Number.isInteger(q)||q<3||q>1000)throw Error("多边形点数无效");for(let j=0;j<q;j++)points.push([n(2+2*j),n(3+2*j)]);s.obstacles.push({kind:k,line:i,points})}
-else if(k==="traffic")s.traffic.push({line:i,source:n(1),destination:t[2]});else throw Error("未知指令："+k)}
-if(s.width<=0||s.height<=0||s.duration<=0||s.sample<=0)throw Error("地图大小和时间必须为正数");return s}
-function sync(){try{scene=parse(dsl.value);$("scene-info").textContent=scene.robots.length+" 台机器人 · "+scene.obstacles.length+" 个障碍物 · "+scene.traffic.length+" 条业务";for(const k of ["width","height","duration","sample"])$(k).value=scene[k];$("value").value=scene.params[$("parameter").value]??"";if(selection&&!(selection.kind==="robot"?scene.robots[selection.id]:scene.obstacles.find(o=>o.line===selection.id)))selection=null;showSelection()}catch(e){scene=null;$("scene-info").textContent=e.message;selection=null;showSelection()}draw()}
-function setText(text){dsl.value=text;sync()}
-function edit(fn){if(!scene){say("先修复场景源码",true);return}const lines=scene.lines.slice();fn(lines);setText(lines.join("\n"));if($("result").classList.contains("hidden")===false)$("run-state").textContent="场景已修改；结果仍为上次运行"}
-function replaceDirective(lines,predicate,value){const i=lines.findIndex(l=>predicate(split(l)));if(i>=0)lines[i]=value;else lines.push(value)}
-function showSelection(){$("delete").disabled=!selection;$("selection").textContent=selection?(selection.kind==="robot"?"机器人 "+selection.id:"障碍物 · 第 "+(selection.id+1)+" 行"):"未选择";if(selection?.kind==="robot")$("source").value=selection.id}
-function canvasSize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);const c=canvas.getContext("2d");c.setTransform(d,0,0,d,0,0);return [c,r.width,r.height]}
-function draw(){const [c,w,h]=canvasSize();c.fillStyle="#0c1727";c.fillRect(0,0,w,h);if(!scene){trans=null;c.fillStyle="#94a3b8";c.fillText("场景源码暂不可解析",20,30);return}const s=Math.max(.0001,Math.min((w-44)/scene.width,(h-40)/scene.height)),ox=(w-s*scene.width)/2,oy=(h-s*scene.height)/2;const screen=(x,y)=>[ox+s*x,h-oy-s*y];trans={s,ox,oy,h,screen};c.strokeStyle="#27374e";c.strokeRect(ox,oy,s*scene.width,s*scene.height);const step=Math.pow(10,Math.floor(Math.log10(Math.max(scene.width,scene.height)/5)));c.strokeStyle="#1d2e42";for(let k=0;k<Math.min(100,scene.width/step);k++){const [x,y]=screen(k*step,0);c.beginPath();c.moveTo(x,y);c.lineTo(x,oy);c.stroke()}for(let k=0;k<Math.min(100,scene.height/step);k++){const [x,y]=screen(0,k*step);c.beginPath();c.moveTo(x,y);c.lineTo(ox+s*scene.width,y);c.stroke()}
-for(const o of scene.obstacles){c.beginPath();if(o.kind==="disc"){const [x,y]=screen(o.x,o.y);c.arc(x,y,Math.max(0,o.r*s),0,Math.PI*2)}else{o.points.forEach((p,i)=>{const [x,y]=screen(...p);i?c.lineTo(x,y):c.moveTo(x,y)});c.closePath()}c.fillStyle="#52647b";c.strokeStyle=selection?.kind==="obstacle"&&selection.id===o.line?"#5eead4":"#8292a7";c.lineWidth=selection?.id===o.line?2:1;c.fill();c.stroke()}
-for(const r of scene.robots){const delta=drag?.id===r.id?drag.delta:[0,0],pts=[[r.x,r.y],...r.points.map(p=>[p.x,p.y])].map(p=>screen(p[0]+delta[0],p[1]+delta[1]));c.strokeStyle="#3a5877";c.setLineDash([4,4]);c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.stroke();c.setLineDash([]);const sel=selection?.kind==="robot"&&selection.id===r.id;c.beginPath();c.arc(...pts[0],Math.max(4,r.r*s),0,Math.PI*2);c.fillStyle=sel?"#5eead4":"#56a8f5";c.fill();c.strokeStyle="#c8e4ff";c.stroke();if(scene.robots.length<=60||sel){c.fillStyle="#e2e8f0";c.font="11px system-ui";c.fillText(r.id,pts[0][0]+6,pts[0][1]-7)}}
-if(corner){c.fillStyle="#fbbf24";c.beginPath();c.arc(...screen(...corner),4,0,Math.PI*2);c.fill()}c.fillStyle="#95a6bd";c.font="11px system-ui";c.fillText(scene.width+" × "+scene.height+" m",ox,Math.max(12,oy-5))}
-function world(ev){const b=canvas.getBoundingClientRect();return [clamp((ev.clientX-b.left-trans.ox)/trans.s,0,scene.width),clamp((trans.h-trans.oy-ev.clientY+b.top)/trans.s,0,scene.height)]}
-function hitObstacle(p,o){if(o.kind==="disc")return Math.hypot(p[0]-o.x,p[1]-o.y)<=o.r;let inside=false;const pts=o.points;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside}return inside}
-canvas.addEventListener("pointerdown",ev=>{if(!scene||!trans||running)return;const p=world(ev);
-if(mode==="robot"){edit(l=>l.push("robot "+scene.robots.length+" 0.4 "+round(p[0])+" "+round(p[1])));return}
-if(mode==="rect"){if(!corner){corner=p;draw();return}const a=corner;corner=null;const x=Math.min(a[0],p[0]),y=Math.min(a[1],p[1]),u=Math.max(a[0],p[0]),v=Math.max(a[1],p[1]);if(round(u)>round(x)&&round(v)>round(y))edit(l=>l.push("rect "+[x,y,u,v].map(round).join(" ")));else draw();return}
-let nearest=null,best=Infinity;for(const r of scene.robots){const d=Math.hypot(p[0]-r.x,p[1]-r.y);if(d<best&&d<=Math.max(r.r,10/trans.s)){nearest=r;best=d}}if(nearest){selection={kind:"robot",id:nearest.id};drag={id:nearest.id,start:p,delta:[0,0]};canvas.setPointerCapture(ev.pointerId)}else{const o=scene.obstacles.find(x=>hitObstacle(p,x));selection=o?{kind:"obstacle",id:o.line}:null}showSelection();draw()});
-canvas.addEventListener("pointermove",ev=>{if(!drag||!scene)return;const p=world(ev),r=scene.robots[drag.id],xs=[r.x,...r.points.map(q=>q.x)],ys=[r.y,...r.points.map(q=>q.y)];drag.delta=[clamp(p[0]-drag.start[0],-Math.min(...xs),scene.width-Math.max(...xs)),clamp(p[1]-drag.start[1],-Math.min(...ys),scene.height-Math.max(...ys))];draw()});
-canvas.addEventListener("pointerup",()=>{if(!drag)return;const {id,delta}=drag;drag=null;if(!scene||Math.hypot(...delta)<1e-5){draw();return}const r=scene.robots[id];edit(l=>{l[r.line]="robot "+id+" "+r.r+" "+round(r.x+delta[0])+" "+round(r.y+delta[1])+(split(l[r.line]).length>5?" "+split(l[r.line]).slice(5).join(" "):"");for(const p of r.points)l[p.line]="waypoint "+id+" "+p.time+" "+round(p.x+delta[0])+" "+round(p.y+delta[1])})});
-canvas.addEventListener("pointercancel",()=>{drag=null;draw()});window.addEventListener("resize",draw);
-document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;corner=null;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));draw()});
-$("delete").onclick=()=>{if(!selection||!scene)return;const chosen=selection;selection=null;if(chosen.kind==="obstacle")edit(l=>l.splice(chosen.id,1));else{if(!confirm("删除该机器人、其航点及关联业务，并重新编号其他机器人？")){selection=chosen;showSelection();return}edit(l=>{const id=chosen.id;const updated=[];for(const line of l){const t=split(line);if(t[0]==="robot"||t[0]==="waypoint"||t[0]==="traffic"){if(Number(t[1])===id||(t[0]==="traffic"&&t[2]!=="broadcast"&&Number(t[2])===id))continue;if(Number(t[1])>id)t[1]=String(Number(t[1])-1);if(t[0]==="traffic"&&t[2]!=="broadcast"&&Number(t[2])>id)t[2]=String(Number(t[2])-1);updated.push(t.join(" "))}else updated.push(line)}l.splice(0,l.length,...updated)})}};
-function n(id,positive=false){const v=Number($(id).value);if(!$(id).value.trim()||!Number.isFinite(v)||(positive&&v<=0))throw Error("无效参数："+id);return v}
-function safe(fn){try{fn()}catch(e){say(e.message,true)}}
-$("apply-map").onclick=()=>safe(()=>{const w=n("width",true),h=n("height",true),d=n("duration",true),s=n("sample",true);edit(l=>{replaceDirective(l,t=>t[0]==="map","map "+w+" "+h);replaceDirective(l,t=>t[0]==="duration","duration "+d);replaceDirective(l,t=>t[0]==="sample","sample "+s)})});
-$("parameter").onchange=()=>{$("value").value=scene?.params[$("parameter").value]??""};
-$("apply-param").onclick=()=>safe(()=>{const k=$("parameter").value,v=n("value");edit(l=>replaceDirective(l,t=>t[0]==="set"&&t[1]===k,"set "+k+" "+v))});
-$("add-traffic").onclick=()=>safe(()=>{if(!scene)throw Error("无效场景");const src=n("source"),dst=$("destination").value.trim(),first=n("first"),period=n("period",true),count=n("count",true),bytes=n("bytes",true);if(!Number.isInteger(src)||src<0||src>=scene.robots.length||first<0||!Number.isInteger(count)||!Number.isInteger(bytes)||!(dst==="broadcast"||(/^\d+$/.test(dst)&&Number(dst)<scene.robots.length&&Number(dst)!==src)))throw Error("业务参数无效");edit(l=>l.push(["traffic",src,dst,first,period,count,bytes].join(" ")))});
-$("clear-traffic").onclick=()=>{if(confirm("删除全部 traffic 指令？"))edit(l=>{const a=l.filter(x=>split(x)[0]!=="traffic");l.splice(0,l.length,...a)})};
-dsl.addEventListener("input",()=>{selection=null;sync();$("run-state").textContent="场景已编辑"});
-async function loadPreset(){if(loading||running)return;loading=true;$("load").disabled=true;try{const r=await fetch("/api/preset/"+$("preset").value);if(!r.ok)throw Error("预设载入失败");selection=null;corner=null;setText(await r.text());say("预设已载入。");$("run-state").textContent="等待运行"}catch(e){say(e.message,true)}finally{loading=false;$("load").disabled=false}}
-$("load").onclick=()=>{if(confirm("载入预设会替换当前编辑内容，继续？"))loadPreset()};
-$("import").onchange=async()=>{const f=$("import").files[0];if(!f)return;if(f.size>1000000){say("文件超过 1 MB",true);return}if(confirm("导入文件会替换当前编辑内容，继续？")){selection=null;setText(await f.text())}$("import").value=""};
-$("download").onclick=()=>{const url=URL.createObjectURL(new Blob([dsl.value],{type:"text/plain"})),a=document.createElement("a");a.href=url;a.download="scene.amr";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-$("run").onclick=async()=>{if(running)return;if(!dsl.value.trim()){say("请输入场景",true);return}running=true;const input=dsl.value;$("run").disabled=true;$("run-state").textContent="运行中…";say("正在运行 C++ 仿真及逐事件对照，请稍候。");try{const r=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"text/plain; charset=utf-8","X-AMR-Token":TOKEN},body:input});const data=await r.json();if(!r.ok)throw Error(data.error||"仿真失败");$("replay").src=data.replay;$("open").href=data.replay;$("saved").href=data.scenario;$("result").classList.remove("hidden");$("result-info").textContent=data.nodes+" 节点 · "+data.events+" 接收副本 · 已通过一致性验证";$("run-state").textContent=dsl.value===input?"运行成功":"运行成功（当前编辑内容已改变）";$("status").textContent=data.log;$("status").className="status ok";$("result").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){$("run-state").textContent="运行失败";say(e.message,true)}finally{running=false;$("run").disabled=false}};
-$("preset").value="__WORKBENCH_PRESET__";
-loadPreset();
-</script></body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AMRNetSim · 工作台</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1220;
+        --panel: #111c2e;
+        --line: #29384e;
+        --muted: #95a6bd;
+        --cyan: #5eead4;
+        --text: #e2e8f0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 28px;
+        border-bottom: 1px solid var(--line);
+        gap: 12px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 24px;
+        letter-spacing: -0.03em;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      h3 {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 8px 0;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .wrap {
+        max-width: 1600px;
+        margin: auto;
+        padding: 20px 28px 30px;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.6fr) minmax(330px, 1fr);
+        gap: 16px;
+      }
+      .panel {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 13px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .body {
+        padding: 14px 16px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .fields label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        color: var(--text);
+        background: #1a283d;
+        border: 1px solid #35465e;
+        border-radius: 6px;
+        padding: 7px 9px;
+        min-width: 0;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover,
+      button.active {
+        border-color: var(--cyan);
+      }
+      button.active {
+        color: var(--cyan);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      button.primary {
+        background: var(--cyan);
+        color: #092b24;
+        font-weight: 700;
+        border-color: var(--cyan);
+      }
+      input:focus,
+      textarea:focus,
+      select:focus {
+        outline: 1px solid var(--cyan);
+      }
+      .map {
+        width: 100%;
+        height: 420px;
+        display: block;
+        background: #0c1727;
+        touch-action: none;
+        cursor: crosshair;
+      }
+      .note {
+        padding: 10px 16px;
+        border-top: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      textarea {
+        display: block;
+        width: 100%;
+        height: 300px;
+        resize: vertical;
+        line-height: 1.45;
+        font:
+          12px/1.45 ui-monospace,
+          monospace;
+        border: 0;
+        border-radius: 0;
+        background: #0c1727;
+        tab-size: 2;
+      }
+      .stack {
+        display: grid;
+        gap: 12px;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        border-top: 1px solid var(--line);
+      }
+      .status {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 180px;
+        overflow: auto;
+        color: var(--muted);
+        font:
+          12px/1.5 ui-monospace,
+          monospace;
+      }
+      .status.error {
+        color: #fb7185;
+      }
+      .status.ok {
+        color: var(--cyan);
+      }
+      .result {
+        margin-top: 16px;
+      }
+      .result iframe {
+        width: 100%;
+        height: 920px;
+        border: 0;
+        display: block;
+      }
+      .label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      a {
+        color: var(--cyan);
+        text-decoration: none;
+      }
+      .pill {
+        background: #193a38;
+        color: var(--cyan);
+        font:
+          12px ui-monospace,
+          monospace;
+        border-radius: 4px;
+        padding: 6px 9px;
+      }
+      .sep {
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 13px 0;
+      }
+      .hidden {
+        display: none !important;
+      }
+      @media (max-width: 900px) {
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+        .wrap,
+        header {
+          padding: 12px;
+        }
+        .map {
+          height: 350px;
+        }
+        .result iframe {
+          height: 1200px;
+        }
+      }
+      @media (max-width: 450px) {
+        .fields {
+          grid-template-columns: 1fr;
+        }
+        .map {
+          height: 290px;
+        }
+      }
+
+      header,
+      .head {
+        flex-wrap: wrap;
+      }
+      body {
+        font-family: system-ui, "Noto Sans CJK SC", sans-serif;
+      }
+      header .row a {
+        padding: 7px 10px;
+        border-radius: 6px;
+        background: #162c3c;
+      }
+      button:hover:not(:disabled) {
+        background: #253b51;
+      }
+      button.primary:hover:not(:disabled) {
+        background: #99f6e4;
+      }
+      .workspace {
+        grid-template-columns: minmax(0, 1fr) minmax(340px, 32%);
+        align-items: start;
+      }
+      .stack {
+        min-width: 0;
+        align-content: start;
+      }
+      .guide {
+        display: grid;
+        gap: 12px;
+        padding: 18px;
+      }
+      .guide h2 {
+        font-size: 20px;
+      }
+      #guide {
+        color: #bdcddd;
+        line-height: 1.7;
+      }
+      .quick button {
+        font-size: 13px;
+        flex: 1;
+        padding: 7px 3px;
+      }
+      .eyebrow {
+        color: var(--cyan);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        font-weight: 650;
+      }
+      #run {
+        width: 100%;
+        font-size: 16px;
+        padding: 10px;
+      }
+      #feedback {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        color: #fda4af;
+        max-height: 112px;
+        overflow: auto;
+      }
+      #feedback:empty {
+        display: none;
+      }
+      .robot {
+        color: #78bfff;
+      }
+      .map {
+        height: clamp(310px, 49vh, 530px);
+      }
+      .advanced {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 14px;
+        align-items: start;
+      }
+      .advanced details {
+        min-width: 0;
+      }
+      summary {
+        cursor: pointer;
+        color: #c7d7ec;
+      }
+      .advanced summary {
+        padding: 14px 16px;
+        font-weight: 600;
+      }
+      details[open] > summary {
+        color: var(--cyan);
+      }
+      .numbers {
+        padding: 12px 16px;
+        color: var(--cyan);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      .pill {
+        white-space: nowrap;
+      }
+      #preset {
+        max-width: 100%;
+      }
+      @media (max-width: 900px) {
+        .workspace,
+        .advanced {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .map {
+          height: 320px;
+        }
+        .guide {
+          padding: 14px;
+          gap: 8px;
+        }
+      }
+      @media (max-width: 550px) {
+        header {
+          gap: 8px;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        .map {
+          height: 240px;
+        }
+        .head,
+        .body {
+          padding: 10px;
+        }
+        .sub {
+          font-size: 12px;
+        }
+        header .row a {
+          padding: 4px;
+          font-size: 12px;
+        }
+        .quick button {
+          font-size: 12px;
+        }
+        .row {
+          min-width: 0;
+        }
+        .guide {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>
+          AMRNetSim
+          <span style="color: var(--cyan)">/</span>
+          仿真工作台
+        </h1>
+        <p class="sub">场景编辑 · 参数配置 · C++ 仿真 · 结果回放</p>
+      </div>
+      <div class="row">
+        <a href="/experiments">应用实验与诊断 →</a>
+        <a href="/contention">ns-3 多节点对照 →</a>
+        <span class="pill">v__VERSION__ · 本地运行</span>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <section class="panel">
+          <div class="head">
+            <div>
+              <h2>场景地图</h2>
+              <p id="scene-info" class="sub" aria-live="polite">正在载入…</p>
+            </div>
+            <div class="row">
+              <select id="preset" aria-label="场景预设">
+                <option value="" disabled>自定义场景</option>
+                <option value="warehouse">工业仓库</option>
+                <option value="crossing">动态遮挡</option>
+                <option value="material_lab">材料遮挡实验</option>
+                <option value="reliable_lab">可靠单播实验</option>
+                <option value="peer_warehouse">仓库近邻通信</option>
+                <optgroup label="三节点竞争对照">
+                  <option value="contention_visible_sync">可互听·同步广播</option>
+                  <option value="contention_hidden_sync">隐藏终端·同步广播</option>
+                  <option value="contention_hidden_stagger">隐藏终端·错峰广播</option>
+                  <option value="contention_visible_heavy">可互听·高负载</option>
+                  <option value="contention_hidden_heavy">隐藏终端·高负载</option>
+                  <option value="contention_visible_offset50">可互听·50µs错峰</option>
+                  <option value="contention_hidden_offset50">隐藏终端·50µs错峰</option>
+                  <option value="contention_visible_stagger">可互听·2.5ms错峰</option>
+                </optgroup>
+              </select>
+              <button id="load">恢复预设</button>
+            </div>
+          </div>
+          <div class="body row">
+            <button data-mode="move" class="active">选择 / 拖动</button>
+            <button data-mode="robot">添加机器人</button>
+            <button data-mode="rect">添加货架</button>
+            <button id="delete" disabled>删除选中</button>
+            <span class="sub" id="selection">未选择</span>
+          </div>
+          <canvas id="map" class="map" aria-label="可编辑仓库地图"></canvas>
+          <div class="note" id="map-note">
+            <b class="robot">● 机器人</b>
+            　■ 静态障碍物　┄ 运动轨迹　·　拖动机器人可平移轨迹，添加货架时依次点选两个对角。
+          </div>
+        </section>
+        <aside class="stack">
+          <section class="panel">
+            <div class="body guide">
+              <span class="eyebrow">01　/　观察目标</span>
+              <h2 id="question"></h2>
+              <p id="guide"></p>
+              <div class="row quick">
+                <button id="cross">三台穿越</button>
+                <button id="shelves">仓库广播</button>
+                <button id="ack">单播重传</button>
+              </div>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="body guide">
+              <span class="eyebrow">02　/　只改一个条件</span>
+              <div id="quick-fields" class="fields">
+                <label>
+                  接入方式
+                  <select id="access">
+                    <option value="0">默认退避</option>
+                    <option value="1">DCF 式接入</option>
+                  </select>
+                </label>
+                <label>
+                  <span id="factor-label">移动遮挡 / dB</span>
+                  <input id="factor" type="number" step="any" />
+                </label>
+              </div>
+              <div class="sub" id="factor-note"></div>
+              <button id="run" class="primary" disabled>运行仿真 →</button>
+              <div class="row">
+                <span class="pill">index ↔ witness_cache</span>
+                <span class="sub" role="status" id="run-state">尚未运行</span>
+              </div>
+              <p id="feedback" role="alert"></p>
+              <details id="logs">
+                <summary>执行日志</summary>
+                <pre id="status" class="status">等待场景输入。</pre>
+              </details>
+            </div>
+          </section>
+        </aside>
+      </div>
+      <div class="advanced">
+        <details class="panel">
+          <summary>高级设置 · 地图、无线参数与业务</summary>
+          <div class="body">
+            <div class="fields">
+              <label>
+                地图宽度 / m
+                <input id="width" type="number" step="any" min="0.1" />
+              </label>
+              <label>
+                地图高度 / m
+                <input id="height" type="number" step="any" min="0.1" />
+              </label>
+              <label>
+                仿真时长 / s
+                <input id="duration" type="number" step="any" min="0.001" />
+              </label>
+              <label>
+                采样周期 / s
+                <input id="sample" type="number" step="any" min="0.000001" />
+              </label>
+            </div>
+            <div class="row" style="margin-top: 8px"><button id="apply-map">应用地图 / 时间</button></div>
+            <hr class="sep" />
+            <div class="fields">
+              <label>
+                无线参数
+                <select id="parameter">
+                  <option>seed</option>
+                  <option>bitrate_bps</option>
+                  <option>tx_dbm</option>
+                  <option>sensitivity_dbm</option>
+                  <option>cca_dbm</option>
+                  <option>noise_dbm</option>
+                  <option>sinr_threshold_db</option>
+                  <option>static_loss_db</option>
+                  <option>mobile_loss_db</option>
+                  <option>obstruction_model</option>
+                  <option>static_loss_db_per_m</option>
+                  <option>mobile_loss_db_per_m</option>
+                  <option>reference_db</option>
+                  <option>exponent</option>
+                  <option>waiting_capacity</option>
+                  <option>slot_ns</option>
+                  <option>difs_slots</option>
+                  <option>cw</option>
+                  <option>dcf_idle_access</option>
+                  <option>ack_enabled</option>
+                  <option>retry_limit</option>
+                  <option>cw_max</option>
+                  <option>sifs_ns</option>
+                  <option>ack_bytes</option>
+                  <option>neighbor_timeout_ns</option>
+                  <option>freshness_deadline_ns</option>
+                  <option>overhead_bytes</option>
+                  <option>bvh_sweep_ms</option>
+                  <option>material_cache_ms</option>
+                  <option>fast_bvh</option>
+                  <option>shared_channel_sum</option>
+                  <option>binary_power_cache</option>
+                </select>
+              </label>
+              <label>
+                参数值
+                <input id="value" type="number" step="any" value="42" />
+              </label>
+            </div>
+            <button id="apply-param" style="margin-top: 8px">设置参数</button>
+            <hr class="sep" />
+            <h3>新增周期业务（单播或广播）</h3>
+            <div class="fields">
+              <label>
+                源节点 ID
+                <input id="source" type="number" min="0" step="1" value="0" />
+              </label>
+              <label>
+                目的节点（broadcast 或 ID）
+                <input id="destination" value="broadcast" />
+              </label>
+              <label>
+                开始时刻 / s
+                <input id="first" type="number" min="0" step="any" value="0" />
+              </label>
+              <label>
+                发送周期 / s
+                <input id="period" type="number" min="0.000001" step="any" value="0.1" />
+              </label>
+              <label>
+                发送次数
+                <input id="count" type="number" min="1" step="1" value="10" />
+              </label>
+              <label>
+                负载字节
+                <input id="bytes" type="number" min="1" step="1" value="256" />
+              </label>
+            </div>
+            <div class="row" style="margin-top: 8px">
+              <button id="add-traffic">添加业务</button>
+              <button id="clear-traffic">清空全部业务</button>
+            </div>
+          </div>
+        </details>
+        <details class="panel">
+          <summary>场景源码 · 编辑、导入与导出</summary>
+          <section class="panel">
+            <div class="head">
+              <div>
+                <h2>场景源码（.amr）</h2>
+                <p class="sub">唯一真实输入 · 支持完整场景语法</p>
+              </div>
+              <button id="download">导出源码</button>
+            </div>
+            <textarea id="dsl" spellcheck="false" aria-label="场景源码"></textarea>
+            <div class="note">
+              格式：map / duration / sample / set / robot / waypoint / rect / disc / polygon / traffic。C++
+              解析器最终验证所有参数和几何约束。
+              <input
+                type="file"
+                id="import"
+                accept=".amr,.txt,text/plain"
+                style="display: block; margin-top: 8px; width: 100%"
+              />
+            </div>
+          </section>
+        </details>
+      </div>
+      <section id="result" class="panel result hidden">
+        <div class="head">
+          <div>
+            <h2>仿真结果</h2>
+            <p id="result-info" class="sub"></p>
+          </div>
+          <div class="row">
+            <a id="open" target="_blank" rel="noopener">独立回放</a>
+            <a id="saved">下载本次场景</a>
+          </div>
+        </div>
+        <div class="numbers" id="numbers"></div>
+        <iframe id="replay" title="本次仿真回放" sandbox="allow-scripts"></iframe>
+      </section>
+      <p class="sub" style="margin-top: 16px">
+        本地工作台仅监听 127.0.0.1。真实仿真由 C++ 核心执行；编辑器不负责动力学、避碰规划、完整 Wi-Fi
+        或实际金属电磁传播。
+      </p>
+    </main>
+    <script>
+      "use strict";
+      const TOKEN = "__WORKBENCH_TOKEN__",
+        $ = (id) => document.getElementById(id);
+      const dsl = $("dsl"),
+        canvas = $("map");
+      let scene = null,
+        mode = "move",
+        selection = null,
+        corner = null,
+        drag = null,
+        trans = null,
+        loading = false,
+        running = false;
+      const round = (x) => Number(x.toFixed(5)),
+        clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+      function say(text, error = false) {
+        $("feedback").textContent = error ? text : "";
+        $("status").textContent = text;
+        $("status").className = "status" + (error ? " error" : "");
+      }
+      function split(line) {
+        return line.split("#")[0].trim().split(/\s+/).filter(Boolean);
+      }
+      function parse(text) {
+        const lines = text.split(/\r?\n/),
+          s = {
+            lines,
+            robots: [],
+            obstacles: [],
+            traffic: [],
+            width: 0,
+            height: 0,
+            duration: 0,
+            sample: 0,
+            params: {},
+          };
+        for (let i = 0; i < lines.length; i++) {
+          const t = split(lines[i]),
+            k = t[0];
+          if (!k) continue;
+          const n = (j) => {
+            const v = Number(t[j]);
+            if (t[j] === undefined || !Number.isFinite(v)) throw Error("第 " + (i + 1) + " 行数字无效");
+            return v;
+          };
+          if (k === "map") {
+            s.width = n(1);
+            s.height = n(2);
+          } else if (k === "duration") s.duration = n(1);
+          else if (k === "sample") s.sample = n(1);
+          else if (k === "set") s.params[t[1]] = t[2];
+          else if (k === "robot") {
+            const id = n(1);
+            if (id !== s.robots.length) throw Error("机器人 ID 必须连续");
+            s.robots.push({ id, r: n(2), x: n(3), y: n(4), line: i, points: [] });
+          } else if (k === "waypoint") {
+            const r = s.robots[n(1)];
+            if (!r) throw Error("航点缺少机器人");
+            r.points.push({ time: n(2), x: n(3), y: n(4), line: i });
+          } else if (k === "rect")
+            s.obstacles.push({
+              kind: k,
+              line: i,
+              points: [
+                [n(1), n(2)],
+                [n(3), n(2)],
+                [n(3), n(4)],
+                [n(1), n(4)],
+              ],
+            });
+          else if (k === "disc") s.obstacles.push({ kind: k, line: i, x: n(1), y: n(2), r: n(3) });
+          else if (k === "polygon") {
+            const q = n(1),
+              points = [];
+            if (!Number.isInteger(q) || q < 3 || q > 1000) throw Error("多边形点数无效");
+            for (let j = 0; j < q; j++) points.push([n(2 + 2 * j), n(3 + 2 * j)]);
+            s.obstacles.push({ kind: k, line: i, points });
+          } else if (k === "traffic") s.traffic.push({ line: i, source: n(1), destination: t[2] });
+          else throw Error("未知指令：" + k);
+        }
+        if (s.width <= 0 || s.height <= 0 || s.duration <= 0 || s.sample <= 0)
+          throw Error("地图大小和时间必须为正数");
+        return s;
+      }
+      let loaded = "",
+        original = "",
+        lastPreset = "warehouse",
+        factorKey = "";
+      const goals = {
+        warehouse: [
+          "货架与机器人如何影响通信？",
+          "蓝色节点沿通道移动，灰色区域是静态障碍物。运行后查看各接收端的遮挡标志、功率和丢包原因。",
+        ],
+        crossing: [
+          "横穿链路时，哪些包会丢失？",
+          "机器人 0 向 1 单播，2 穿过绿色直达线。运行后定位弱信号包，再把移动遮挡改为 0 dB 复跑。",
+        ],
+        reliable_lab: [
+          "重传如何恢复递交？",
+          "两个隐藏发送者争用同一接收端。比较数据尝试、ACK 超时与最终递交，重复数据只计一次。",
+        ],
+        material_lab: [
+          "穿过的路径越长，损耗越大吗？",
+          "两座货架与移动机器人分别设置材料参数。调整机器人 2 的单位长度损耗，比较同一时刻的接收功率。",
+        ],
+        peer_warehouse: [
+          "邻居能及时收到状态吗？",
+          "回放观察广播递交。进入应用实验，在相同近邻需求下对照三种通信方式。",
+        ],
+      };
+      function updateQuick() {
+        const preset = loaded || "custom";
+        const [question, hint] =
+          goals[preset] ||
+          (loaded
+            ? [
+                "同时发送会发生什么？",
+                "两个发送者向节点 1 广播。切换接入方式后重新运行，关注节点 1。外部对照表只统计该接收端。",
+              ]
+            : ["自定义场景", "以源码为准。参数修改写入场景后，重新运行以验证结果。"]);
+        $("question").textContent = question;
+        $("guide").textContent = hint;
+        $("access").value = scene?.params.dcf_idle_access ?? "0";
+        const r = scene?.robots[2];
+        const material =
+          r && Number(scene.params.obstruction_model) === 1 && split(scene.lines[r.line]).length === 7;
+        factorKey = material
+          ? "robot"
+          : preset === "warehouse"
+            ? "static_loss_db"
+            : preset === "crossing"
+              ? "mobile_loss_db"
+              : "sensitivity_dbm";
+        const [title, def, note] = {
+          robot: ["机器人 2 / dB/m", 0, "只改变机器人 2 的单位长度损耗，固定损耗保持不变。"],
+          static_loss_db: ["静态遮挡 / dB", 20, "比较有无静态附加损耗。设为 0 时保留货架几何。"],
+          mobile_loss_db: ["移动遮挡 / dB", 15, "建议对照 15 与 0 dB。预设接收门限为 −50 dBm。"],
+          sensitivity_dbm: ["接收门限 / dBm", -75, "接收功率低于门限时记为弱信号。"],
+        }[factorKey];
+        $("factor-label").textContent = title;
+        $("factor-note").textContent = note + " 修改后自动写入源码。";
+        $("factor").value = material ? split(scene.lines[r.line])[6] : (scene?.params[factorKey] ?? def);
+        for (const id of ["access", "factor"]) $(id).disabled = !scene;
+      }
+      function invalidate() {
+        if (!$("result").classList.contains("hidden")) $("replay").src = "about:blank";
+        $("result").classList.toggle("hidden", true);
+        $("run-state").textContent = "场景已修改，请重新运行";
+        say("等待重新运行");
+      }
+      function sync() {
+        invalidate();
+        try {
+          scene = parse(dsl.value);
+          $("scene-info").textContent =
+            scene.robots.length +
+            " 台机器人 · " +
+            scene.obstacles.length +
+            " 个障碍物 · " +
+            scene.traffic.length +
+            " 条业务";
+          for (const k of ["width", "height", "duration", "sample"]) $(k).value = scene[k];
+          $("value").value = scene.params[$("parameter").value] ?? "";
+          if (
+            selection &&
+            !(selection.kind === "robot"
+              ? scene.robots[selection.id]
+              : scene.obstacles.find((o) => o.line === selection.id))
+          )
+            selection = null;
+          showSelection();
+        } catch (e) {
+          scene = null;
+          $("scene-info").textContent = e.message;
+          selection = null;
+          showSelection();
+        }
+        updateQuick();
+        draw();
+      }
+      function setText(text) {
+        dsl.value = text;
+        sync();
+      }
+      function edit(fn) {
+        if (running || loading) return;
+        if (!scene) {
+          say("先修复场景源码", true);
+          return;
+        }
+        const lines = scene.lines.slice();
+        fn(lines);
+        setText(lines.join("\n"));
+      }
+      function replaceDirective(lines, predicate, value) {
+        const i = lines.findIndex((l) => predicate(split(l)));
+        if (i >= 0) lines[i] = value;
+        else lines.push(value);
+      }
+      function showSelection() {
+        $("delete").disabled = !selection;
+        $("selection").textContent = selection
+          ? selection.kind === "robot"
+            ? "机器人 " + selection.id
+            : "障碍物 · 第 " + (selection.id + 1) + " 行"
+          : "未选择";
+        if (selection?.kind === "robot") $("source").value = selection.id;
+      }
+      function canvasSize() {
+        const r = canvas.getBoundingClientRect(),
+          d = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = Math.round(r.width * d);
+        canvas.height = Math.round(r.height * d);
+        const c = canvas.getContext("2d");
+        c.setTransform(d, 0, 0, d, 0, 0);
+        return [c, r.width, r.height];
+      }
+      function draw() {
+        const [c, w, h] = canvasSize();
+        c.fillStyle = "#0c1727";
+        c.fillRect(0, 0, w, h);
+        if (!scene) {
+          trans = null;
+          c.fillStyle = "#94a3b8";
+          c.fillText("场景源码暂不可解析", 20, 30);
+          return;
+        }
+        const s = Math.max(0.0001, Math.min((w - 44) / scene.width, (h - 40) / scene.height)),
+          ox = (w - s * scene.width) / 2,
+          oy = (h - s * scene.height) / 2;
+        const screen = (x, y) => [ox + s * x, h - oy - s * y];
+        trans = { s, ox, oy, h, screen };
+        c.strokeStyle = "#27374e";
+        c.strokeRect(ox, oy, s * scene.width, s * scene.height);
+        const step = Math.pow(10, Math.floor(Math.log10(Math.max(scene.width, scene.height) / 5)));
+        c.strokeStyle = "#1d2e42";
+        for (let k = 0; k < Math.min(100, scene.width / step); k++) {
+          const [x, y] = screen(k * step, 0);
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(x, oy);
+          c.stroke();
+        }
+        for (let k = 0; k < Math.min(100, scene.height / step); k++) {
+          const [x, y] = screen(0, k * step);
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(ox + s * scene.width, y);
+          c.stroke();
+        }
+        for (const o of scene.obstacles) {
+          c.beginPath();
+          if (o.kind === "disc") {
+            const [x, y] = screen(o.x, o.y);
+            c.arc(x, y, Math.max(0, o.r * s), 0, Math.PI * 2);
+          } else {
+            o.points.forEach((p, i) => {
+              const [x, y] = screen(...p);
+              i ? c.lineTo(x, y) : c.moveTo(x, y);
+            });
+            c.closePath();
+          }
+          c.fillStyle = "#52647b";
+          c.strokeStyle = selection?.kind === "obstacle" && selection.id === o.line ? "#5eead4" : "#8292a7";
+          c.lineWidth = selection?.id === o.line ? 2 : 1;
+          c.fill();
+          c.stroke();
+        }
+        if (
+          (loaded === "crossing" || loaded === "material_lab") &&
+          !drag &&
+          scene.traffic.some((t) => t.source === 0 && t.destination === "1")
+        ) {
+          const a = scene.robots[0],
+            b = scene.robots[1];
+          if (a && b) {
+            c.strokeStyle = "#5eead4";
+            c.lineWidth = 2;
+            c.beginPath();
+            c.moveTo(...screen(a.x, a.y));
+            c.lineTo(...screen(b.x, b.y));
+            c.stroke();
+            c.lineWidth = 1;
+          }
+        }
+        for (const r of scene.robots) {
+          const delta = drag?.id === r.id ? drag.delta : [0, 0],
+            pts = [[r.x, r.y], ...r.points.map((p) => [p.x, p.y])].map((p) =>
+              screen(p[0] + delta[0], p[1] + delta[1]),
+            );
+          c.strokeStyle = "#3a5877";
+          c.setLineDash([4, 4]);
+          c.beginPath();
+          pts.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p)));
+          c.stroke();
+          c.setLineDash([]);
+          const sel = selection?.kind === "robot" && selection.id === r.id;
+          c.beginPath();
+          c.arc(...pts[0], Math.max(4, r.r * s), 0, Math.PI * 2);
+          c.fillStyle = sel ? "#5eead4" : "#56a8f5";
+          c.fill();
+          c.strokeStyle = "#c8e4ff";
+          c.stroke();
+          if (scene.robots.length <= 60 || sel) {
+            c.fillStyle = "#e2e8f0";
+            c.font = "11px system-ui";
+            c.fillText(r.id, pts[0][0] + 6, pts[0][1] - 7);
+          }
+        }
+        if (corner) {
+          c.fillStyle = "#fbbf24";
+          c.beginPath();
+          c.arc(...screen(...corner), 4, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.fillStyle = "#95a6bd";
+        c.font = "11px system-ui";
+        c.fillText(scene.width + " × " + scene.height + " m", ox, Math.max(12, oy - 5));
+      }
+      function world(ev) {
+        const b = canvas.getBoundingClientRect();
+        return [
+          clamp((ev.clientX - b.left - trans.ox) / trans.s, 0, scene.width),
+          clamp((trans.h - trans.oy - ev.clientY + b.top) / trans.s, 0, scene.height),
+        ];
+      }
+      function hitObstacle(p, o) {
+        if (o.kind === "disc") return Math.hypot(p[0] - o.x, p[1] - o.y) <= o.r;
+        let inside = false;
+        const pts = o.points;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const a = pts[i],
+            b = pts[j];
+          if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0])
+            inside = !inside;
+        }
+        return inside;
+      }
+      canvas.addEventListener("pointerdown", (ev) => {
+        if (!scene || !trans || running || loading) return;
+        const p = world(ev);
+        if (mode === "robot") {
+          edit((l) => l.push("robot " + scene.robots.length + " 0.4 " + round(p[0]) + " " + round(p[1])));
+          return;
+        }
+        if (mode === "rect") {
+          if (!corner) {
+            corner = p;
+            draw();
+            return;
+          }
+          const a = corner;
+          corner = null;
+          const x = Math.min(a[0], p[0]),
+            y = Math.min(a[1], p[1]),
+            u = Math.max(a[0], p[0]),
+            v = Math.max(a[1], p[1]);
+          if (round(u) > round(x) && round(v) > round(y))
+            edit((l) => l.push("rect " + [x, y, u, v].map(round).join(" ")));
+          else draw();
+          return;
+        }
+        let nearest = null,
+          best = Infinity;
+        for (const r of scene.robots) {
+          const d = Math.hypot(p[0] - r.x, p[1] - r.y);
+          if (d < best && d <= Math.max(r.r, 10 / trans.s)) {
+            nearest = r;
+            best = d;
+          }
+        }
+        if (nearest) {
+          selection = { kind: "robot", id: nearest.id };
+          drag = { id: nearest.id, start: p, delta: [0, 0] };
+          canvas.setPointerCapture(ev.pointerId);
+        } else {
+          const o = scene.obstacles.find((x) => hitObstacle(p, x));
+          selection = o ? { kind: "obstacle", id: o.line } : null;
+        }
+        showSelection();
+        draw();
+      });
+      canvas.addEventListener("pointermove", (ev) => {
+        if (!drag || !scene) return;
+        const p = world(ev),
+          r = scene.robots[drag.id],
+          xs = [r.x, ...r.points.map((q) => q.x)],
+          ys = [r.y, ...r.points.map((q) => q.y)];
+        drag.delta = [
+          clamp(p[0] - drag.start[0], -Math.min(...xs), scene.width - Math.max(...xs)),
+          clamp(p[1] - drag.start[1], -Math.min(...ys), scene.height - Math.max(...ys)),
+        ];
+        draw();
+      });
+      canvas.addEventListener("pointerup", () => {
+        if (!drag) return;
+        const { id, delta } = drag;
+        drag = null;
+        if (!scene || Math.hypot(...delta) < 1e-5) {
+          draw();
+          return;
+        }
+        const r = scene.robots[id];
+        edit((l) => {
+          l[r.line] =
+            "robot " +
+            id +
+            " " +
+            r.r +
+            " " +
+            round(r.x + delta[0]) +
+            " " +
+            round(r.y + delta[1]) +
+            (split(l[r.line]).length > 5 ? " " + split(l[r.line]).slice(5).join(" ") : "");
+          for (const p of r.points)
+            l[p.line] =
+              "waypoint " + id + " " + p.time + " " + round(p.x + delta[0]) + " " + round(p.y + delta[1]);
+        });
+      });
+      canvas.addEventListener("pointercancel", () => {
+        drag = null;
+        draw();
+      });
+      window.addEventListener("resize", draw);
+      document.querySelectorAll("[data-mode]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            mode = b.dataset.mode;
+            corner = null;
+            document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("active", x === b));
+            draw();
+          }),
+      );
+      $("delete").onclick = () => {
+        if (!selection || !scene) return;
+        const chosen = selection;
+        selection = null;
+        if (chosen.kind === "obstacle") edit((l) => l.splice(chosen.id, 1));
+        else {
+          if (!confirm("删除该机器人、其航点及关联业务，并重新编号其他机器人？")) {
+            selection = chosen;
+            showSelection();
+            return;
+          }
+          edit((l) => {
+            const id = chosen.id;
+            const updated = [];
+            for (const line of l) {
+              const t = split(line);
+              if (t[0] === "robot" || t[0] === "waypoint" || t[0] === "traffic") {
+                if (
+                  Number(t[1]) === id ||
+                  (t[0] === "traffic" && t[2] !== "broadcast" && Number(t[2]) === id)
+                )
+                  continue;
+                if (Number(t[1]) > id) t[1] = String(Number(t[1]) - 1);
+                if (t[0] === "traffic" && t[2] !== "broadcast" && Number(t[2]) > id)
+                  t[2] = String(Number(t[2]) - 1);
+                updated.push(t.join(" "));
+              } else updated.push(line);
+            }
+            l.splice(0, l.length, ...updated);
+          });
+        }
+      };
+      function n(id, positive = false) {
+        const v = Number($(id).value);
+        if (!$(id).value.trim() || !Number.isFinite(v) || (positive && v <= 0))
+          throw Error("无效参数：" + id);
+        return v;
+      }
+      function safe(fn) {
+        try {
+          fn();
+        } catch (e) {
+          say(e.message, true);
+        }
+      }
+      $("apply-map").onclick = () =>
+        safe(() => {
+          const w = n("width", true),
+            h = n("height", true),
+            d = n("duration", true),
+            s = n("sample", true);
+          edit((l) => {
+            replaceDirective(l, (t) => t[0] === "map", "map " + w + " " + h);
+            replaceDirective(l, (t) => t[0] === "duration", "duration " + d);
+            replaceDirective(l, (t) => t[0] === "sample", "sample " + s);
+          });
+        });
+      $("parameter").onchange = () => {
+        $("value").value = scene?.params[$("parameter").value] ?? "";
+      };
+      $("apply-param").onclick = () =>
+        safe(() => {
+          const k = $("parameter").value,
+            v = n("value");
+          edit((l) => replaceDirective(l, (t) => t[0] === "set" && t[1] === k, "set " + k + " " + v));
+        });
+      $("add-traffic").onclick = () =>
+        safe(() => {
+          if (!scene) throw Error("无效场景");
+          const src = n("source"),
+            dst = $("destination").value.trim(),
+            first = n("first"),
+            period = n("period", true),
+            count = n("count", true),
+            bytes = n("bytes", true);
+          if (
+            !Number.isInteger(src) ||
+            src < 0 ||
+            src >= scene.robots.length ||
+            first < 0 ||
+            !Number.isInteger(count) ||
+            !Number.isInteger(bytes) ||
+            !(
+              dst === "broadcast" ||
+              (/^\d+$/.test(dst) && Number(dst) < scene.robots.length && Number(dst) !== src)
+            )
+          )
+            throw Error("业务参数无效");
+          edit((l) => l.push(["traffic", src, dst, first, period, count, bytes].join(" ")));
+        });
+      $("clear-traffic").onclick = () => {
+        if (confirm("删除全部 traffic 指令？"))
+          edit((l) => {
+            const a = l.filter((x) => split(x)[0] !== "traffic");
+            l.splice(0, l.length, ...a);
+          });
+      };
+      $("access").onchange = () =>
+        edit((lines) =>
+          replaceDirective(
+            lines,
+            (t) => t[0] === "set" && t[1] === "dcf_idle_access",
+            "set dcf_idle_access " + $("access").value,
+          ),
+        );
+      $("factor").onchange = () =>
+        safe(() => {
+          const value = n("factor");
+          edit((lines) => {
+            if (factorKey === "robot") {
+              const i = scene.robots[2].line,
+                t = split(lines[i]);
+              t[6] = String(value);
+              lines[i] = t.join(" ");
+            } else
+              replaceDirective(
+                lines,
+                (t) => t[0] === "set" && t[1] === factorKey,
+                "set " + factorKey + " " + value,
+              );
+          });
+        });
+      dsl.addEventListener("input", () => {
+        selection = null;
+        corner = null;
+        loaded = "";
+        $("preset").value = "";
+        sync();
+      });
+      function lock(value) {
+        for (const id of ["preset", "load", "cross", "shelves", "ack", "run", "import", "dsl"])
+          $(id).disabled = value;
+        for (const id of ["access", "factor"]) $(id).disabled = value || !scene;
+      }
+      async function loadPreset(name = $("preset").value) {
+        $("preset").value = loaded;
+        if (loading || running) return;
+        if (dsl.value && dsl.value !== original && !confirm("载入预设会替换当前修改，继续？")) return;
+        loading = true;
+        lock(true);
+        try {
+          const r = await fetch("/api/preset/" + name);
+          if (!r.ok) throw Error("预设载入失败");
+          original = await r.text();
+          lastPreset = loaded = name;
+          $("preset").value = name;
+          selection = corner = drag = null;
+          mode = "move";
+          document
+            .querySelectorAll("[data-mode]")
+            .forEach((b) => b.classList.toggle("active", b.dataset.mode === "move"));
+          setText(original);
+          $("run-state").textContent = "等待运行";
+          say("预设已载入。");
+        } catch (e) {
+          say(e.message, true);
+        } finally {
+          loading = false;
+          lock(false);
+        }
+      }
+      $("preset").onchange = () => loadPreset();
+      $("load").onclick = () => loadPreset(lastPreset);
+      $("cross").onclick = () => loadPreset("crossing");
+      $("shelves").onclick = () => loadPreset("warehouse");
+      $("ack").onclick = () => loadPreset("reliable_lab");
+      $("import").onchange = async () => {
+        const f = $("import").files[0];
+        if (!f) return;
+        if (f.size > 1000000) {
+          say("文件超过 1 MB", true);
+          return;
+        }
+        if (confirm("导入文件会替换当前编辑内容，继续？")) {
+          selection = corner = null;
+          loaded = "";
+          $("preset").value = "";
+          setText(await f.text());
+        }
+        $("import").value = "";
+      };
+      $("download").onclick = () => {
+        const url = URL.createObjectURL(new Blob([dsl.value], { type: "text/plain" })),
+          a = document.createElement("a");
+        a.href = url;
+        a.download = "scene.amr";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+      $("run").onclick = async () => {
+        if (running || loading) return;
+        if (!dsl.value.trim()) {
+          say("请输入场景", true);
+          return;
+        }
+        if (scene && !$("factor").value.trim()) {
+          say("请填写对照参数", true);
+          return;
+        }
+        invalidate();
+        running = true;
+        lock(true);
+        const input = dsl.value;
+        $("run-state").textContent = "运行中…";
+        say("正在运行 C++ 仿真及逐事件对照，请稍候。");
+        try {
+          const r = await fetch("/api/run", {
+            method: "POST",
+            headers: { "Content-Type": "text/plain; charset=utf-8", "X-AMR-Token": TOKEN },
+            body: input,
+          });
+          const data = await r.json();
+          if (!r.ok) throw Error(data.error || "仿真失败");
+          if (dsl.value !== input) {
+            invalidate();
+            return;
+          }
+          const [base, cache] = data.summary;
+          const rate = Number(cache.intended_copies)
+            ? ((100 * cache.received_copies) / cache.intended_copies).toFixed(2) + "%"
+            : "—";
+          $("numbers").textContent =
+            "全程收到 " +
+            cache.received_copies +
+            " / " +
+            cache.intended_copies +
+            "　·　PDR " +
+            rate +
+            "　·　弱信号 " +
+            cache.weak_copies +
+            "　·　几何检查 " +
+            base.geometry_checks +
+            " → " +
+            cache.geometry_checks +
+            " 次";
+          $("replay").src = data.replay;
+          $("open").href = data.replay;
+          $("saved").href = data.scenario;
+          $("result").classList.remove("hidden");
+          $("result-info").textContent =
+            data.nodes + " 节点 · " + data.events + " 接收副本 · 已通过一致性验证";
+          $("run-state").textContent = dsl.value === input ? "运行成功" : "运行成功（当前编辑内容已改变）";
+          $("status").textContent = data.log;
+          $("status").className = "status ok";
+          $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+        } catch (e) {
+          $("run-state").textContent = "运行失败";
+          say(e.message, true);
+        } finally {
+          running = false;
+          lock(false);
+        }
+      };
+      $("preset").value = "__WORKBENCH_PRESET__";
+      loadPreset();
+    </script>
+  </body>
+</html>

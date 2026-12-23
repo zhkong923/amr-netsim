@@ -3,7 +3,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const html=fs.readFileSync(process.argv[2],"utf8"),preset=fs.readFileSync(process.argv[3],"utf8");
 class Element{
- constructor(){this.value="";this.textContent="";this.className="";this.dataset={};this.listeners={};this.checked=false;this.style={};this.classList={contains:()=>true,toggle(){},remove(){}};}
+ constructor(){this.value="";this.textContent="";this.className="";this.dataset={};this.listeners={};this.checked=false;this.style={};this.hidden=true;this.classList={contains:()=>this.hidden,toggle:(key,value)=>{this.hidden=value},remove:()=>{this.hidden=false}};}
  addEventListener(k,f){this.listeners[k]=f}getBoundingClientRect(){return{width:800,height:420,left:0,top:0}}
  getContext(){return new Proxy({}, {get:(t,k)=>t[k]||(()=>{}),set:(t,k,v)=>(t[k]=v,true)})}setPointerCapture(){}
  scrollIntoView(){}
@@ -13,10 +13,14 @@ const modes=["move","robot","rect"].map(mode=>{const e=new Element();e.dataset.m
 $("parameter").value="seed";$("preset").value="crossing";
 let submitted=null;
 const context={document:{getElementById:$,querySelectorAll:()=>modes,createElement:()=>new Element()},window:{addEventListener(){}},
- devicePixelRatio:1,confirm:()=>true,fetch:async(url,options)=>url==="/api/run"?(submitted=options.body,{ok:true,json:async()=>({replay:"/runs/mock/replay.html",scenario:"/runs/mock/scenario.amr",nodes:4,events:43,log:"delivery_mismatches=0,same_schedule=1"})}):({ok:true,text:async()=>preset}),console};
+ devicePixelRatio:1,confirm:()=>true,fetch:async(url,options)=>url==="/api/run"?(submitted=options.body,{ok:true,json:async()=>({replay:"/runs/mock/replay.html",scenario:"/runs/mock/scenario.amr",nodes:4,events:43,summary:[{geometry_checks:50},{geometry_checks:20,intended_copies:43,received_copies:40,weak_copies:3}],log:"delivery_mismatches=0,same_schedule=1"})}):({ok:true,text:async()=>preset}),console};
 vm.createContext(context);vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
 setImmediate(async()=>{
  assert.match($("scene-info").textContent,/3 台机器人/);
+ $("access").value="1";$("access").onchange();
+ assert.match($("dsl").value,/set dcf_idle_access 1/);
+ $("access").value="0";$("access").onchange();
+ assert.match($("dsl").value,/set dcf_idle_access 0/);
  const before=$("dsl").value;
  $("dsl").value=before.replace(/(robot 2 [^\n]+)/, "$1 8 20");
  $("dsl").listeners.input();
@@ -34,7 +38,13 @@ setImmediate(async()=>{
  assert.equal($("dsl").value.split(/\n/).filter(x=>x.startsWith("rect ")).length,before.split(/\n/).filter(x=>x.startsWith("rect ")).length+1);
  $("source").value="3";$("destination").value="0";$("first").value="0";$("period").value="0.1";$("count").value="2";$("bytes").value="256";$("add-traffic").onclick();
  assert.match($("dsl").value,/traffic 3 0 0 0.1 2 256/);
- await $("run").onclick();assert.equal(submitted,$("dsl").value);assert.match($("run-state").textContent,/运行成功/);assert.equal($("replay").src,"/runs/mock/replay.html");
+ const pending=$("run").onclick();assert.equal($("factor").disabled,true);assert.equal($("access").disabled,true);
+ await pending;assert.equal($("factor").disabled,false);assert.equal(submitted,$("dsl").value);assert.match($("run-state").textContent,/运行成功/);assert.equal($("replay").src,"/runs/mock/replay.html");
+ assert.equal($("result").hidden,false);
+ assert.match($("numbers").textContent,/50 → 20/);
+ $("factor").value="-60";$("factor").onchange();
+ assert.match($("dsl").value,/set sensitivity_dbm -60/);
+ assert.equal($("result").hidden,true);
  $("dsl").value="bad";$("dsl").listeners.input();assert.match($("scene-info").textContent,/未知指令/);
  console.log("workbench UI logic smoke passed");
 });

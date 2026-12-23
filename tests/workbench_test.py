@@ -33,8 +33,9 @@ with tempfile.TemporaryDirectory() as tmp:
     try:
         url = server.origin
         html = request(url + "/").decode()
-        token = re.search(r'const TOKEN="([0-9a-f]{64})"', html)[1]
+        token = re.search(r'const TOKEN\s*=\s*"([0-9a-f]{64})"', html)[1]
         assert "__WORKBENCH_TOKEN__" not in html
+        assert "v"+(ROOT/"VERSION").read_text().strip() in html
         scene = request(url + "/api/preset/crossing")
         headers = {"Content-Type": "text/plain; charset=utf-8", "X-AMR-Token": token, "Origin": url}
         request(url + "/api/run", scene, {"Content-Type": "text/plain"}, 403)
@@ -77,11 +78,15 @@ with tempfile.TemporaryDirectory() as tmp:
         assert "delivery_mismatches=0,same_schedule=1" in peer_result["log"]
         assert "ns-3 多节点对照" in html
         assert "<option>dcf_idle_access</option>" in html
-        assert "三节点受控通信" in request(url+"/contention").decode()
+        from render_contention import render
+        page = request(url+"/contention").decode()
+        assert "三节点受控通信" in page and page == render()
+        assert "98.65% 和 100.00%" in page and "74.15% 和 99.20%" in page
+        assert request(url+"/contention/matched.csv") == (ROOT/"docs/mac-study-run-51301242873/comparison.csv").read_bytes()
         assert len(request(url+"/contention/summary.csv").splitlines())==17
         assert len(request(url+"/contention/metrics.csv").splitlines())==161
-        assert '$("preset").value="contention_hidden_sync"' in request(url+"/?preset=contention_hidden_sync").decode()
-        assert '$("preset").value="warehouse"' in request(url+"/?preset=invalid").decode()
+        assert '$("preset").value = "contention_hidden_sync"' in request(url+"/?preset=contention_hidden_sync").decode()
+        assert '$("preset").value = "warehouse"' in request(url+"/?preset=invalid").decode()
         from validate_ns3_contention import CASES, scene as contention_scene
         for name, hidden, offset, period in CASES:
             preset = "contention_"+name

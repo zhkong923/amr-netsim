@@ -15,6 +15,7 @@ from replay import build
 from study_workbench import plan, start_state, execute
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 MAX_SCENE_BYTES = 1_000_000
 PRESETS = {"warehouse": ROOT / "scenarios/warehouse.amr",
            "crossing": ROOT / "scenarios/crossing.amr",
@@ -73,14 +74,17 @@ class Handler(BaseHTTPRequestHandler):
             preset = parse_qs(urlsplit(self.path).query).get("preset", ["warehouse"])[0]
             if preset not in PRESETS: preset = "warehouse"
             html = (ROOT / "viewer/workbench.html").read_text(encoding="utf-8")
-            self.send_bytes(200, html.replace("__WORKBENCH_TOKEN__", self.server.token).replace("__WORKBENCH_PRESET__", preset).encode(),
+            self.send_bytes(200, html.replace("__VERSION__", VERSION).replace("__WORKBENCH_TOKEN__", self.server.token).replace("__WORKBENCH_PRESET__", preset).encode(),
                             "text/html; charset=utf-8")
         elif route == "/experiments":
             html = (ROOT / "viewer/experiments.html").read_text(encoding="utf-8")
-            self.send_bytes(200, html.replace("__WORKBENCH_TOKEN__", self.server.token).encode(),
+            self.send_bytes(200, html.replace("__VERSION__", VERSION).replace("__WORKBENCH_TOKEN__", self.server.token).encode(),
                             "text/html; charset=utf-8")
         elif route == "/contention":
             self.send_bytes(200, (ROOT / "viewer/contention.html").read_bytes(), "text/html; charset=utf-8")
+        elif route == "/contention/matched.csv":
+            table = ROOT / "docs/mac-study-run-51301242873/comparison.csv"
+            self.send_bytes(200, table.read_bytes(), "text/csv; charset=utf-8", download="matched.csv")
         elif route in ("/contention/metrics.csv", "/contention/summary.csv"):
             name = route.rsplit("/", 1)[-1]
             self.send_bytes(200, (ROOT / "docs/contention-run-51295239744" / name).read_bytes(),

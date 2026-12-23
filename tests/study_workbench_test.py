@@ -52,8 +52,9 @@ with tempfile.TemporaryDirectory() as tmp:
         url = server.origin
         assert 'href="/experiments"' in request(url+"/").decode()
         html = request(url+"/experiments").decode()
-        token = re.search(r'const TOKEN="([0-9a-f]{64})"', html)[1]
+        token = re.search(r'const TOKEN\s*=\s*"([0-9a-f]{64})"', html)[1]
         assert "__WORKBENCH_TOKEN__" not in html
+        assert "v"+(ROOT/"VERSION").read_text().strip() in html
         headers = {"Content-Type":"application/json", "Origin":url, "X-AMR-Token":token}
         endpoint = url+"/api/study"
         body = json.dumps(spec).encode()

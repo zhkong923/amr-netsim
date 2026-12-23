@@ -38,6 +38,13 @@ if(data.ack_enabled || data.neighbor) {
 }
 assert.equal($("nodes").textContent,data.robots.length.toLocaleString("en-US"));
 assert.equal($("resolved").textContent,"0");
+const loss=data.events.find(e=>e[6]!==0);
+if(loss){
+ $("first-loss").onclick();flush();
+ assert.equal($("selected-id").textContent,"包 #"+loss[3]);
+ assert.ok($("signal").textContent.includes("#"+loss[3]+" · "));
+ if(loss[10])assert.match($("signal").textContent,/移动有/);
+}
 $("seek").value=data.duration/1e6;$("seek").oninput();flush();
 assert.equal($("resolved").textContent,data.events.length.toLocaleString("en-US"));
 assert.equal($("received").textContent,data.events.filter(e=>e[6]===0).length.toLocaleString("en-US"));

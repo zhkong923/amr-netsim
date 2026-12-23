@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
-project(AMRNetSim VERSION 1.6.0 LANGUAGES CXX)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" AMR_VERSION LIMIT_COUNT 1)
+string(REGEX MATCH "^[0-9]+[.][0-9]+[.][0-9]+" AMR_VERSION_NUMBER "${AMR_VERSION}")
+project(AMRNetSim VERSION ${AMR_VERSION_NUMBER} LANGUAGES CXX)
+message(STATUS "AMRNetSim ${AMR_VERSION}")
 
 add_library(amr_geometry src/geometry.cpp)
 target_include_directories(amr_geometry PUBLIC include)
