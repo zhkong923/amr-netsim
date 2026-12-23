@@ -1,0 +1,6 @@
+nodes=3,sim_seconds=4.2,polygons=2,discs=0
+method,generated,started,completed,queue_dropped_packets,intended_copies,received_copies,weak_copies,interference_copies,half_duplex_copies,queue_dropped_copies,pending_copies,pdr_resolved,mean_delay_ms,goodput_bps,cca_busy_slots,backoff_slots,peak_active,geometry_queries,geometry_checks,cache_hits,events,wall_ms,unfinished_packets,data_attempts,unicast_failed_attempts,retries,duplicate_data,ack_attempts,ack_received,ack_failed,ack_suppressed,ack_timeouts,retry_exhausted,material_box_tests,material_chord_tests,index_refits,material_candidate_hits,material_candidate_misses,material_candidate_oversize,channel_sum_passes,power_cache_hits,power_cache_misses
+index,41,41,41,0,41,32,9,0,0,0,0,0.78048780487804881,0.49391699999999999,15603.809523809523,0,277,1,82,92,0,564,0.192271,0,41,9,0,0,0,0,0,0,0,0,296,168,40,0,0,0,123,0,0
+witness_cache,41,41,41,0,41,32,9,0,0,0,0,0.78048780487804881,0.49391699999999999,15603.809523809523,0,277,1,82,30,41,564,0.136957,0,41,9,0,0,0,0,0,0,0,0,296,168,22,0,0,0,123,0,0
+delivery_mismatches=0,same_schedule=1
+trace_dir=benchmarks/final_local_20261224_010211_LhYQIc/material_lab

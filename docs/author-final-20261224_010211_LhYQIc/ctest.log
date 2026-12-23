@@ -1,0 +1,67 @@
+Test project [repo]/benchmarks/final_local_20261224_010211_LhYQIc/build
+      Start  1: geometry
+ 1/31 Test  #1: geometry .........................   Passed    0.00 sec
+      Start  2: network
+ 2/31 Test  #2: network ..........................   Passed    0.00 sec
+      Start  3: crossing_demo
+ 3/31 Test  #3: crossing_demo ....................   Passed    0.00 sec
+      Start  4: small_fleet_demo
+ 4/31 Test  #4: small_fleet_demo .................   Passed    0.00 sec
+      Start  5: mac
+ 5/31 Test  #5: mac ..............................   Passed    0.00 sec
+      Start  6: reliable_mac
+ 6/31 Test  #6: reliable_mac .....................   Passed    0.00 sec
+      Start  7: dcf_access
+ 7/31 Test  #7: dcf_access .......................   Passed    0.00 sec
+      Start  8: mac_hidden
+ 8/31 Test  #8: mac_hidden .......................   Passed    0.00 sec
+      Start  9: mac_sensed
+ 9/31 Test  #9: mac_sensed .......................   Passed    0.00 sec
+      Start 10: mac_crossing
+10/31 Test #10: mac_crossing .....................   Passed    0.00 sec
+      Start 11: mac_small_fleet
+11/31 Test #11: mac_small_fleet ..................   Passed    0.00 sec
+      Start 12: scenario
+12/31 Test #12: scenario .........................   Passed    0.00 sec
+      Start 13: scenario_crossing
+13/31 Test #13: scenario_crossing ................   Passed    0.00 sec
+      Start 14: scenario_material_lab
+14/31 Test #14: scenario_material_lab ............   Passed    0.00 sec
+      Start 15: scenario_warehouse
+15/31 Test #15: scenario_warehouse ...............   Passed    0.03 sec
+      Start 16: spatial
+16/31 Test #16: spatial ..........................   Passed    1.29 sec
+      Start 17: propagation_audit
+17/31 Test #17: propagation_audit ................   Passed    0.13 sec
+      Start 18: contention_controls
+18/31 Test #18: contention_controls ..............   Passed    0.22 sec
+      Start 19: ns3_wifi_controls
+19/31 Test #19: ns3_wifi_controls ................   Passed    0.07 sec
+      Start 20: industrial_sensitivity
+20/31 Test #20: industrial_sensitivity ...........   Passed    0.45 sec
+      Start 21: material_audit
+21/31 Test #21: material_audit ...................   Passed    0.15 sec
+      Start 22: neighbor_analysis
+22/31 Test #22: neighbor_analysis ................   Passed    0.08 sec
+      Start 23: application_study
+23/31 Test #23: application_study ................   Passed    0.41 sec
+      Start 24: application_capacity
+24/31 Test #24: application_capacity .............   Passed    0.98 sec
+      Start 25: final_study_smoke
+25/31 Test #25: final_study_smoke ................   Passed    0.55 sec
+      Start 26: research_smoke
+26/31 Test #26: research_smoke ...................   Passed    0.03 sec
+      Start 27: benchmark_smoke
+27/31 Test #27: benchmark_smoke ..................   Passed    0.10 sec
+      Start 28: study_workbench
+28/31 Test #28: study_workbench ..................   Passed    1.05 sec
+      Start 29: workbench
+29/31 Test #29: workbench ........................   Passed    0.62 sec
+      Start 30: replay_export
+30/31 Test #30: replay_export ....................   Passed    0.27 sec
+      Start 31: scenario_trace
+31/31 Test #31: scenario_trace ...................   Passed    0.12 sec
+
+100% tests passed out of 31
+
+Total Test time (real) =   6.59 sec
