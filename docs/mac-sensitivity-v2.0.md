@@ -53,3 +53,48 @@ the exact model's outputs.
 Run all with `bash scripts/check_ns3.sh evidence` on Ubuntu 24.04 with
 ns-3.41. New outputs: `evidence/mac_model/comparison.csv`,
 `warehouse.csv`, individual traces and packet decisions.
+
+## Results (2026-12-23)
+
+[Cloud run](https://github.com/zhkong923/amr-netsim/actions/runs/51301242873) passed
+31/31 tests and completed 440 paired contention trials (160 native baseline,
+280 new, 176,000 offered sink copies total) and 80 warehouse trials. [Archived
+evidence](mac-study-run-51301242873) preserves the 112,000 new records and
+per-seed metrics. All new AMR records and warehouse non-runtime fields match
+an independent local rerun exactly.
+
+| Condition | AMR legacy/native | ns-3 native | AMR DCF cap4 | ns-3 cap4 | AMR DCF cap7 | ns-3 cap7 |
+|---|---:|---:|---:|---:|---:|---:|
+| Visible synchronous broadcast |94.15%|0%|0%|0%|--|--|
+| Visible 50 us broadcast |95.45%|100%|100%|100%|--|--|
+| Hidden synchronized unicast |49.875%|100%|50.8%|98.275%|98.65%|100%|
+| Hidden heavy unicast |36.1%|96.75%|37.1%|76.95%|94.275%|96.75%|
+
+The synchronization discrepancy is explained in this controlled scenario
+by initial access: all ten DCF seeds and ns-3 seeds start simultaneously,
+versus none in legacy. Visible heavy broadcast PDRs both 88.15% in DCF and
+ns-3. Hidden 50 us broadcast still differs (0% vs 37.55%). Matched retry cap
+7 substantially narrows eventual-PDR differences in hidden reliable traffic,
+but cap4 still shows sizeable gaps, and latency is not matched: hidden
+synchronized cap7 timely fractions (5 ms) are 74.15%/99.2%; conditional
+mean seed P95 delays 11.53/3.23 ms. Hidden heavy cap7 timely fractions
+1.30%/3.925%. Increasing retries is not a free reliability improvement.
+Remaining model differences include PHY/error/capture, ACK timing, EIFS
+and exact backoff boundaries; the experiment does not isolate their
+individual effects.
+
+Warehouse means (ten seeds per setting):
+| Hz | Phase | Legacy PDR | DCF PDR | Legacy fresh | DCF fresh |
+|--:|---|---:|---:|---:|---:|
+|4|distributed|97.40%|97.40%|79.00%|79.00%|
+|4|synchronous|57.09%|0%|49.30%|0%|
+|20|distributed|96.38%|96.62%|83.31%|83.31%|
+|20|synchronous|56.10%|0%|80.66%|0%|
+
+All 80 exact-index/witness-cache comparisons preserve the complete delivery
+trace and schedule. The DCF variant retains geometry check reduction
+(about 47% at 4 Hz distributed and 83% at 20 Hz distributed). These check
+counts are not speedup claims. The application conclusion that
+distributed phases improve freshness is robust in these two MAC models.
+Absolute synchronous PDR is model-sensitive; perfect phase alignment
+is a stress test, not a claim about a real warehouse.
