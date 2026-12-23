@@ -4,7 +4,11 @@ set -euo pipefail
 export LC_ALL=C.UTF-8
 exec 3>&1 1>&2
 sha=$(git rev-parse HEAD)
-out=$(bash scripts/final_local.sh)
+out=$(bash scripts/final_local.sh "$@")
+if [[ $# == 0 && $(sed -n "2p" "$out/environment.txt") != "$sha" ]]; then
+    echo "构建提交和采集提交不符。" >&2
+    exit 1
+fi
 echo "原始输出保留在 $out"
 python3 scripts/final_study.py --exe "$out/build/amr_benchmark" --block binary_200 \
     --out "$out/binary_200" 2>&1 | tee "$out/binary_200.log"
@@ -22,8 +26,8 @@ import sys
 out = Path(sys.argv[1])
 sha = sys.argv[2]
 block = out / "binary_200"
-if (out/"environment.txt").read_text().splitlines()[1] != sha or \
-        (block/"environment.txt").read_text().splitlines()[-2:] != [sha, "block=binary_200 smoke=False"]:
+built = (out/"environment.txt").read_text().splitlines()[1]
+if (block/"environment.txt").read_text().splitlines()[-2:] != [sha, "block=binary_200 smoke=False"]:
     raise SystemExit("环境记录和版本不符")
 dest = Path("docs") / out.name.replace("final_local_", "author-final-")
 dest.mkdir()
@@ -43,7 +47,7 @@ for name in ("environment.txt", "configure.log", "build.log", "ctest.log", "bina
 with (dest/"binary_200/capacity.csv").open() as f:
     counts = Counter(r["status"] for r in csv.DictReader(f))
 status = f"54 次中通过 {counts['pass']}，超时 {counts['timeout']}，RSS 超预算或未知 {counts['rss_exceeded_or_unknown']}。"
-report = ["# 作者电脑仿真记录", "", f"受测提交 `{sha}`，开始时间 {(dest/'environment.txt').read_text().splitlines()[0]}。",
+report = ["# 作者电脑仿真记录", "", f"构建与回归提交 `{built}`，采集提交 `{sha}`，开始时间 {(dest/'environment.txt').read_text().splitlines()[0]}。",
           "环境和日志副本隐去主机名及本地路径。原始文件保留在本机。",
           "200 节点二值，种子 42–44，各重复 2 次。30 秒进程超时，256 MiB RSS 预算。", status, "",
           "| 策略 | 方法 | 通过/尝试 | 核心中位 ms | index 有效对数 | index / 方法中位比 |",
