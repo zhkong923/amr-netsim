@@ -6,6 +6,8 @@ AMRNetSim is a course project exploring packet-level wireless network simulation
 
 ## Current status (v2.0 final acceptance; legacy modes retained)
 
+交付入口见[中文技术报告候选稿](docs/final-report.md)、[数据复核](docs/final-evidence.md)和[Ubuntu 验收命令](docs/final-local-acceptance.md)。
+
 Final development handoff: [AGENTS.md](AGENTS.md), [Chinese project handoff and evidence map](docs/final-handoff.md), and [author-computer acceptance checklist](docs/final-local-acceptance.md). The final algorithms and controlled external studies are archived; author-computer final acceptance and course delivery remain pending. Do not infer physical RF calibration or full Wi-Fi equivalence.
 
 The [fixed research roadmap](docs/research-roadmap.md) records the teacher's five requirements, scope and acceptance gates. See [propagation and external-reference audit](docs/validation-v1.1.md) for reproducible validation (18/18 tests, 67 ns-3 reference comparisons, up to 2000 nodes in the author's bounded CLI stress test). The [v1.2 application and mechanism study](docs/research-v1.2.md) tests nearby-peer reception and certificate capacity. The [v1.2 technical report](docs/report-v1.2.md) consolidates the course project results and limitations.
@@ -53,7 +55,7 @@ diagnostics, blockage associations and indexed/cache geometry counts, and export
 actual run results. See [Chinese demonstration and interpretation guide](docs/workbench-v1.6.md).
 The original scenario editor and replay remain available.
 
-v2.0 consolidation (in progress): [cross-feature correctness and revised capacity](docs/consolidation-v2.0.md). The reliable warehouse workload now has a bounded streaming capacity benchmark with a policy-independent nearby-peer denominator, separate ACK counters and explicit timeout evidence. The 2000-node v1.1 result is not transferable to this workload.
+v2.0 consolidation (historical increments): [cross-feature correctness and revised capacity](docs/consolidation-v2.0.md). The reliable warehouse workload now has a bounded streaming capacity benchmark with a policy-independent nearby-peer denominator, separate ACK counters and explicit timeout evidence. The 2000-node v1.1 result is not transferable to this workload.
 
 The second consolidation increment adds [indexed cumulative attenuation and mechanism ablation](docs/material-index-v2.0.md). In material mode, indexed geometry methods now enumerate all potentially crossed objects with the BVH, recomputing exact chord lengths in original object order. Use --material-scan to isolate that optimization; the benchmark reports separate material chord and box operation counts. No changes to RF coefficients or binary-mode behavior.
 
@@ -198,7 +200,7 @@ The fifth v2.0 consolidation increment adds [external propagation evidence and c
 
 本项目用仿真研究给定遮挡条件下的通信变化。固定损耗和单位长度损耗均为假设参数。现场测量协议留作后续研究，本次项目不估计真实金属的穿透率，也不预测具体仓库的覆盖范围。
 
-在 Ubuntu 24.04 安装 build-essential、cmake、pkg-config、libns3-dev、libgsl-dev 和 python3-dev 后，从仓库根目录运行 `bash scripts/check_ns3.sh`。脚本在 benchmarks 下新建目录，记录版本和测试日志，检查 67 条共同距离域内的组合功率与 360 条独立链路收包判定。只有两项实际对照都通过时才会打印 External checks passed。缺少 ns-3、未运行或记录不完整均视作失败。详细范围见[外部验证说明](docs/external-evidence-v2.0.md)。
+在 Ubuntu 24.04 安装 build-essential、cmake、pkg-config、libns3-dev、libgsl-dev 和 python3-dev 后，从仓库根目录运行 `bash scripts/check_ns3.sh`。脚本在 benchmarks 下新建目录，记录版本和测试日志，检查 67 条共同距离域内的组合功率与 360 条独立链路收包判定。External checks passed 仅表示这两项通过。脚本还会继续运行多节点竞争和 MAC 敏感性实验，完整执行状态以最终退出码为准。作者收尾无需重跑该矩阵。缺少 ns-3、未运行或记录不完整均视作失败。详细范围见[外部验证说明](docs/external-evidence-v2.0.md)。
 
 对照中的附加损耗由实验预设。即使全部通过，结论也只覆盖这些受控条件，不代表多节点竞争、时延分布或材料参数得到验证。
 

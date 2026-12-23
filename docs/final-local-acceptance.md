@@ -2,28 +2,22 @@
 
 目标：赶12月25日汇报。这里是操作方案，**不是已完成验收记录**。
 服务器负责审查及必要修复，作者本机完成最终性能和浏览器验证。
-先确认服务器的最终提交已合入、无未提交工作；不要运行中途更新代码。
-以下示例命令在仓库根目录运行，路径不得覆盖旧结果。所有实验均为仿真，不是金属实物射频测量。
+使用已核对 SHA 的候选提交，或经作者确认合入后使用相同内容的干净版本。实验过程中不更新代码。
+以下命令在仓库根目录按顺序运行，使用同一 Bash 终端。所有实验均为仿真。
 
 ## A. 确认环境、编译和回归（必须）
 
+需要 Git、build-essential、cmake、python3，建议安装 nodejs 以覆盖 JS 辅助测试。
+脚本创建独立目录，记录环境、干净构建、回归并生成四个离线 HTML。若失败先查日志，保留原目录。
+
 ```bash
-cd ~/amr-netsim
 git status --short
-git pull --ff-only
-set -o pipefail
-OUT="benchmarks/final_local_$(date +%Y%m%d_%H%M%S)"
-mkdir -p "$OUT"
-{ date -Is; git rev-parse HEAD; git status --short; uname -a; lscpu; free -h; g++ --version; cmake --version; python3 --version; } | tee "$OUT/environment.txt"
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release 2>&1 | tee "$OUT/configure.log"
-cmake --build build -j 2>&1 | tee "$OUT/build.log"
-ctest --test-dir build --output-on-failure --no-tests=error 2>&1 | tee "$OUT/ctest.log"
+git rev-parse HEAD
+OUT=$(bash scripts/final_local.sh) && echo "$OUT"
 ```
 
-每步成功后才执行下一步；有未提交文件先自行确认，不执行破坏性命令。
-预期至少现有31项通过（以最终代码实际测试数为准），不允许把跳过/失败写成通过。
-若缺依赖：`sudo apt install build-essential cmake python3`；Node若可用则运行JS相关辅助测试，
-真实浏览器另行验收。确认 Release 构建，运行性能时不要同时启动大量任务。
+**仅当输出“回归和导出完成”时**，在当前终端继续。重新开终端时按实际路径设置 OUT。
+核对 31 项全部通过，无跳过，缺 Node 时记录 JS 辅助测试 NOT RUN。真实浏览器仍须独立验收。
 
 ## B. 代表性性能实验（必须，先跑第一项）
 
@@ -32,23 +26,29 @@ ctest --test-dir build --output-on-failure --no-tests=error 2>&1 | tee "$OUT/cte
 运行时应保持接电、稳定负载，记录实际环境；超时保留。不要将运行时间与CI的不同CPU混合。
 
 ```bash
+set -o pipefail
+: "${OUT:?先设置 A 步生成的目录}"
+BENCH="$OUT/build/amr_benchmark"
 # 200节点二值损耗：同一BVH index、witness、full，三种业务，3 seeds × 2 repeats，54次。
-python3 scripts/final_study.py --block binary_200 --out "$OUT/binary_200" 2>&1 | tee "$OUT/binary_200.log"
+python3 scripts/final_study.py --exe "$BENCH" --block binary_200 --out "$OUT/binary_200" 2>&1 | tee "$OUT/binary_200.log" &&
+python3 scripts/summarize_final_study.py --root "$OUT" --blocks binary_200 --out "$OUT/summary.csv" &&
+cat "$OUT/summary.csv"
 ```
 
-时间不足时先改用下列较小核心验证（不要与上面当作同一批，独立目录；18次，
-仅可靠单播，仍用3 seeds × 2 repeats）：
+汇总成功只表示数据可解释。核对原始 status、总次数和通过数，报告每项 pairs，不能把超时算通过。
+时间不足时保留上方 OUT、BENCH 和 pipefail 设置，跳过 54 次命令，改用下列较小核心验证（不要与上面当作同一批，独立目录；18次，
+仅可靠单播，仍用3 seeds × 2 repeats，单独核对 CSV，不能套用 54 次汇总器）：
 
 ```bash
-python3 scripts/application_capacity.py --nodes 200 --seeds 42 43 44 --conditions base --policies local_ack \
+python3 scripts/application_capacity.py --exe "$BENCH" --nodes 200 --seeds 42 43 44 --conditions base --policies local_ack \
     --variants index witness_cache witness_swept10_fast_shared_power --repeats 2 --timeout 30 --rss-mib 256 \
     --out "$OUT/binary_200_focus" 2>&1 | tee "$OUT/binary_200_focus.log"
 ```
 
 可选（仅有时间才执行，优先累计材料200，再考虑500；历史CI已提供完整矩阵）：
 ```bash
-python3 scripts/final_study.py --block material_200 --out "$OUT/material_200" 2>&1 | tee "$OUT/material_200.log"
-python3 scripts/final_study.py --block binary_500 --out "$OUT/binary_500" 2>&1 | tee "$OUT/binary_500.log"
+python3 scripts/final_study.py --exe "$BENCH" --block material_200 --out "$OUT/material_200" 2>&1 | tee "$OUT/material_200.log"
+python3 scripts/final_study.py --exe "$BENCH" --block binary_500 --out "$OUT/binary_500" 2>&1 | tee "$OUT/binary_500.log"
 ```
 
 保存每块的 environment.txt、runs/capacity.csv、场景及日志；capacity脚本路径为输出目录的 capacity.csv。
@@ -60,10 +60,9 @@ fingerprint一致。timeout/RSS失败不是0秒、不能算虚构比值，亦不
 
 ## C. 真实浏览器验收（必须）
 
-另开终端：
+同一终端结束性能实验后执行，浏览器验收完按 Ctrl+C 退出。
 ```bash
-cd ~/amr-netsim
-python3 scripts/workbench.py
+python3 scripts/workbench.py --exe "$OUT/build/amr_scenario" --runs "$OUT/workbench"
 ```
 浏览器打开 http://127.0.0.1:8765/ 。无需公开服务器或绑定外网。
 - [ ] 载入 crossing、warehouse；运行成功且逐包一致、回放/暂停/拖动时间，能看出遮挡、成功与失败。
@@ -83,7 +82,7 @@ python3 scripts/workbench.py
 ## D. 外部参考（已有CI，不是本地必跑）
 
 曾在ns-3.41完成实际传播、孤立、竞争、匹配尝试上限实验，均有归档。
-若源码改动涉及外部验证域，必须复跑相关实验。仅当本机ns-3.41可用且需要时：
+注意下方脚本会重跑竞争及 MAC 研究矩阵，本次仅改导出和汇总，跳过 D。若源码改动涉及外部验证域，必须复跑相关实验。仅当本机ns-3.41可用且需要时：
 ```bash
 pkg-config --modversion ns3-wifi
 # 需要libns3-dev libgsl-dev pkg-config；仅3.41
@@ -97,3 +96,27 @@ bash scripts/check_ns3.sh "$OUT/ns3"
 或在仓库专门的 docs/author-final-YYYYMMDD/ 归档（不要提交 build、整个 traces、密钥、
 其他个人信息或大文件）。明确提交 hash、实验时间、测试状态、失败/超时。
 全部关键验收通过后再宣布候选版本可交付，用户确认后发布版本。
+
+### 回传清单与复现
+
+记录实际日期、主机、SHA、浏览器版本。逐项标注 PASS / FAIL / NOT RUN，附失败步骤和截图。可复制下表。
+
+| 项目 | 状态 | 数据或附件 |
+|---|---|---|
+| Release、CTest、Node | NOT RUN | environment.txt、configure.log、build.log、ctest.log |
+| 200 节点二值 | NOT RUN | 原始 capacity.csv、summary.csv、日志、各方法完成/超时/RSS 失败及有效配对数 |
+| 穿越、仓库、暂停、拖动、编辑及错误反馈 | NOT RUN | 场景源码、截图 |
+| 材料、ACK、DCF 同步与错峰 | NOT RUN | 参数、结果截图 |
+| 12 节点六组、诊断、CSV | NOT RUN | results.csv、截图 |
+| 竞争归档、预设、CSV、控制台及布局 | NOT RUN | 浏览器版本、截图 |
+| 彩排及离线备用 | NOT RUN | 本次目录的 crossing.html、warehouse.html 可直接打开 |
+
+彩排先在 crossing.amr 定位 1.8–2.1 s 的弱信号包，接着在应用实验中以 seed 42 对照
+tight_margin 与 tight_margin_open。最后展示已生成的 200 节点表，不现场跑性能。
+可用下列命令打包标准 54 次流程的小文件，另附筛选过的截图和下载 CSV。
+原始目录完整保留，分享前检查环境信息与日志隐私。
+
+```bash
+tar -czf "$OUT/records.tar.gz" -C "$OUT" environment.txt configure.log build.log ctest.log \
+    binary_200.log binary_200/environment.txt binary_200/runs/capacity.csv summary.csv
+```
