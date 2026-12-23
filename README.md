@@ -2,7 +2,7 @@
 
 工业仓库里的移动机器人既要发送状态，也可能遮挡其他机器人的无线链路。AMRNetSim 用二维分段轨迹和单跳离散事件仿真，解释一个包为什么丢失，以及如何减少重复的遮挡计算。
 
-**v2.0 候选版** · 孔正浩 · 计算机网络课程设计 · 作者电脑性能已归档，现场浏览器验收与彩排待完成。
+**v2.0 候选版** · 孔正浩 · 计算机网络课程设计 · 作者电脑性能已归档，[服务器 Chromium 验收通过](docs/workbench-rc/README.md)，作者电脑浏览器验收与彩排待完成。
 
 [技术报告](docs/final-report.md) · [演示与离线备用](docs/demo.md) · [实验数据索引](docs/final-evidence.md) · [本机验收](docs/final-local-acceptance.md)
 
@@ -26,6 +26,8 @@ python3 scripts/workbench.py
 | 货架是否改变近邻递交率 | [应用实验](http://127.0.0.1:8765/experiments)，12 台、种子 42，比较低信号裕量下有无货架 |
 | 为什么可靠单播仍可能超时 | [可靠单播](http://127.0.0.1:8765/?preset=reliable_lab)，对照数据递交与反向 ACK |
 | 和 ns-3.41 有何差异 | [首轮竞争归档](http://127.0.0.1:8765/contention)及[匹配重试上限的后续研究](docs/mac-sensitivity-v2.0.md) |
+
+[![定位机器人穿越时的首个弱信号包](docs/workbench-rc/crossing.png)](docs/demo.md)
 
 ## 相同网络结果下的计算成本
 

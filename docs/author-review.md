@@ -2,7 +2,7 @@
 
 ## 本轮复核入口
 
-[本机数据](author-final-20261224_010211_LhYQIc/README.md)已归档，**无需重复执行采集**。请在 `review/author-dec25` 查看更新后的[报告](final-report.md)和[独立复算命令](final-evidence.md)，以 `acceptance/author-dec25` 的结果提交 `640b1e6370df7c2b8ecaf8f4e8059e8a2bb290e0` 为原始证据。构建与采集提交差异见报告第 6 节。当前只复核研究和实验部分，浏览器与彩排按作者决定延期。
+[本机数据](author-final-20261224_010211_LhYQIc/README.md)已归档，**无需重复执行采集**。请在 `review/author-dec25` 查看更新后的[报告](final-report.md)和[独立复算命令](final-evidence.md)，以 `acceptance/author-dec25` 的结果提交 `640b1e6370df7c2b8ecaf8f4e8059e8a2bb290e0` 为原始证据。构建与采集提交差异见报告第 6 节。作者已反馈研究提交 `81f14878a41151692724a4840f335b26eff3981b` 独立复核通过。后续候选界面见[服务器验收](workbench-rc/README.md)，作者电脑浏览器与彩排仍需单独记录。
 
 ## 在 Ubuntu 24.04 执行（留作复现）
 

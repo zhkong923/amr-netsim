@@ -13,6 +13,8 @@ python3 scripts/audit_contention.py docs/contention-run-51295239744 --out "$CHEC
 cmp "$CHECK/contention.csv" docs/contention-run-51295239744/summary.csv
 ```
 
+[候选版工作台验收](workbench-rc/README.md)单列服务器截图和六组快速对照，不并入作者电脑性能结果。
+
 ## 作者电脑归档复核
 
 [作者原始记录](author-final-20261224_010211_LhYQIc/README.md)收录于 `640b1e6370df7c2b8ecaf8f4e8059e8a2bb290e0`。按报告第 6 节区分原构建和采集脚本版本。以下只复算已提交结果，包含两次提交的差异清单和跨主机逻辑字段核对。
