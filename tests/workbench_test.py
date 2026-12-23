@@ -75,6 +75,12 @@ with tempfile.TemporaryDirectory() as tmp:
         peer_result = json.loads(request(url + "/api/run", peer, headers))
         assert peer_result["nodes"] == 12 and peer_result["events"] == 2112
         assert "delivery_mismatches=0,same_schedule=1" in peer_result["log"]
+        assert "ns-3 多节点对照" in html
+        assert "三节点受控通信" in request(url+"/contention").decode()
+        assert len(request(url+"/contention/summary.csv").splitlines())==17
+        assert len(request(url+"/contention/metrics.csv").splitlines())==161
+        assert '$("preset").value="contention_hidden_sync"' in request(url+"/?preset=contention_hidden_sync").decode()
+        assert '$("preset").value="warehouse"' in request(url+"/?preset=invalid").decode()
         from validate_ns3_contention import CASES, scene as contention_scene
         for name, hidden, offset, period in CASES:
             preset = "contention_"+name

@@ -207,3 +207,13 @@ completed-pair mismatches. The full binary profile gives 5.95x median
 speedup against pure BVH at 200-node reliable local unicast; cumulative
 material reliable completes 6/6 at 200 nodes but 0/3 at 500 nodes within
 30 s / 256 MiB. These bounds apply to the specified workload.
+
+### v2.0 multi-node external behavior
+The [multi-node comparison](docs/contention-validation-v2.0.md) covers
+160 controlled paired ns-3.41 runs, 64,000 offered copies and explicitly
+reports divergences in hidden-terminal and synchronous contention
+behavior. Both models recover on 2.5 ms staggering and exhibit severe
+timeliness degradation in visible heavy traffic. The workbench links
+to archived external comparison tables and eight editable broadcast
+presets; it never labels AMR replay as a live ns-3 result. Current
+AMR MAC remains a simplified model.

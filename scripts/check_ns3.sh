@@ -27,3 +27,4 @@ python3 scripts/audit_external.py "$out"
 
 python3 scripts/validate_ns3_contention.py --exe "$build/amr_scenario" \
   --ns3-probe "$build/contention_probe" --out "$out/contention"
+python3 scripts/audit_contention.py "$out/contention" --out "$out/contention/summary.csv"

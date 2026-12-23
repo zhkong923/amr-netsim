@@ -9,7 +9,7 @@ import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 from replay import build
 from study_workbench import plan, start_state, execute
@@ -70,13 +70,21 @@ class Handler(BaseHTTPRequestHandler):
             return
         route = urlsplit(self.path).path
         if route == "/":
+            preset = parse_qs(urlsplit(self.path).query).get("preset", ["warehouse"])[0]
+            if preset not in PRESETS: preset = "warehouse"
             html = (ROOT / "viewer/workbench.html").read_text(encoding="utf-8")
-            self.send_bytes(200, html.replace("__WORKBENCH_TOKEN__", self.server.token).encode(),
+            self.send_bytes(200, html.replace("__WORKBENCH_TOKEN__", self.server.token).replace("__WORKBENCH_PRESET__", preset).encode(),
                             "text/html; charset=utf-8")
         elif route == "/experiments":
             html = (ROOT / "viewer/experiments.html").read_text(encoding="utf-8")
             self.send_bytes(200, html.replace("__WORKBENCH_TOKEN__", self.server.token).encode(),
                             "text/html; charset=utf-8")
+        elif route == "/contention":
+            self.send_bytes(200, (ROOT / "viewer/contention.html").read_bytes(), "text/html; charset=utf-8")
+        elif route in ("/contention/metrics.csv", "/contention/summary.csv"):
+            name = route.rsplit("/", 1)[-1]
+            self.send_bytes(200, (ROOT / "docs/contention-run-51295239744" / name).read_bytes(),
+                            "text/csv; charset=utf-8", download=name)
         elif route.startswith("/api/study/"):
             self.get_study(route)
         elif route.startswith("/api/preset/") and route.rsplit("/", 1)[-1] in PRESETS:

@@ -85,3 +85,12 @@ Field measurements remain optional future calibration. Report imposed attenuatio
 Ubuntu 24.04 [run 50797956872](https://github.com/zhkong923/amr-netsim/actions/runs/50797956872) completed the pending ns-3.41 isolated reference. All 28 tests passed, 67 shared powers matched and no delivery differences occurred across 360 copies. See [archived evidence](external-evidence-v2.0.md).
 
 v2.0 final algorithm/capacity consolidation: [controlled study](final-study-v2.0.md), 516 cloud attempts (503 pass and 13 timeout), 216 independent development rerun attempts passed. All completed equal-workload records agree. Full binary profiles completed 500 reliable nodes repeatedly; cumulative material profiles completed 200 reliable nodes repeatedly, with 500 reliable timeouts retained. Multi-node external behavior and final delivery remain open. Original model defaults preserved; recommended large-workload profiles documented.
+
+v2.0 multi-node reference: [contention study](contention-validation-v2.0.md).
+160 paired runs with complete 64,000 sink copies, 40,000 initial records
+reproduced exactly in the diagnostic follow-up. Strong quantitative
+differences in synchronized broadcast and hidden unicast retained and
+diagnosed with PHY starts; stagger/visible overload trends align.
+This closes the scoped external behavior evidence gate, not full
+802.11 equivalence. Workbench archived comparison and replay presets
+added; final release/course delivery remains separate.
