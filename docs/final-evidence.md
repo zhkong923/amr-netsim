@@ -1,6 +1,6 @@
 # 交付数据索引与复核
 
-[技术报告](final-report.md)中的计时均来自历史 CI。以下命令只读归档，输出写入新临时目录，不启动研究实验。
+[技术报告](final-report.md)分别列出作者 Ubuntu 24.04 的 200 节点二值实验与历史 CI 结果。以下命令只读归档，输出写入新临时目录，不启动研究实验。
 
 ```bash
 set -eo pipefail
@@ -12,6 +12,38 @@ python3 scripts/audit_external.py docs/ns3-run-50797956872
 python3 scripts/audit_contention.py docs/contention-run-51295239744 --out "$CHECK/contention.csv"
 cmp "$CHECK/contention.csv" docs/contention-run-51295239744/summary.csv
 ```
+
+## 作者电脑归档复核
+
+[作者原始记录](author-final-20261224_010211_LhYQIc/README.md)收录于 `640b1e6370df7c2b8ecaf8f4e8059e8a2bb290e0`。按报告第 6 节区分原构建和采集脚本版本。以下只复算已提交结果，包含两次提交的差异清单和跨主机逻辑字段核对。
+
+```bash
+set -eo pipefail
+REC=docs/author-final-20261224_010211_LhYQIc
+CHECK=$(mktemp -d)
+git diff --name-only 6b2dabb a26a41e
+bash scripts/check_ctest.sh "$REC/ctest.log"
+python3 scripts/summarize_final_study.py --root "$REC" --blocks binary_200 --out "$CHECK/author.csv"
+cmp "$REC/summary.csv" "$CHECK/author.csv"
+PYTHONPATH=scripts python3 - "$REC" docs/final-study-50856279423 <<'PY'
+import csv, sys
+from pathlib import Path
+from application_capacity import LOGICAL
+def rows(root):
+    with (Path(root)/"binary_200/capacity.csv").open() as f:
+        data = list(csv.DictReader(f))
+    keys = ("nodes", "condition", "policy", "seed", "repeat", "variant")
+    groups = {tuple(r[k] for k in keys): tuple(r[k] for k in LOGICAL) for r in data}
+    if len(data) != 54 or len(groups) != 54 or any(r["status"] != "pass" for r in data):
+        raise SystemExit("unexpected matrix or status")
+    return groups
+if rows(sys.argv[1]) != rows(sys.argv[2]):
+    raise SystemExit("logical outcomes differ")
+print("54/54 matching logical records")
+PY
+```
+
+本次逐行核对 binary_200.log、capacity.csv 和六对耗时比，重新生成的汇总表与归档逐字节一致。用场景生成器按种子 42、43、44 重新枚举近邻需求，分别为 12258、12257、12259，与所有记录一致。保留[浏览器清单](author-final-20261224_010211_LhYQIc/browser.md)的九项 NOT RUN。
 
 ## 表格数据与选取条件
 

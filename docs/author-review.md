@@ -1,6 +1,10 @@
 # 作者电脑执行与原项目 GPT 复核
 
-## 在 Ubuntu 24.04 执行
+## 本轮复核入口
+
+[本机数据](author-final-20261224_010211_LhYQIc/README.md)已归档，**无需重复执行采集**。请在 `review/author-dec25` 查看更新后的[报告](final-report.md)和[独立复算命令](final-evidence.md)，以 `acceptance/author-dec25` 的结果提交 `640b1e6370df7c2b8ecaf8f4e8059e8a2bb290e0` 为原始证据。构建与采集提交差异见报告第 6 节。当前只复核研究和实验部分，浏览器与彩排按作者决定延期。
+
+## 在 Ubuntu 24.04 执行（留作复现）
 
 接电、关闭其他重负载任务。在候选提交的独立干净工作区执行下方命令。
 它一次完成[本机清单](final-local-acceptance.md)的 A 和 B 标准块。请勿再按 A、B 重复执行。
