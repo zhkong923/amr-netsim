@@ -119,6 +119,9 @@ def load_trace(directory):
             raise ValueError("summary and delivery counts disagree")
         if int(r["pending_copies"]) != 0 or int(r["intended_copies"]) != len(events):
             raise ValueError("replay requires fully resolved receiver copies")
+        if (int(r.get("unfinished_packets", 0)) != 0 or
+                int(r["completed"]) + int(r["queue_dropped_packets"]) != int(r["generated"])):
+            raise ValueError("replay requires fully resolved packets")
     reference, trace_method = summary[0]["method"], summary[1]["method"]
     if manifest.get("reference_method", reference) != reference or manifest.get("trace_method", trace_method) != trace_method:
         raise ValueError("manifest and summary method labels disagree")

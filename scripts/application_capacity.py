@@ -67,6 +67,10 @@ FIELDS = ("nodes", "seed", "condition", "policy", "method", "variant", "repeat",
 
 def decode(stdout, row, code, rss_mib, expected_generated):
     data, = csv.DictReader(io.StringIO(stdout))
+    return audit_metrics(data, row, code, rss_mib, expected_generated)
+
+
+def audit_metrics(data, row, code, rss_mib, expected_generated):
     if any(data[k] != str(row[k]) for k in ("nodes", "seed", "method")):
         raise ValueError("row identity mismatch")
     row.update({k: data[k] for k in FIELDS if k in data and k not in

@@ -9,7 +9,7 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 from statistics import median
-from application_capacity import LOGICAL
+from application_capacity import ACK, LOGICAL, VARIANTS, audit_metrics
 from final_study import BLOCKS, SEEDS
 
 FIELDS = ("block", "nodes", "condition", "policy", "variant", "attempts",
@@ -27,6 +27,26 @@ def ratio_stats(vals):
     return (median(vals), min(vals), max(vals)) if vals else ("", "", "")
 
 
+def check_pass(row, n):
+    # Reapply the runner audit to archived data. Non-ACK runs have empty
+    # placeholders for columns absent from the benchmark's native output.
+    meta = dict(nodes=n, seed=row["seed"], condition=row["condition"], policy=row["policy"],
+                variant=row["variant"], method=VARIANTS[row["variant"]][0],
+                expected_copies=int(row["expected_copies"]), expected_local=int(row["expected_local"]))
+    data = {k: row[k] for k in (*LOGICAL, "nodes", "seed", "method", "wall_ms", "peak_rss_kib",
+            "sweep_ms", "candidate_ms", "fast_bvh", "shared_channel_sum", "binary_power_cache",
+            "power_cache_hits", "power_cache_misses", "material_chord_tests", "material_box_tests")
+            if k not in ACK or row[k] != ""}
+    factor = n-1 if row["policy"] == "broadcast" else 1
+    generated, remainder = divmod(meta["expected_copies"], factor)
+    if (remainder or not row["fingerprint"] or float(row["sim_seconds"]) != 5 or
+            audit_metrics(data, meta, 0, 256, generated) != "pass"):
+        raise ValueError("invalid completed attempt")
+    for key in ("local_pdr", "local_timely_ratio"):
+        if (float(row[key]) if row[key] else None) != meta.get(key):
+            raise ValueError(f"inconsistent {key}")
+
+
 def summarize(block, path):
     n, conditions, policies, variants, repeats, timeout = BLOCKS[block]
     groups = defaultdict(dict)
@@ -38,7 +58,7 @@ def summarize(block, path):
                     or float(r["timeout_s"]) != timeout
                     or float(r["rss_limit_mib"]) != 256
                     or r["status"] not in ("pass", "timeout", "rss_exceeded_or_unknown")
-                    or r["paired_status"] == "mismatch"):
+                    or r["paired_status"] not in ("match", "not_comparable")):
                 raise ValueError(f"{block}: invalid attempt {key}")
             groups[key][r["variant"]] = r
     expected = {(str(seed), str(rep), c, p) for seed in SEEDS for rep in range(repeats)
@@ -49,9 +69,13 @@ def summarize(block, path):
     # groups where a slower variant timed out.
     refs = {}
     for (seed, rep, c, p), group in groups.items():
+        complete = len(group) > 1 and all(r["status"] == "pass" for r in group.values())
         for row in group.values():
+            if row["paired_status"] != ("match" if complete else "not_comparable"):
+                raise ValueError(f"{block}: inconsistent pair status")
             if row["status"] != "pass":
                 continue
+            check_pass(row, n)
             fingerprint = tuple(row[k] for k in LOGICAL)
             ref = (seed, c, p)
             if refs.setdefault(ref, fingerprint) != fingerprint:
@@ -92,13 +116,20 @@ def summarize(block, path):
     return results
 
 
+def capacity_path(folder):
+    paths = [p for p in (folder/"capacity.csv", folder/"runs/capacity.csv") if p.is_file()]
+    if len(paths) != 1:
+        raise ValueError(f"expected exactly one capacity.csv under {folder}")
+    return paths[0]
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--root", type=Path, required=True, help="Directory containing BLOCK/capacity.csv")
+    p.add_argument("--root", type=Path, required=True, help="Directory containing BLOCK/runs/capacity.csv or BLOCK/capacity.csv")
     p.add_argument("--blocks", nargs="+", choices=BLOCKS, default=list(BLOCKS))
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
-    rows = [r for b in a.blocks for r in summarize(b, a.root/b/"capacity.csv")]
+    rows = [r for b in a.blocks for r in summarize(b, capacity_path(a.root/b))]
     with a.out.open("x", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS)
         writer.writeheader()

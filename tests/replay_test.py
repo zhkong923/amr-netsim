@@ -48,6 +48,18 @@ with tempfile.TemporaryDirectory() as root:
         summary_path = trace / "summary.csv"
         with summary_path.open() as f:
             rows = list(csv.DictReader(f))
+        rows[1]["unfinished_packets"] = "1"
+        with summary_path.open("w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        try:
+            load_trace(trace)
+        except ValueError as e:
+            assert "resolved packets" in str(e)
+        else:
+            raise AssertionError("unfinished sender accepted")
+        rows[1]["unfinished_packets"] = "0"
         rows[0]["received_copies"] = str(received + 1)
         with summary_path.open("w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=list(rows[0]))
