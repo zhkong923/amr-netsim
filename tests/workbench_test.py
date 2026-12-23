@@ -75,6 +75,19 @@ with tempfile.TemporaryDirectory() as tmp:
         peer_result = json.loads(request(url + "/api/run", peer, headers))
         assert peer_result["nodes"] == 12 and peer_result["events"] == 2112
         assert "delivery_mismatches=0,same_schedule=1" in peer_result["log"]
+        from validate_ns3_contention import CASES, scene as contention_scene
+        for name, hidden, offset, period in CASES:
+            preset = "contention_"+name
+            assert f'value="{preset}"' in html
+            actual = request(url+"/api/preset/"+preset).decode()
+            assert actual.split("\n",1)[1] == contention_scene(hidden,offset,period,False,42)
+        hidden = request(url+"/api/preset/contention_hidden_sync")
+        hidden_result = json.loads(request(url+"/api/run",hidden,headers))
+        assert hidden_result["nodes"]==3 and "delivery_mismatches=0,same_schedule=1" in hidden_result["log"]
+        import csv
+        with (pathlib.Path(tmp)/hidden_result["run"]/"trace/deliveries.csv").open() as f:
+            sink=[r for r in csv.DictReader(f) if r["receiver"]=="1"]
+        assert len(sink)==400 and not any(r["outcome"]=="received" for r in sink)
         node = shutil.which("node")
         if node:
             test_html = pathlib.Path(tmp) / "workbench.html"

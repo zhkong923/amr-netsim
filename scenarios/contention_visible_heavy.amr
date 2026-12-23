@@ -1,0 +1,26 @@
+# Common sink is robot 1. Synthetic loss, seed 42, broadcast.
+map 14 12
+duration 4
+sample 0.01
+set seed 42
+set bitrate_bps 6000000
+set tx_dbm 20
+set reference_db 40
+set exponent 2
+set sensitivity_dbm -70
+set cca_dbm -82
+set noise_dbm -95
+set sinr_threshold_db 10
+set slot_ns 9000
+set difs_slots 4
+set cw 15
+set waiting_capacity 1000
+set ack_enabled 0
+set retry_limit 3
+set mobile_loss_db 0
+set static_loss_db 65
+robot 0 0.1 2 2
+robot 1 0.1 7 10
+robot 2 0.1 12 2
+traffic 0 broadcast 0.999999999750 0.000499999750 200 256
+traffic 2 broadcast 0.999999999750 0.000499999750 200 256

@@ -54,3 +54,18 @@ Reproduce on Ubuntu 24.04 with ns-3.41 installed:
 and isolated checks. For a standalone AMR smoke run without ns-3,
 `python3 scripts/validate_ns3_contention.py --seeds 42 --out benchmarks/contention_smoke`;
 external fields are blank and marked not_run.
+
+## Follow-up diagnostics (after first external run)
+
+The initial run completed all 100 pairs. It revealed a sharp divergence
+for idle, exactly synchronous, visible broadcast: AMR averaged 94.15%
+delivery, ns-3 zero. Hidden synchronous unicast also diverged markedly
+(49.88% vs 100%). Preserve that result. To investigate phase sensitivity
+without changing MAC defaults or selecting only favorable cases, extend
+the matrix with three labeled diagnostic conditions: visible and hidden
+50 us offsets, plus visible 2.5 ms offset. Repeat the original five
+conditions with unchanged offered workload and seeds. Capture actual first
+PHY transmission times in ns-3 and first data starts in AMR; check the
+source timestamps rather than inferring starts from offered packet times.
+This follow-up is post-hoc, not a pre-registered confirmation. No runtime
+speedup or absolute quantitative equivalence is inferred.

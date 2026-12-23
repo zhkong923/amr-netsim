@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as folder:
     run(Path(sys.argv[1]),None,out,[42])
     with (out/"metrics.csv").open() as f:
         rows=list(csv.DictReader(f))
-    assert len(rows)==10 and all(r["ns3_status"]=="not_run" and not r["ns3_pdr"] for r in rows)
+    assert len(rows)==16 and all(r["ns3_status"]=="not_run" and not r["ns3_pdr"] for r in rows)
     values={(r["case"],int(r["unicast"])):r for r in rows}
     def value(case,policy,key): return float(values[case,policy][key])
     for policy in (0,1):

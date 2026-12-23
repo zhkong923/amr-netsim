@@ -20,7 +20,9 @@ PRESETS = {"warehouse": ROOT / "scenarios/warehouse.amr",
            "crossing": ROOT / "scenarios/crossing.amr",
            "material_lab": ROOT / "scenarios/material_lab.amr",
            "reliable_lab": ROOT / "scenarios/reliable_lab.amr",
-           "peer_warehouse": ROOT / "scenarios/peer_warehouse.amr"}
+           "peer_warehouse": ROOT / "scenarios/peer_warehouse.amr",
+           **{f"contention_{name}": ROOT / f"scenarios/contention_{name}.amr"
+              for name in ("visible_sync", "hidden_sync", "hidden_stagger", "visible_heavy", "hidden_heavy", "visible_offset50", "hidden_offset50", "visible_stagger")}}
 
 
 class Workbench(ThreadingHTTPServer):
