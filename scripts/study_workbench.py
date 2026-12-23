@@ -1,7 +1,6 @@
 """Bounded application-study jobs for the loopback-only workbench."""
 import json
 import time
-from pathlib import Path
 
 from application_study import CONDITIONS, POLICIES, Warehouse, run_case, write_rows
 

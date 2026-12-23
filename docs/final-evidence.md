@@ -49,7 +49,7 @@ PY
 
 | 内容 | 数据源 | 筛选和统计 |
 |---|---|---|
-| 穿越场景 | 本次验收目录 crossing/deliveries.csv | 横轴 generated_ns，纵轴 power_dbm，按 mobile_blocked 与 outcome 核对。功率实际取 tx_start_ns 时刻 |
+| 穿越场景 | [服务器逐包记录](server-regression-f661b95/crossing-deliveries.csv) | 横轴 generated_ns，纵轴 power_dbm，按 mobile_blocked 与 outcome 核对。功率实际取 tx_start_ns 时刻 |
 | 同基线配对 | [summary.csv](final-study-50856279423/summary.csv) | binary_200，comparison=index，分别取 witness_cache 和 witness_swept10_fast_shared_power 的 pairs、median_speedup。index 自身用空 comparison 行。median_ms 除以 1000 |
 | 机制消融 | 同表 binary_ablation | local_ack，分别取 index 对 split_cache、split_cache 对 witness_cache 的中位耗时比 |
 | 完成能力 | 同表 binary_200、material_200、binary_500、material_500 | 每块每策略只取一次 full，累计模式为 witness_swept10_candidates250_fast_shared。passes/attempts、timeouts、rss_failures、peak_rss_kib。重复的 comparison 行不能累加 |
