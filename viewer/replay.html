@@ -6,18 +6,18 @@
     <title>AMRNetSim · 通信回放</title>
     <style>
       :root {
-        color-scheme: dark;
-        --bg: #0b1220;
-        --panel: #111c2e;
-        --line: #29384e;
-        --text: #e2e8f0;
-        --muted: #95a6bd;
-        --cyan: #5eead4;
-        --green: #34d399;
-        --amber: #fbbf24;
-        --red: #fb7185;
-        --purple: #c084fc;
-        --gray: #94a3b8;
+        color-scheme: light;
+        --bg: #f4f5f0;
+        --panel: #ffffff;
+        --line: #d8e0e4;
+        --text: #152337;
+        --muted: #526276;
+        --cyan: #2454c6;
+        --green: #2454c6;
+        --amber: #b46a0d;
+        --red: #be402b;
+        --purple: #7951a5;
+        --gray: #68788a;
       }
       * {
         box-sizing: border-box;
@@ -66,7 +66,7 @@
         font:
           12px ui-monospace,
           monospace;
-        background: #163a37;
+        background: #e8eefb;
         color: var(--cyan);
         padding: 6px 10px;
         border-radius: 5px;
@@ -121,7 +121,7 @@
       }
       .map-wrap {
         position: relative;
-        background: #0d1727;
+        background: #f1f3f0;
       }
       .map {
         display: block;
@@ -157,8 +157,8 @@
       select {
         font: inherit;
         color: var(--text);
-        background: #1b2a40;
-        border: 1px solid #35465e;
+        background: #f8fafb;
+        border: 1px solid #c6d0dc;
         border-radius: 6px;
         padding: 7px 10px;
       }
@@ -178,7 +178,7 @@
       button.primary {
         background: var(--cyan);
         border-color: var(--cyan);
-        color: #0b2924;
+        color: #ffffff;
         font-weight: 700;
         min-width: 72px;
       }
@@ -266,12 +266,12 @@
       th,
       td {
         padding: 8px 12px;
-        border-bottom: 1px solid #243249;
+        border-bottom: 1px solid #e1e6e9;
       }
       th {
         position: sticky;
         top: 0;
-        background: #152238;
+        background: #f1f4f7;
         color: var(--muted);
         font-weight: 500;
       }
@@ -280,7 +280,7 @@
       }
       tbody tr:hover,
       tbody tr.selected {
-        background: #1d324a;
+        background: #e9effc;
       }
       tbody tr:focus-visible {
         outline: 2px solid var(--cyan);
@@ -302,7 +302,7 @@
       }
       .bar {
         height: 8px;
-        background: #25354b;
+        background: #e1e7ef;
         border-radius: 5px;
         overflow: hidden;
       }
@@ -422,13 +422,47 @@
           height: 112px;
         }
       }
+    
+      /* Shared visual language with the presentation film; no remote assets. */
+      body { font-family: system-ui, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; }
+      header { background: #ffffff; border-top: 4px solid #2454c6; }
+      h1 { font-weight: 750; letter-spacing: -.035em; }
+      .brand-accent { color: #2454c6; }
+      .panel, .metric { border-radius: 8px; }
+      button, select, input { transition: border-color .12s, background-color .12s; }
+      button:focus-visible, a:focus-visible, summary:focus-visible {
+        outline: 2px solid #2454c6; outline-offset: 2px;
+      }
+      button:not(:disabled):hover { border-color: #2454c6; }
+      a:hover { text-decoration: underline; }
+
+      .wrap { max-width: 1440px; }
+      .metrics { gap: 10px; }
+      .metric { border-top: 3px solid #c9d4df; }
+      .metric:nth-child(4) { border-top-color: #2454c6; background: #f9fbff; }
+      .metric:nth-child(5) { border-top-color: #be402b; }
+      #failed { color: #be402b; }
+      .grid { gap: 14px; }
+      .map-wrap { border-block: 1px solid var(--line); }
+      .legend { gap: 10px; }
+      .stack { gap: 12px; }
+      .compare-row { grid-template-columns: minmax(100px, 125px) minmax(40px, 1fr) 80px; }
+      .compare-row:first-child .bar span { background: #66798e; }
+      .compare-row > span:last-child { text-align: right; }
+      .outcome-list { display: grid; gap: 5px; padding: 9px 16px 12px; }
+      .outcome-row { display: grid; grid-template-columns: 66px minmax(36px, 1fr) 56px;
+        gap: 8px; align-items: center; font-size: 12px; }
+      .outcome-row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+      .outcome-track { background: #e8edf2; height: 6px; border-radius: 3px; overflow: hidden; }
+      .outcome-track i { display: block; height: 100%; border-radius: 3px; }
+      @media(max-width: 550px) { .compare-row { grid-template-columns: 106px minmax(0,1fr) 72px; gap: 5px; } }
     </style>
   </head>
   <body>
     <header>
       <div>
         <h1>
-          AMRNetSim
+          AMR<span class="brand-accent">Net</span>Sim
           <span style="color: var(--cyan)">/</span>
           通信回放
         </h1>
@@ -468,7 +502,7 @@
         <section class="panel">
           <div class="panel-title">
             <div>
-              <h2>工业仓库 · 二维通信视图</h2>
+              <h2>二维通信视图</h2>
               <p class="sub">机器人位置为当前仿真时刻，链路为近期已完成的数据包在发送开始时的实际位置</p>
             </div>
             <span class="time" id="clock">0.000 s</span>
@@ -546,6 +580,13 @@
           </section>
           <section class="panel">
             <div class="panel-title">
+              <h2>接收结果分布</h2>
+              <span class="sub">全场景 · 最终统计</span>
+            </div>
+            <div class="outcome-list" id="outcome-list"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-title">
               <h2>数据包详情</h2>
               <span class="sub" id="selected-id">未选择</span>
             </div>
@@ -620,7 +661,7 @@
         N = data.robots.length,
         D = data.duration;
       const labels = ["成功接收", "信号过弱", "SINR 不足", "半双工冲突", "队列丢包"];
-      const colors = ["#34d399", "#fbbf24", "#fb7185", "#c084fc", "#94a3b8"];
+      const colors = ["#2454c6", "#b46a0d", "#be402b", "#7951a5", "#68788a"];
       const num = (x, d = 2) => (x === null ? "—" : typeof x === "string" ? x : Number(x).toFixed(d));
       const fmt = (n) => n.toLocaleString("en-US"),
         timeStr = (t) => (t / 1e9).toFixed(3) + " s";
@@ -666,9 +707,27 @@
         el.append(dot, document.createTextNode(s));
         $("legend").append(el);
       }
-      legendItem("#56a8f5", "机器人");
-      legendItem("#62748c", "静态障碍物");
+      legendItem("#4778c8", "机器人");
+      legendItem("#bbc7d0", "静态障碍物");
       labels.forEach((l, i) => legendItem(colors[i], l));
+      const outcomeKeys = ["received_copies", "weak_copies", "interference_copies", "half_duplex_copies", "queue_dropped_copies"];
+      outcomeKeys.forEach((key, i) => {
+        const n = Number(data.summary[1][key]);
+        const row = document.createElement("div");
+        row.className = "outcome-row";
+        const label = document.createElement("span");
+        label.textContent = ["成功接收", "信号过弱", "信道干扰", "半双工", "队列丢包"][i];
+        const track = document.createElement("div");
+        track.className = "outcome-track";
+        const fill = document.createElement("i");
+        fill.style.width = (E.length ? 100 * n / E.length : 0) + "%";
+        fill.style.backgroundColor = colors[i];
+        track.append(fill);
+        const value = document.createElement("span");
+        value.textContent = fmt(n);
+        row.append(label, track, value);
+        $("outcome-list").append(row);
+      });
       $("nodes").textContent = fmt(N);
       $("total").textContent = "总计 " + fmt(E.length) + " 个副本";
       $("subtitle").textContent =
@@ -712,13 +771,13 @@
           oy = (h - scale * data.height) / 2;
         const screen = (p) => [ox + p[0] * scale, h - oy - p[1] * scale];
         transform = { screen, scale };
-        ctx.fillStyle = "#0d1727";
+        ctx.fillStyle = "#f1f3f0";
         ctx.fillRect(0, 0, w, h);
         ctx.save();
         ctx.beginPath();
         ctx.rect(ox, oy, data.width * scale, data.height * scale);
         ctx.clip();
-        ctx.strokeStyle = "#203046";
+        ctx.strokeStyle = "#dbe2e4";
         ctx.lineWidth = 1;
         let step = Math.pow(10, Math.floor(Math.log10(Math.max(data.width, data.height) / 6)));
         if (step * scale < 25) step *= 2;
@@ -740,8 +799,8 @@
         const focus = Number($("focus").value);
         ctx.lineWidth = 1;
         for (const o of data.obstacles) {
-          ctx.fillStyle = "#4f6076";
-          ctx.strokeStyle = "#8391a4";
+          ctx.fillStyle = "#bbc7d0";
+          ctx.strokeStyle = "#8698a9";
           ctx.beginPath();
           if (o[0] === "disc") {
             const [x, y] = screen(o[1]);
@@ -760,7 +819,7 @@
           ctx.setLineDash([3, 4]);
           for (let i = 0; i < N; i++) {
             if (focus !== -1 && i !== focus) continue;
-            ctx.strokeStyle = i === focus ? "#7dd3fc" : "#385674";
+            ctx.strokeStyle = i === focus ? "#2454c6" : "#8b9bb0";
             ctx.beginPath();
             data.robots[i][1].forEach((p, k) => {
               let [x, y] = screen(p.slice(1));
@@ -775,7 +834,7 @@
           const [x, y] = screen(position(e[4], e[1])),
             [u, v] = screen(position(e[5], e[1]));
           ctx.strokeStyle = colors[e[6]];
-          ctx.globalAlpha = chosen ? 1 : matches.length <= 5 ? 0.85 : 0.2;
+          ctx.globalAlpha = chosen ? 1 : matches.length <= 5 ? 0.9 : 0.27;
           ctx.lineWidth = chosen ? 3 : 1.4;
           ctx.setLineDash(e[6] === 0 ? [] : [5, 4]);
           ctx.beginPath();
@@ -801,8 +860,8 @@
           const [x, y] = screen(position(i, now)),
             r = Math.max(2, data.robots[i][0] * scale),
             highlight = i === focus;
-          ctx.fillStyle = highlight ? "#5eead4" : "#56a8f5";
-          ctx.strokeStyle = highlight ? "#f0fdfa" : "#a1d1ff";
+          ctx.fillStyle = highlight ? "#2454c6" : "#4778c8";
+          ctx.strokeStyle = highlight ? "#152337" : "#ffffff";
           ctx.lineWidth = highlight ? 2 : 1;
           ctx.globalAlpha = focus === -1 || highlight ? 1 : 0.5;
           ctx.beginPath();
@@ -811,17 +870,17 @@
           ctx.stroke();
           ctx.globalAlpha = 1;
           if (N <= 60 || highlight) {
-            ctx.font = "11px system-ui";
+            ctx.font = "600 12px system-ui";
             ctx.textAlign = "center";
-            ctx.fillStyle = "#e2e8f0";
+            ctx.fillStyle = "#152337";
             ctx.fillText(i, x, y - r - 4);
           }
         }
         ctx.restore();
-        ctx.strokeStyle = "#526078";
+        ctx.strokeStyle = "#92a4b4";
         ctx.lineWidth = 1;
         ctx.strokeRect(ox, oy, data.width * scale, data.height * scale);
-        ctx.fillStyle = "#95a6bd";
+        ctx.fillStyle = "#526276";
         ctx.font = "11px system-ui";
         ctx.textAlign = "left";
         ctx.fillText("0", ox, h - oy + 14);
@@ -845,11 +904,11 @@
           W = w - l - r,
           H = h - top - bottom;
         ctx.font = "11px system-ui";
-        ctx.fillStyle = "#95a6bd";
+        ctx.fillStyle = "#526276";
         ctx.textAlign = "right";
         for (let j = 0; j <= 4; j++) {
           let y = top + (H * j) / 4;
-          ctx.strokeStyle = "#29384e";
+          ctx.strokeStyle = "#d8e0e4";
           ctx.beginPath();
           ctx.moveTo(l, y);
           ctx.lineTo(w - r, y);
@@ -860,7 +919,7 @@
         ctx.beginPath();
         ctx.rect(l, top, W, H);
         ctx.clip();
-        ctx.strokeStyle = "#5eead4";
+        ctx.strokeStyle = "#2454c6";
         ctx.lineWidth = 2;
         ctx.beginPath();
         let started = false;
@@ -873,14 +932,14 @@
         }
         ctx.stroke();
         let at = l + (W * now) / D;
-        ctx.strokeStyle = "#e2e8f0";
+        ctx.strokeStyle = "#152337";
         ctx.setLineDash([3, 3]);
         ctx.beginPath();
         ctx.moveTo(at, top);
         ctx.lineTo(at, top + H);
         ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = "#95a6bd";
+        ctx.fillStyle = "#526276";
         ctx.textAlign = "left";
         ctx.fillText("0 s", l, h - 5);
         ctx.textAlign = "right";
@@ -988,7 +1047,7 @@
             td = document.createElement("td");
           td.colSpan = 9;
           td.textContent = "当前时间窗没有匹配事件";
-          td.style.color = "#95a6bd";
+          td.style.color = "#526276";
           tr.append(td);
           body.append(tr);
         }
