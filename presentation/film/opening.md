@@ -47,9 +47,9 @@ npm run architectural
 
 | 来源 | 使用区间及修改 |
 |---|---|
-| [Automated Warehouse with Robotics in Action](https://www.pexels.com/video/automated-warehouse-with-robotics-in-action-32386624/)，Usman AbdulrasheedGambo，[Pexels 许可](https://www.pexels.com/license/) | 0 s 起截取全景，正片另使用 5–11 s 车队画面，缩放、调色、转码并叠加字幕，下载文件命名为 pexels-32386624.mp4。 |
-| [Jungheinrich EAE 212a autonomous mobile robot](https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm)，Marc Auledas Noguera (Auledas)，Wikimedia Commons，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 35 s 和 60 s 起各取一段，修正显示比例，裁切、调色、合成。 |
-| [Jungheinrich ERC 213a 217a Automated Guided Vehicle stacking pallet](https://commons.wikimedia.org/wiki/File:Jungheinrich_ERC_213a_217a_Automated_Guided_Vehicle_stacking_pallet.webm)，Marc Auledas Noguera (Auledas)，Wikimedia Commons，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 9 s 起截取，去除黑边、调色、合成。 |
+| [Automated Warehouse with Robotics in Action](https://www.pexels.com/video/automated-warehouse-with-robotics-in-action-32386624/)，Usman AbdulrasheedGambo，[Pexels 许可](https://www.pexels.com/license/) | 0 s 起截取全景，缩放、调色、转码并叠加字幕，下载文件命名为 pexels-32386624.mp4。 |
+| [Jungheinrich EAE 212a autonomous mobile robot](https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm)，Marc Auledas Noguera (Auledas)，Wikimedia Commons，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 4 s、35 s 和 60 s 起各取一段，修正显示比例，裁切、调色、合成。 |
+| [Jungheinrich ERC 213a 217a Automated Guided Vehicle stacking pallet](https://commons.wikimedia.org/wiki/File:Jungheinrich_ERC_213a_217a_Automated_Guided_Vehicle_stacking_pallet.webm)，Marc Auledas Noguera (Auledas)，Wikimedia Commons，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 9 s 和 36 s 起各取一段，去除黑边、调色、合成。 |
 
 全部外部片段仅用画面。作者与厂商未为本项目背书。转用时保留署名、来源、许可和修改说明。外部原片和转码中间文件不纳入 Git。
 

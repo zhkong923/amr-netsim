@@ -49,6 +49,8 @@ art.times.forEach((row,i)=>{
    await page.goto(preview('index.html?cut=demo'));
    await page.waitForFunction(()=>document.querySelector('video').duration===81.2);
    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(246, 246, 242)');
+   assert.equal(await page.locator('#demo').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(23, 74, 197)');
    await page.locator('video').evaluate(v=>v.play());
    await page.waitForFunction(()=>document.querySelector('video').currentTime>.06);
    for(const [i,t] of [.75,4.75,8.3,11.7,14.75,19.75,24.75,29.75,33.75,38.75,45.75,52.75,59.75,64.75,69.75,75.75].entries()){
@@ -59,7 +61,7 @@ art.times.forEach((row,i)=>{
    await page.waitForFunction(()=>document.querySelector('video').duration===24);
    console.log(width,'PASS');
   }
-  for(const time of [24,29,68.9,74.2]){
+  for(const time of [24,26.6,29,31.8,36,68.9,74.2,79]){
    await page.goto(preview('index.html?cut=demo&t='+time));
    await page.waitForFunction(t=>{const v=document.querySelector('video');return v.duration===81.2&&!v.seeking&&Math.abs(v.currentTime-t)<.02},time);
   }

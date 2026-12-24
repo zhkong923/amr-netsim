@@ -59,7 +59,6 @@ const Canvas=({children})=><svg viewBox="0 0 960 540" style={{width:'100%',heigh
 function Aisle(){
  const t=useSeconds(),far=ease(t,1.3,1.6),rack=ease(t,3.7)*(1-ease(t,6.1)),mobile=ease(t,6.44,.44);
  const control=ease(t,10.3,.74),expand=ease(t,8.8,1.35);
- const move=ease(t,12.31,1.31),depart=1-ease(t,12.08,.6);
  const left=390-304*expand,right=616+256*far,mid=(left+right)/2;
  const level=20+20*Math.log10(5+far*5);
  const frame=Math.min(216,useCurrentFrame());
@@ -80,18 +79,18 @@ function Aisle(){
  {outline('M158 128H287L339 151H361',ease(t,4.12,.65),blue)}
  {outline('M205 337H270L338 355H361',ease(t,6.72,.65),red)}
  </g></g>
- {rise(ease(t,.25),<>{rise(out,txt(mid,69,32,'Why did packet 18 fail?',ink,'middle'))}{rise(incoming*depart,txt(mid,69,32,'Same path. Different loss.',ink,'middle'))}</>)}
+ {rise(ease(t,.25),<>{rise(out,txt(mid,69,32,'Why did packet 18 fail?',ink,'middle'))}{rise(incoming,txt(mid,69,32,'Same path. Different loss.',ink,'middle'))}</>)}
  {rise((1-ease(t,3.44,.35))*ease(t,.45),txt(631,132,19,'Distance only   /   Path-loss exponent 2',fade,'middle'))}
  {rise(rack,<rect x="335" y="100" width="580" height="48" fill={paper}/>)}
  {rise(rack,txt(631,132,21,'Shelf in the path   /   20 dB loss',blue,'middle'))}
  {rise(ease(t,4.4)*out,txt(376,157,18,'Fixed rack',blue))}
  {rise(ease(t,7.3)*out,txt(376,361,18,'Moving load',red))}
  <g opacity={ease(t,.35)}>
- {line(left,247,right,247,linkColor,3*(1-move))}
- {radio(left+28*move,247-66*move,'00')}{radio(right-559*move,247+move,'01')}
+ {line(left,247,right,247,linkColor,3)}
+ {radio(left,247,'00')}{radio(right,247,'01')}
  {rise(rack,shelf(mid-76,210))}
- <g opacity={mobile}>{radio(mid-365*move,385-138*ease(t,6.4,.86)+68*move,'02',true)}</g>
- <g opacity={depart}>{line(left,300,right,300,fade)}{[left,right].map(x=><g key={x}>{line(x,294,x,306,fade)}</g>)}
+ <g opacity={mobile}>{radio(mid,385-138*ease(t,6.4,.86),'02',true)}</g>
+ <g>{line(left,300,right,300,fade)}{[left,right].map(x=><g key={x}>{line(x,294,x,306,fade)}</g>)}
  {txt(mid,326,17,(5+5*far).toFixed(1)+' m',fade,'middle',true)}
  {rise(1-ease(t,3.42,.41)+ease(t,6.48,.32)*(1-ease(t,6.9,.22))+ease(t,10.75,.36),txt(right,190,26,'−'+level.toFixed(far===1?0:2)+' dBm',blue,'end'))}
  {rise(ease(t,3.88,.46)*(1-ease(t,6.05,.38)),txt(right,190,26,'−60 dBm',red,'end'))}
@@ -99,7 +98,7 @@ function Aisle(){
  </g></g>
  {rise(ease(t,7.22,.43)*out,txt(631,429,23,'15 dB mobile loss  ·  Below −50 dBm',red,'middle'))}
  {rise((out)*ease(t,.5),txt(631,495,15,'Simulation controls   /   Illustrative footage   /   No field calibration',fade,'middle'))}
- {rise(incoming*depart,<>{txt(mid,131,19,'Only the mobile loss changes',fade,'middle')}
+ {rise(incoming,<>{txt(mid,131,19,'Only the mobile loss changes',fade,'middle')}
  {rise(1-ease(t,10.3,.36),txt(mid,189,23,'15 dB',red,'middle'))}{rise(ease(t,10.72,.38),txt(mid,189,23,'0 dB',blue,'middle'))}
  {each(41,i=><rect x={72+i*20} y="393" width="15" height="31" fill={blue}/>)}
  {each(4,i=><rect x={72+(18+i)*20} y="393" width="15" height="31" fill={red} opacity={1-ease(t,10.44+i*.14,.38)}/>)}
@@ -109,14 +108,13 @@ function Aisle(){
  </Canvas></AbsoluteFill>;
 }
 
-// The same two timelines as the overlap example, now expressed as shares
-// of the generated packets. The narrow section shows late deliveries.
+// Separate delivery shares from the previous airtime illustration.
 function Deadline(t){
  const show=ease(t,1.7,1.1);
  return <>
  {each(2,i=>{
  const x=232,y=190+i*113,all=data.paired[0][i],onTime=data.paired[1][i];
- const w=525;
+ const w=525*ease(t,.07+i*.09,.79);
  return <g>
  {txt(62,y+27,22,i?'ns-3.41':'AMRNetSim')}
  <rect x={x} y={y} width="525" height="38" fill="#dfe3e9"/>
@@ -189,88 +187,90 @@ const project=(x,y,z=0)=>[225+(x-y)*11,98+(x+y)*5.5-12*z];
 const corners=points=>points.map(p=>project(...p).join(',')).join(' ');
 function box(x,y,w,h,d,colors,z=0){
  const a=[x,y,z+d],b=[x+w,y,z+d],c=[x+w,y+h,z+d],e=[x,y+h,z+d];
- return <g stroke="#102338" strokeWidth=".65" strokeLinejoin="round">
+ return <g stroke="#60738b" strokeWidth=".52" strokeLinejoin="round">
  {[[e,c,[x+w,y+h,z],[x,y+h,z]],[c,b,[x+w,y,z],[x+w,y+h,z]],[a,b,c,e]].map((f,i)=>
  <polygon key={i} points={corners(f)} fill={colors[i]}/>)}</g>;
 }
 function Model({t}){
- const motion=cut((t-.5)/2)-cut((t-3)/2);
- return <g>
- {box(0,0,30,20,.55,['#244158','#192e46','#13283c'],-.55)}
- {each(31,x=><polyline points={corners([[x,0],[x,20]])} stroke="#294258" strokeWidth=".55"/>)}
- {each(21,y=><polyline points={corners([[0,y],[30,y]])} stroke="#294258" strokeWidth=".55"/>)}
+ // Build from the floor up. Slow the whole model to a stop before it fades.
+ const time=6.5*ease(t,.42,8.26),motion=cut((time-.5)/2)-cut((time-3)/2);
+ const floor=ease(t,0,1.21),leave=ease(t,8.23,1.5);
+ return <g opacity={floor*(1-leave)} transform={`translate(280 238) scale(${.91+.09*floor-.035*leave}) translate(-280 -238)`}>
+ {box(0,0,30,20,.55,['#b6c2d3','#92a3b8','#fdfdfb'],-.55)}
+ {each(31,x=><polyline points={corners([[x,0],[x,20]])} stroke="#d4dce5" strokeWidth=".55"/>)}
+ {each(21,y=><polyline points={corners([[0,y],[30,y]])} stroke="#d4dce5" strokeWidth=".55"/>)}
  {[2,8,14,18].map((y,j)=><g key={y}>
- <polyline points={corners([[.3,y],[29.7,y]])} stroke="#6596c2" strokeDasharray="5 5"/>
+ <polyline points={corners([[.3,y],[29.7,y]])} stroke="#9baec3" strokeDasharray="5 5"/>
  {[3,12,21].map((start,i)=>{
- const x=start+motion*(j%2?-2:2),[u,v]=project(x,y),pulse=(t*.68+j*.19+i*.22)%1;
- return <g key={i}>
- <ellipse cx={u} cy={v} rx={9+21*pulse} ry={4.5+10.5*pulse} fill="none" stroke="#61ffe0" strokeWidth="1.35" opacity={1-pulse}/>
- {box(x-.48,y-.48,.96,.96,.67,['#20978e','#11736e','#61ffe0'])}
- <circle cx={u} cy={v-8} r="2.9" fill="white"/></g>})}
- {j<3&&[4,18].map(x=><g key={x}>{each(5,k=>box(x+k*1.6,[4,10,15.5][j],1.56,j===2?1:2,
-  2.4*ease(t,.08*j+.04*k,.85),['#365574','#26405a','#8daac6']))}</g>)}
+ const x=start+motion*(j%2?-2:2),[u,v]=project(x,y),sender=j===2&&i===1;
+ const show=ease(t,1.01+j*.12+i*.055,.78);
+ const delay=sender?0:.55+.1*(Math.abs(j-2)+Math.abs(i-1));
+ const phase=(Math.max(0,t-1.98-delay)%2.86)/2.86;
+ return <g key={i} opacity={show} transform={`translate(0 ${-13*(1-show)})`}>
+ <ellipse cx={u} cy={v} rx={9+34*phase} ry={4.5+17*phase} fill="none" stroke={sender?red:blue}
+  strokeWidth="1.7" opacity={Math.sin(phase*Math.PI)**2*.72}/>
+ {box(x-.51,y-.51,1.02,1.02,.67,sender?['#e34426','#b93d24','#ff8452']:['#1e51b3','#123975','#417cec'])}
+ <circle cx={u} cy={v-8} r="2.6" fill="white"/></g>})}
+ {j<3&&[4,18].map((x,i)=><g key={x}>{each(5,k=>{
+ const h=ease(t,.34+.17*j+.07*k+.1*i,.91);
+ return <g opacity={h}>{box(x+k*1.6,[4,10,15.5][j],1.56,j===2?1:2,1.27*h,['#b8c5d4','#8395ac','#e2e9f0'])}</g>
+ })}</g>)}
  </g>)}
  </g>;
 }
-const night='#0b1c2e',ice='#eff7ff',mint='#61efd6';
 function Warehouse(){
- const t=useSeconds(),intro=ease(t,0,1.12),plan=ease(t,4.27,1.57),exit=ease(t,13.21,1.72);
- const breakdown=ease(t,8.05,.88),w=data.warehouse;
- return <AbsoluteFill style={{background:night,opacity:intro}}>
- <Sequence durationInFrames={354}>
- <OffthreadVideo muted src={media('traffic.mp4')} style={{...fill,opacity:1-plan,transform:`scale(${1+.058*plan})`}}/>
+ const t=useSeconds(),w=data.warehouse,breakdown=ease(t,8.12,.57);
+ return <AbsoluteFill style={{background:paper,opacity:ease(t,.24,.66)}}>
+ <Sequence durationInFrames={355} name="Two vehicles at work">
+ {['forks','lift'].map((name,i)=>{
+ const show=ease(t,.23+i*.14,.76),hide=ease(t,4.6+i*.12,.89);
+ return <AbsoluteFill key={name} style={{left:i?1416:824,top:194,width:i?398:576,height:692,
+  overflow:'hidden',opacity:show*(1-hide),transform:`translateY(${24*(1-show)-18*hide}px)`}}>
+ <OffthreadVideo muted src={media(name+'.mp4')} style={{...fill,objectPosition:i?'center':'75% center',filter:'saturate(.8)'}}/>
+ </AbsoluteFill>})}
  </Sequence>
- <AbsoluteFill style={{background:'linear-gradient(90deg,#081726ef,#0817268c 41%,transparent 85%)'}}/>
  <Canvas>
- <g opacity={plan} transform={`translate(${382+179*(1-plan)-405*exit} ${28+29*exit}) scale(${.98-.09*exit})`}>
- <Model t={Math.max(0,t-4.6)}/></g>
- <g opacity={1-ease(t,13.09,.81)}>
- {rise(ease(t,.75)*(1-breakdown),<>
- {txt(58,186,40,'One broadcast.',ice)}
- {rise(ease(t,1.55,.86),txt(58,241,39,'Eleven receivers.',mint))}
- {rise(ease(t,2.55),txt(60,302,18,'12-robot warehouse simulation',ice))}
- {rise(ease(t,5.22),txt(60,349,19,'720 × 11 = 7,920 copies',ice,'start',true))}
- </>)}
- {rise(ease(t,8.76),txt(57,118,31,'Where did packets go?',ice))}
+ <g transform="translate(391 26) scale(.97)"><Model t={t-5.06}/></g>
+ <g opacity={1-ease(t,13.55,.94)}>
+ <g opacity={1-breakdown}>
+ {rise(ease(t,.37),txt(54,185,38,'One broadcast.'))}
+ {rise(ease(t,1.52,.82),txt(54,235,38,'Eleven receivers.',blue))}
+ {rise(ease(t,2.48),txt(55,302,19,'12-robot warehouse simulation',fade))}
+ {rise(ease(t,5.93,.85),txt(55,343,19,'720 × 11 = 7,920 copies',ink,'start',true))}
+ </g>
+ {rise(ease(t,8.64,.72),txt(54,118,29,'Where did packets go?'))}
  {['Received','Interference','Half-duplex','Weak signal'].map((label,i)=>{
- const show=ease(t,8.95+.39*i,.8),y=177+i*66;
+ const show=ease(t,8.99+.4*i,.82),y=177+i*66;
  return <g key={label} opacity={show}>
- {txt(60,y,20,label,ice)}{txt(386,y,22,w[i].toLocaleString('en-US'),i===0?mint:ice,'end',true)}
- <rect x="60" y={y+13} width={326*w[i]/w[0]*show} height="5" rx="2.5" fill={[mint,'#ff885f','#a4bed7','#a4bed7'][i]}/></g>})}
- {rise(plan,txt(60,490,15,'Warehouse   /   30 × 20 m   /   Seed 42   /   Broadcast   /   Schematic layout',ice))}
+ {txt(55,y,20,label)}{txt(368,y,22,w[i].toLocaleString('en-US'),i===0?blue:ink,'end',true)}
+ <rect x="55" y={y+13} width={313*w[i]/w[0]*show} height="5" rx="2.5" fill={[blue,red,'#818fa4','#818fa4'][i]}/></g>})}
+ {rise(ease(t,6.27),txt(55,488,15,'Warehouse   /   30 × 20 m   /   Seed 42   /   Broadcast   /   Schematic layout',fade))}
  </g></Canvas>
  </AbsoluteFill>;
 }
 
-// A contact sheet of the actual visual motifs shrinks around the signature.
-// The 41 marks below it come from the crossing trace, including the four losses.
+// Leave the centre of the frame to the title and the original packet sequence.
 function Signoff(){
- const t=useSeconds(),settle=ease(t,.12,2.14),title=ease(t,1.34,1.18);
- return <AbsoluteFill style={{background:night,opacity:ease(t,0,.87)}}>
- <AbsoluteFill style={{opacity:1-ease(t,6.08,.92)}}>
- <AbsoluteFill style={{transform:`translateY(${-12*settle}%) scale(${1-.32*settle})`}}>
- {['aisle','turn'].map((name,i)=><AbsoluteFill key={name} style={{left:i?1616:0,width:304,
-  transform:`translateX(${(i?1:-1)*95*(1-settle)}%)`,overflow:'hidden'}}>
- <OffthreadVideo muted src={media(name+'.mp4')} playbackRate={.5} style={{...fill,filter:'saturate(.75)',transform:`scale(${1.04+.04*settle})`}}/></AbsoluteFill>)}
- <Canvas><g transform="translate(147 -17) scale(1.18)"><Model t={t+1}/></g></Canvas>
- <AbsoluteFill style={{background:'linear-gradient(180deg,#0b1c2e00 52%,#0b1c2e 98%)'}}/>
- </AbsoluteFill>
+ const t=useSeconds(),settle=ease(t,.61,1.54),title=ease(t,1.05,1.22);
+ return <AbsoluteFill style={{background:paper,opacity:ease(t,.41,.45)}}>
+ <AbsoluteFill style={{opacity:1-ease(t,6.05,.95)}}>
+ {['aisle','turn'].map((name,i)=><AbsoluteFill key={name} style={{left:i?1532:68,top:224,width:320,height:632,
+  opacity:settle,transform:`translateY(${(1-settle)*(i?38:-38)}px)`,overflow:'hidden'}}>
+ <OffthreadVideo muted src={media(name+'.mp4')} playbackRate={.5} style={{...fill,filter:'saturate(.75)',transform:`scale(${1.09-.08*ease(t,.55,5.9)})`}}/></AbsoluteFill>)}
  <Canvas>
- {rise(title,<text x="480" y="360" fontFamily="Inter Variable" textAnchor="middle" fontSize="66" letterSpacing="-3.7" fontWeight="610" fill={ice}>AMR<tspan fill={mint}>Net</tspan>Sim</text>)}
- {each(41,i=><rect x={277+i*10} y={384} width="6" height={data.events[i][2]?4:10} rx="1.5"
-  opacity={ease(t,1.95+i*.029,.5)} fill={data.events[i][2]?mint:'#ff7649'}/>)}
- {rise(ease(t,2.75,1),txt(480,439,24,'Same packet outcomes. Faster simulation.',ice,'middle'))}
- {rise(ease(t,3.42,.9),txt(480,486,16,'Zhenghao Kong    /    Computer Networks','#adc1d3','middle'))}
+ {rise(title,<text x="480" y="246" fontFamily="Inter Variable" textAnchor="middle" fontSize="76" letterSpacing="-4.4" fontWeight="610" fill={ink}>AMR<tspan fill={blue}>Net</tspan>Sim</text>)}
+ {each(41,i=><rect x={277+i*10} y={274} width="6" height={data.events[i][2]?5:13} rx="1.5"
+  opacity={ease(t,1.95+i*.029,.5)} fill={data.events[i][2]?blue:red}/>)}
+ {rise(ease(t,2.75,1),txt(480,333,23,'Same packet outcomes. Faster simulation.',ink,'middle'))}
+ {rise(ease(t,3.42,.9),txt(480,391,16,'Zhenghao Kong    /    Computer Networks',fade,'middle'))}
  </Canvas></AbsoluteFill></AbsoluteFill>
 }
-// Carry the three radios into the hidden-sender diagram. The two time
-// intervals then move onto separate rows before the metric changes.
 function Air(){
- const t=useSeconds(),v=ease(t,4.62,1.31),fadeOut=1-ease(t,4.39,.83);
+ const t=useSeconds();
  const overlap=ease(t,1.68,1.32),enter=ease(t,0,.55);
- return <AbsoluteFill style={{background:paper}}>
+ return <AbsoluteFill style={{background:paper,opacity:1-ease(t,10.14,.72)}}>
  <Canvas>
- <g opacity={fadeOut}>
+ <g opacity={t<5.37?1:0}>
  {rise(enter,txt(62,75,36,'What if two robots transmit together?'))}
  {each(2,i=><g>{line(144,181+i*134,144+142*enter,181+i*134+(67-134*i)*enter,blue,2)}
  {radio(114,181+i*134,i?'02':'00',!!i)}
@@ -281,54 +281,35 @@ function Air(){
  {rise(ease(t,3),txt(480,450,19,'Reliable unicast uses ACKs and bounded retries.',blue,'middle'))}
  {rise(enter,txt(480,507,15,'Carrier sensing and backoff cannot prevent every overlap',fade,'middle'))}
  </g>
- {each(2,i=><rect x={(414+(i?245-127*overlap:0))*(1-v)+232*v} y={162+i*134+(28-21*i)*v} rx={4*(1-v)}
- width={208*ease(t,.35+i*.35)*(1-v)+525*data.paired[0][i]*v} height="38" opacity={1-ease(t,5.86,.5)} fill={i?red:blue}/>)}
- <g opacity={ease(t,5.75,.56)}>
+ {each(2,i=><rect x={414+(i?245-127*overlap:0)} y={162+i*134} rx="4"
+ width={208*ease(t,.35+i*.35)} height="38" opacity={t<5.37?1:0} fill={i?red:blue}/>)}
+ <g opacity={t>=5.37?1:0}>
  {txt(62,75,36,'Does the packet arrive in time?')}
- {Deadline(t-5.69)}
+ {Deadline(t-5.37)}
  {txt(480,507,15,'Hidden synchronous unicast   /   DCF-inspired vs ns-3.41   /   7 attempts max   /   10-seed means',fade,'middle')}
  </g>
  </Canvas></AbsoluteFill>
 }
-function Flow({children,span,zoom=1,origin='50% 50%',first=false}){
- const t=useSeconds(),enter=first?1:ease(t,.29,.65),exit=ease(t,span-1.02,zoom===.93?1.02:.61);
- // Clear headings and footnotes first. The path remains through the handoff.
- const edge=first?1:ease(t,.28,.47)*(1-ease(t,span-1.02,.47));
- const mask=`linear-gradient(180deg,rgba(0,0,0,${edge}) 20%,black 36%,black 65%,rgba(0,0,0,${edge}) 79%)`;
- return <AbsoluteFill style={{maskImage:mask,opacity:enter*(1-exit),transformOrigin:origin,
-  transform:`translateY(${2.6*(1-enter)-1.8*exit}%) scale(${1-.028*(1-enter)+(zoom-1)*exit})`}}>
- {children}</AbsoluteFill>;
-}
-// A radio path remains visible while the camera reframes the next diagram.
-function PathBridge({x1,x2,y1,y2,w1,w2}){
- const t=useSeconds(),k=ease(t,0,1.2),x=x1+(x2-x1)*k,y=y1+(y2-y1)*k,w=w1+(w2-w1)*k;
- return <Canvas><g opacity={ease(t,0,.49)*(1-ease(t,.8,.56))}>
- {line(x,y,x+w,y,blue,2.5)}
- {each(2,i=><circle cx={x+w*i} cy={y} r="8" fill={blue}/>)}
- </g></Canvas>
-}
-function ScaleTransition({children}){
+// Stay on the same paper and cut between unrelated illustrations.
+// The outgoing and incoming scenes overlap by 0.8 s on the timeline.
+function Flow({children,span,cutIn=false,cutOut=false}){
  const t=useSeconds();
- return <AbsoluteFill style={{background:paper,opacity:ease(t,0,.79)*(1-ease(t,6.67,.81))}}>
- <Flow span={449/60} zoom={1.09} origin="24% 48%">{children}</Flow>
- </AbsoluteFill>;
+ const incoming=cutIn?Number(t>=.4):ease(t,.19,.55);
+ const outgoing=cutOut?Number(t<span-.4):1-ease(t,span-.99,.7);
+ const opacity=incoming*outgoing;
+ return <AbsoluteFill style={{opacity}}>{children}</AbsoluteFill>;
 }
 function Research(){
  return <AbsoluteFill style={{background:paper}}>
  <Sequence name="From the aisle to packet 18" durationInFrames={818}><Aisle/></Sequence>
  <Sequence name="From overlap to deadlines" from={818} durationInFrames={677}><Air/></Sequence>
  <Sequence name="A shared warehouse" from={1420} durationInFrames={900}><Warehouse/></Sequence>
- <Sequence name="Scale" from={2270} durationInFrames={449}><ScaleTransition><Plate title="500 robots. Which runs finish?" note="Independent CI hosts   /   30 s process limit   /   256 MiB RSS budget   /   Median core time" draw={Fleet}/></ScaleTransition></Sequence>
- <Sequence name="Focus on one link" from={2655} durationInFrames={84}><PathBridge x1={70} w1={336} y1={242} x2={140} w2={680} y2={200}/></Sequence>
- <Sequence name="07 · Certificates" from={2670} durationInFrames={468}><Flow span={7.8}><Board type={0}/></Flow></Sequence>
- <Sequence name="Witness" from={3090} durationInFrames={456}><Flow span={7.6}><Plate title="Revalidate the last blocking robot" note="Binary loss   /   Test the previous witness at its current position" draw={Witness}/></Flow></Sequence>
- <Sequence name="Reframe the link" from={3070} durationInFrames={84}><PathBridge x1={140} w1={680} y1={200} x2={90} w2={780} y2={258}/></Sequence>
- <Sequence name="Direct check" from={3498} durationInFrames={366}><Flow span={6.1}><Plate title="Did we change a single delivery?" note="Crossing   /   One archived sequence shown twice after direct comparison" draw={Equality}/></Flow></Sequence>
- <Sequence name="Trace the packet row" from={3481} durationInFrames={84}><PathBridge x1={90} w1={780} y1={258} x2={65} w2={829} y2={202}/></Sequence>
- <Sequence name="From packets to the path" from={3800} durationInFrames={84}><PathBridge x1={65} w1={829} y1={300} x2={76} w2={379} y2={266}/></Sequence>
- <Sequence name="Bundle" from={3816} durationInFrames={366}><Flow span={6.1}><Plate title="What else can we reuse?" note="Binary loss   /   Reuse power only for matching inputs" draw={Sweep}/></Flow></Sequence>
- <Sequence name="The timing axis" from={4118} durationInFrames={84}><PathBridge x1={76} w1={379} y1={266} x2={66} w2={657} y2={467}/></Sequence>
- <Sequence name="08 · Six matched runs" from={4134} durationInFrames={386}><Flow span={386/60} zoom={.93}><Board type={1}/></Flow></Sequence>
+ <Sequence name="Scale" from={2270} durationInFrames={449}><Flow span={449/60} cutOut><Plate title="500 robots. Which runs finish?" note="Independent CI hosts   /   30 s process limit   /   256 MiB RSS budget   /   Median core time" draw={Fleet}/></Flow></Sequence>
+ <Sequence name="07 · Certificates" from={2670} durationInFrames={468}><Flow span={7.8} cutIn cutOut><Board type={0}/></Flow></Sequence>
+ <Sequence name="Witness" from={3090} durationInFrames={456}><Flow span={7.6} cutIn><Plate title="Revalidate the last blocking robot" note="Binary loss   /   Test the previous witness at its current position" draw={Witness}/></Flow></Sequence>
+ <Sequence name="Direct check" from={3498} durationInFrames={366}><Flow span={6.1} cutOut><Plate title="Did we change a single delivery?" note="Crossing   /   One archived sequence shown twice after direct comparison" draw={Equality}/></Flow></Sequence>
+ <Sequence name="Bundle" from={3816} durationInFrames={366}><Flow span={6.1} cutIn><Plate title="What else can we reuse?" note="Binary loss   /   Reuse power only for matching inputs" draw={Sweep}/></Flow></Sequence>
+ <Sequence name="08 · Six matched runs" from={4134} durationInFrames={386}><Flow span={386/60}><Board type={1}/></Flow></Sequence>
  <Sequence name="Closing signature" from={4452}><Signoff/></Sequence>
  </AbsoluteFill>;
 }

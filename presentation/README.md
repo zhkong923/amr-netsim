@@ -2,7 +2,7 @@
 
 推荐播放 [Outline 开场](preview/Outline.mp4) 和 [Packet 18 正片](https://zhkong923.github.io/amr-netsim/?cut=demo)，共约 105 秒。见[十分钟现场讲稿与证据](defense.md)。[本地正片](preview/Demo.mp4)为 1080p60 无声视频，含仓库实拍、等距视图、广播副本分析和英文图解，工作台留作现场演示。原 74 秒版本保留在 Data，供单独展示[规模](https://zhkong923.github.io/amr-netsim/?cut=research&t=63.5)与 [ns-3](https://zhkong923.github.io/amr-netsim/?cut=research&t=72.5)。
 
-[车队与广播](https://zhkong923.github.io/amr-netsim/?cut=demo&t=24) · [性能动画](https://zhkong923.github.io/amr-netsim/?cut=demo&t=68.9) · [片尾](https://zhkong923.github.io/amr-netsim/?cut=demo&t=74.2)
+[搬运作业与广播](https://zhkong923.github.io/amr-netsim/?cut=demo&t=24) · [性能动画](https://zhkong923.github.io/amr-netsim/?cut=demo&t=68.9) · [片尾](https://zhkong923.github.io/amr-netsim/?cut=demo&t=74.2)
 
 [在线审阅页](https://zhkong923.github.io/amr-netsim/) · [新版 Outline · 24 秒](preview/Outline.mp4) · [Signal · 24 秒](preview/Architectural.mp4) · [上一版开场 · 22 秒](preview/Opening.mp4) · [实拍来源与三维镜头](film/opening.md)
 
