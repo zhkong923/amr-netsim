@@ -431,6 +431,20 @@
         .workspace { gap: 12px; }
         .result iframe { height: 1750px; }
       }
+      .wrap { max-width: 1510px; padding-top: 20px; }
+      .workspace { grid-template-columns: minmax(0, 1fr) minmax(320px, 29%); }
+      .map-toolbar { padding: 10px 14px; }
+      .view-switch { display: inline-flex; border: 1px solid #c9d4e1; border-radius: 6px; padding: 2px; gap: 2px; background: #edf0f5; flex-shrink: 0; }
+      .view-switch button { border: 0; border-radius: 4px; padding: 6px 9px; white-space: nowrap; background: transparent; }
+      .view-switch button.active { background: #2454c6; color: white; font-weight: 650; }
+      .map { height: clamp(330px, 50vh, 570px); }
+      .scene-facts { display: grid; grid-template-columns: 1fr 1fr; }
+      .scene-facts > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 15px; border-bottom: 1px solid var(--line); }
+      .scene-facts > div:nth-child(odd) { border-right: 1px solid var(--line); }
+      .scene-facts > div:nth-last-child(-n+2) { border-bottom: 0; }
+      .scene-facts span { font-size: 12px; color: var(--muted); }
+      .scene-facts strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+      @media(max-width:900px){ .workspace{grid-template-columns:minmax(0,1fr)} .map{height:340px} }
     </style>
   </head>
   <body>
@@ -480,7 +494,11 @@
               <button id="load">恢复预设</button>
             </div>
           </div>
-          <div class="body row">
+          <div class="body row map-toolbar">
+            <div class="view-switch" role="group" aria-label="场景视图">
+              <button id="view-iso" class="active" type="button">2.5D 预览</button>
+              <button id="view-flat" type="button">俯视编辑</button>
+            </div>
             <button data-mode="move" class="active">选择 / 拖动</button>
             <button data-mode="robot">添加机器人</button>
             <button data-mode="rect">添加货架</button>
@@ -490,7 +508,7 @@
           <canvas id="map" class="map" aria-label="可编辑仓库地图"></canvas>
           <div class="note" id="map-note">
             <b class="robot">● 机器人</b>
-            　■ 静态障碍物　┄ 运动轨迹　·　拖动机器人可平移轨迹，添加货架时依次点选两个对角。
+            　■ 静态障碍物　┄ 运动轨迹　·　<span id="view-note">立体高度仅为示意；选择编辑工具可切换至俯视图。</span>
           </div>
         </section>
         <aside class="stack">
@@ -533,6 +551,15 @@
                 <summary>执行日志</summary>
                 <pre id="status" class="status">等待场景输入。</pre>
               </details>
+            </div>
+          </section>
+          <section class="panel scene-summary">
+            <div class="head"><h2>场景配置</h2></div>
+            <div class="scene-facts">
+              <div><span>地图范围</span><strong id="fact-map">—</strong></div>
+              <div><span>仿真时长</span><strong id="fact-duration">—</strong></div>
+              <div><span>业务流</span><strong id="fact-traffic">—</strong></div>
+              <div><span>采样周期</span><strong id="fact-sample">—</strong></div>
             </div>
           </section>
         </aside>
@@ -696,6 +723,7 @@
         trans = null,
         loading = false,
         running = false;
+      let spatialView = true;
       const round = (x) => Number(x.toFixed(5)),
         clamp = (x, a, b) => Math.min(b, Math.max(a, x));
       function say(text, error = false) {
@@ -861,6 +889,10 @@
           showSelection();
         }
         updateQuick();
+        $("fact-map").textContent = scene ? scene.width+" × "+scene.height+" m" : "—";
+        $("fact-duration").textContent = scene ? scene.duration+" s" : "—";
+        $("fact-traffic").textContent = scene ? scene.traffic.length+" 条" : "—";
+        $("fact-sample").textContent = scene ? scene.sample+" s" : "—";
         draw();
       }
       function setText(text) {
@@ -900,14 +932,153 @@
         c.setTransform(d, 0, 0, d, 0, 0);
         return [c, r.width, r.height];
       }
+      // View-only, fixed orthographic projection of the existing 2D model.
+      // Heights are illustrative pixels, never simulation parameters.
+      function drawSpatial(ctx, w, h, model) {
+        const {width, height, obstacles, robots, paths, rays, focus = -1} = model;
+        const c = 0.8660254, d = 0.5;
+        const scale = Math.max(0.000001, Math.min((w - 76) / (c * (width + height)), (h - 86) / (d * (width + height))));
+        const ox = (w - c * scale * (width + height)) / 2;
+        const oy = (h - d * scale * (width + height)) / 2 + d * scale * height + 9;
+        const screen = ([x, y], z = 0) => [ox + c * scale * (x + y), oy + d * scale * (x - y) - z];
+        const poly = (pts, fill, stroke, lineWidth = 1) => {
+          if (!pts.length) return;
+          ctx.beginPath();
+          pts.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+          ctx.closePath();
+          if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+          if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+        };
+        const line = (a,b,color,weight=1) => {
+          ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b);
+          ctx.strokeStyle=color; ctx.lineWidth=weight; ctx.stroke();
+        };
+        const circle = (p,r,segments=24) => Array.from({length:segments},(_,i) => {
+          const a=i*Math.PI*2/segments; return [p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r];
+        });
+        const ground = [[0,0],[width,0],[width,height],[0,height]].map(p=>screen(p));
+        const prism = (points, z, top, sides, edge) => {
+          const faces = points.map((p,i) => {
+            const q=points[(i+1)%points.length];
+            return {depth:(p[0]-p[1]+q[0]-q[1])/2, pts:[screen(p),screen(q),screen(q,z),screen(p,z)], fill:sides[i%2]};
+          }).sort((a,b)=>a.depth-b.depth);
+          for (const f of faces) poly(f.pts,f.fill,edge,0.7);
+          poly(points.map(p=>screen(p,z)),top,edge,0.8);
+        };
+        ctx.fillStyle="#f4f5f0";ctx.fillRect(0,0,w,h);
+        poly(ground.map(([x,y])=>[x+5,y+12]),"#e0e4e6");
+        for (const i of [0,1,2,3]) {
+          const a=ground[i],b=ground[(i+1)%4];
+          poly([a,b,[b[0],b[1]+7],[a[0],a[1]+7]],i<2?"#aebbc9":"#c8d1db","#a6b3c1",0.7);
+        }
+        poly(ground,"#fbfcfa","#a6b5c6");
+        const span=Math.max(width,height);
+        let step=Math.pow(10,Math.floor(Math.log10(span/10)));
+        if (!(step>0) || !Number.isFinite(step)) step=span;
+        while (span/step>32) step*=2;
+        for(let i=1;i<=32 && i*step<width;i++)line(screen([i*step,0]),screen([i*step,height]),"#dce3e8",0.75);
+        for(let i=1;i<=32 && i*step<height;i++)line(screen([0,i*step]),screen([width,i*step]),"#dce3e8",0.75);
+        ctx.setLineDash([4,4]);
+        for(const path of paths) {
+          if(focus!==-1 && focus!==path.id)continue;
+          for(let i=1;i<path.points.length;i++)line(screen(path.points[i-1]),screen(path.points[i]),path.id===focus?"#2454c6":"#9aa9bc",1);
+        }
+        ctx.setLineDash([]);
+        const objects=obstacles.map(o=>{
+          const points=o.kind==="disc"?circle(o.center,Math.max(0,o.radius)):o.points;
+          const depth=points.reduce((s,p)=>s+p[0]-p[1],0)/Math.max(1,points.length);
+          return {points,depth,obstacle:true};
+        }).concat(robots.map(r=>({...r,depth:r.pos[0]-r.pos[1]}))).sort((a,b)=>a.depth-b.depth);
+        for(const o of objects) {
+          if(o.obstacle) {
+            const z=Math.max(7,Math.min(25,scale*0.74));
+            prism(o.points,z,"#dfe7ee",["#9fafc1","#bac8d6"],"#8799ac");
+            // Interior grid divisions on rectangular shelves are ornamental, not walls.
+            if(o.points.length===4){
+              const p=o.points, a=p[0], b=p[1], q=p[3], r=p[2];
+              const ab=Math.hypot(b[0]-a[0],b[1]-a[1]),aq=Math.hypot(q[0]-a[0],q[1]-a[1]);
+              const count=Math.min(14,Math.max(1,Math.round(Math.max(ab,aq)/2)));
+              for(let j=1;j<count;j++){
+                const t=j/count,lerp=(u,v)=>[u[0]+t*(v[0]-u[0]),u[1]+t*(v[1]-u[1])];
+                line(screen(ab>=aq?lerp(a,b):lerp(a,q),z),screen(ab>=aq?lerp(q,r):lerp(b,r),z),"#aab9c8",0.7);
+              }
+            }
+            continue;
+          }
+          const [x,y]=o.pos, r=Math.max(0,o.radius), active=o.id===focus;
+          const radiusPixels=r*scale;
+          ctx.globalAlpha=focus===-1||active?1:0.67;
+          if(radiusPixels<3) {
+            const [px,py]=screen(o.pos);ctx.beginPath();ctx.arc(px,py,2.6,0,Math.PI*2);
+            ctx.fillStyle=active?"#153b93":"#2454c6";ctx.fill();
+          } else {
+            poly(circle(o.pos,r).map(p=>screen(p)), "#e3eafa", active?"#173e98":"#829fda",active?1.8:0.75);
+            // Body fits inside the real circular footprint; the circles remain the geometry.
+            const a=r*0.67, z=Math.max(3,Math.min(13,radiusPixels*0.85));
+            const pts=[[x-a,y-a],[x+a,y-a],[x+a,y+a],[x-a,y+a]];
+            prism(pts,z,active?"#214da9":"#3262cb",["#17397d","#2250ab"],"#183b85");
+            const b=r*.40;
+            poly([[x-b,y-b],[x+b,y-b],[x+b,y-b+r*.27],[x-b,y-b+r*.27]].map(p=>screen(p,z+0.4)),"#dbe8ff");
+          }
+          ctx.globalAlpha=1;
+        }
+        // Transparent overlay at the original transmission-start positions.
+        for (const ray of rays) {
+          const a=screen(ray.a), b=screen(ray.b);
+          ctx.globalAlpha=ray.selected?1:rays.length<=6?.95:.36;
+          ctx.setLineDash(ray.dashed?[5,4]:[]);
+          line(a,b,ray.color,ray.selected?3:1.65);
+          ctx.setLineDash([]);
+          if(ray.selected)for(const p of [a,b]) {
+            ctx.beginPath();ctx.arc(...p,4,0,Math.PI*2);ctx.fillStyle="#ffffff";ctx.fill();
+            ctx.strokeStyle=ray.color;ctx.lineWidth=2;ctx.stroke();
+          }
+          ctx.globalAlpha=1;
+        }
+        for(const r of robots)if(robots.length<=40 || r.id===focus){
+          const [x,y]=screen(r.pos), z=Math.max(3,Math.min(13,r.radius*scale*.85));
+          ctx.font="600 12px system-ui";ctx.textAlign="center";
+          ctx.fillStyle="#152337";ctx.fillText(String(r.id).padStart(2,"0"),x,y-z-Math.max(7,r.radius*scale*.55));
+        }
+        ctx.textAlign="left";ctx.font="600 11px system-ui";ctx.fillStyle="#526276";
+        ctx.fillText(width+" × "+height+" m",17,20);
+        return {screen,scale};
+      }
+      function setSpatialView(on) {
+        spatialView = on;
+        drag = corner = null;
+        draw();
+      }
+      $("view-iso").onclick = () => setSpatialView(true);
+      $("view-flat").onclick = () => setSpatialView(false);
       function draw() {
         const [c, w, h] = canvasSize();
+        $("view-iso").classList.toggle("active", spatialView);
+        $("view-flat").classList.toggle("active", !spatialView);
+        $("view-note").textContent = spatialView
+          ? "立体高度仅为示意；选择编辑工具可切换至俯视图。"
+          : "拖动机器人平移轨迹；添加货架时依次点选两个对角。";
+        canvas.style.cursor = spatialView ? "default" : "crosshair";
         c.fillStyle = "#f1f3f0";
         c.fillRect(0, 0, w, h);
         if (!scene) {
           trans = null;
           c.fillStyle = "#68788a";
           c.fillText("场景源码暂不可解析", 20, 30);
+          return;
+        }
+        if (spatialView) {
+          trans = null;
+          const candidateLink = (loaded === "crossing" || loaded === "material_lab") &&
+            scene.traffic.some(t=>t.source===0 && t.destination==="1") && scene.robots.length>=2;
+          drawSpatial(c,w,h,{
+            width:scene.width,height:scene.height,
+            obstacles:scene.obstacles.map(o=>o.kind==="disc"?{kind:"disc",center:[o.x,o.y],radius:o.r}:{kind:"polygon",points:o.points}),
+            robots:scene.robots.map(r=>({id:r.id,pos:[r.x,r.y],radius:r.r})),
+            paths:scene.robots.map(r=>({id:r.id,points:[[r.x,r.y],...r.points.map(p=>[p.x,p.y])]})),
+            rays:candidateLink?[{a:[scene.robots[0].x,scene.robots[0].y],b:[scene.robots[1].x,scene.robots[1].y],color:"#2454c6",dashed:true}]:[],
+            focus:selection?.kind==="robot"?selection.id:-1
+          });
           return;
         }
         const s = Math.max(0.0001, Math.min((w - 44) / scene.width, (h - 40) / scene.height)),
@@ -1113,6 +1284,7 @@
         (b) =>
           (b.onclick = () => {
             mode = b.dataset.mode;
+            spatialView = false;
             corner = null;
             document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("active", x === b));
             draw();
