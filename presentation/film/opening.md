@@ -1,6 +1,28 @@
 # 实拍与三维开场样片
 
-[22 秒独立样片](../preview/Opening.mp4)供确认美术与镜头节奏。原版 90 秒视频不变。点击本地分镜页的「看新版开场」可逐帧审阅。两版都是英文无声画面。
+## Architectural · 24 秒
+
+[审阅室](https://zhkong923.github.io/amr-netsim/?cut=latest)默认播放[新开场](../preview/Architectural.mp4)。1920 × 1080，60 fps，H.264，无声。旧版用 Previous 切换。
+
+- 0–5 s　从信号节点过渡至下表 Pexels 实拍。原片 100 fps，前 201 帧按 60 fps 播放，缩放、调色并保持第 200 帧（从零计数）。
+- 5–11 s　沿车身和横梁手工对位，用透视投影绘制示意厂房并升至俯视。镜头与车身外观仅作示意，未从视频反演实际场地或射频参数。
+- 11–19 s　进入 [crossing](../../scenarios/crossing.amr) 的二维轨迹。下方显示[逐包记录](../../docs/server-regression-f661b95/crossing-deliveries.csv)的前 26 个包，按发送时间变速回放。包 18 停留，18–21 低于 −50 dBm，22 恢复。读数过渡及链路光点仅示意状态变化和方向。
+- 19–24 s　链路延续到片名和实拍署名。
+
+使用下方相同的制作依赖，在 presentation/film 执行以下命令。此版仅使用 Pexels 原片。服务器 ffprobe 已解码 1440 帧。
+
+```bash
+npm ci
+npm run data
+bash prepare-architectural.sh /path/to/pexels-32386624.mp4
+npm run architectural
+```
+
+输出为 out/Architectural.mp4。归档 SHA-256 为 `4683ff104d691a46ee849173074f184f7448eefc5f9516c5bfaeed3c1061b8ce`。
+
+## 上一版 · 22 秒
+
+[22 秒独立样片](../preview/Opening.mp4)供确认美术与镜头节奏。原版 90 秒视频不变。点击审阅页的 Previous可逐帧审阅。两版都是英文无声画面。
 
 | 时间 | 画面与依据 |
 |---|---|
