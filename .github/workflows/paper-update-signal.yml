@@ -1,0 +1,13 @@
+# Unprivileged notification only; all authenticated synchronization runs on main.
+name: Paper update signal
+on:
+  push:
+    branches: [paper]
+permissions: {}
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Notify trusted synchronization workflow
+        run: echo "Paper branch updated."
