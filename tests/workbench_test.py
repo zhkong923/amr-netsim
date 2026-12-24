@@ -12,7 +12,9 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from workbench import Workbench
+from unittest.mock import patch
+import errno
+from workbench import Workbench, bind_workbench
 
 
 def request(url, body=None, headers=None, expected=200):
@@ -31,6 +33,17 @@ with tempfile.TemporaryDirectory() as tmp:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
+        # Reserve a real ephemeral port, independent of other local services.
+        with patch("workbench.DEFAULT_PORT", server.server_port):
+            with bind_workbench(None, sys.argv[1], tmp, 10) as fallback:
+                assert fallback.server_port != server.server_port
+                assert fallback.origin == f"http://127.0.0.1:{fallback.server_port}"
+            try:
+                bind_workbench(server.server_port, sys.argv[1], tmp, 10)
+            except OSError as exc:
+                assert exc.errno == errno.EADDRINUSE
+            else:
+                raise AssertionError("explicit port must not change silently")
         url = server.origin
         html = request(url + "/").decode()
         token = re.search(r'const TOKEN\s*=\s*"([0-9a-f]{64})"', html)[1]

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Loopback-only AMRNetSim scenario editor and verified simulation runner."""
 import argparse
+import errno
+import sys
 import json
 import re
 import secrets
@@ -212,16 +214,35 @@ class Handler(BaseHTTPRequestHandler):
             self.server.lock.release()
 
 
+DEFAULT_PORT = 8765
+
+
+def bind_workbench(port, exe, runs, timeout):
+    requested = DEFAULT_PORT if port is None else port
+    try:
+        return Workbench(requested, exe, runs, timeout)
+    except OSError as exc:
+        if port is not None or exc.errno != errno.EADDRINUSE:
+            raise
+        print(f"默认端口 {requested} 已占用，自动改用空闲端口。请打开下方实际地址。", file=sys.stderr)
+        return Workbench(0, exe, runs, timeout)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--exe", type=Path, default=ROOT / "build/amr_scenario")
     p.add_argument("--runs", type=Path, default=ROOT / "traces/workbench")
-    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--port", type=int, help="default: 8765 or an available port if busy; 0: auto")
     p.add_argument("--timeout", type=int, default=90)
     a = p.parse_args()
-    if not a.exe.is_file() or not 0 <= a.port <= 65535 or not 1 <= a.timeout <= 600:
+    if not a.exe.is_file() or (a.port is not None and not 0 <= a.port <= 65535) or not 1 <= a.timeout <= 600:
         p.error("build amr_scenario first; invalid port/timeout")
-    server = Workbench(a.port, a.exe, a.runs, a.timeout)
+    try:
+        server = bind_workbench(a.port, a.exe, a.runs, a.timeout)
+    except OSError as exc:
+        if exc.errno == errno.EADDRINUSE:
+            p.error(f"端口 {a.port} 已占用，请使用 --port 0 自动选择空闲端口")
+        raise
     print(f"AMRNetSim workbench: {server.origin} (Ctrl+C to stop)", flush=True)
     try:
         server.serve_forever()

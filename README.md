@@ -18,7 +18,7 @@ ctest --test-dir build --output-on-failure --no-tests=error
 python3 scripts/workbench.py
 ```
 
-浏览器打开 [本机工作台](http://127.0.0.1:8765/)，保留终端，按 Ctrl+C 停止。服务仅监听回环地址。输出在 `traces/workbench/`。
+浏览器打开终端打印的实际地址，核对页眉 AMRNetSim 和候选版本。默认端口 8765 被占用时自动另选端口，下表链接也要替换端口。使用 VS Code 转发时核对本地端口，保留终端，按 Ctrl+C 停止。服务仅监听回环地址。输出在 `traces/workbench/`。
 
 | 想看什么 | 从哪里开始 |
 |---|---|
