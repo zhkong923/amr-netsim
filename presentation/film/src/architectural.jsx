@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, Composition, Freeze, OffthreadVideo, Sequence, interpolate, registerRoot, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Composition, Freeze, OffthreadVideo, Sequence, registerRoot, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import '@fontsource-variable/inter';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import data from './data.json';
@@ -24,21 +24,30 @@ function Waves({x,y,t,color}){
  <circle r="9" strokeWidth="1.4"/><circle r="4" fill={color}/>
  </g>;
 }
-function Hook(){
- const t=useSeconds(),a=ease(t,0,.75),b=ease(t,.72,1.55),p=ease(t,.45,1.68);
- return <Sheet opacity={1-ease(t,1.78,3)}>
- <g opacity={a}><Waves x={198} y={270} t={t} color="#a7ceff"/></g>
- <g opacity={b}><Waves x={762} y={270} t={t} color="#a7ceff"/></g>
- <path d={`M207 270h${546*p}`} stroke="#b0d4ff" opacity={a}/>
- <circle cx={207+546*p} cy={270} r={3.5} fill="white" opacity={a*(1-b)}/>
- </Sheet>;
-}
+// The drawing and the first moving image share the same source frame.
 function Footage(){
- const f=useCurrentFrame(),{fps}=useVideoConfig();
- return <AbsoluteFill style={{opacity:ease(f/fps,0,1.13),filter:'saturate(.67) brightness(1.06) contrast(1.08)'}}>
- <Freeze frame={200} active={f>=200}>
- <OffthreadVideo muted src={staticFile('reference/approach.mp4')} style={screen}/>
- </Freeze></AbsoluteFill>;
+ const f=useCurrentFrame(),{fps}=useVideoConfig(),t=f/fps;
+ const exposure=ease(t,.35,1.85),zoom=1+.09*(1-ease(t,0,2.45));
+ const plate=<OffthreadVideo muted src={staticFile('reference/approach.mp4')} style={screen}/>;
+ return <AbsoluteFill style={{transform:`scale(${zoom})`,transformOrigin:'45% 52%'}}>
+  <AbsoluteFill style={{opacity:exposure,filter:'saturate(.67) brightness(1.06) contrast(1.08)'}}>
+   <Sequence durationInFrames={1.7*fps} name="First pose"><Freeze frame={0}>{plate}</Freeze></Sequence>
+   <Sequence from={1.7*fps} name="Approach"><Freeze frame={200} active={f>=1.7*fps+200}>{plate}</Freeze></Sequence>
+  </AbsoluteFill>
+  <Sheet opacity={1-ease(t,1.02,1.7)}>
+   <g fill="none" strokeLinecap="round" stroke="#d5e6fb">
+    {['M28 65L139 -8','M113 112L405 -8','M163 119L536 -6','M267 128L766 -4','M416 142L792 69','M554 154L793 127'].map((d,i)=>
+     <path key={d} d={d} pathLength="1" strokeWidth={1.8} strokeDasharray="1" strokeDashoffset={1-ease(t,.065*i,.82+.07*i)}/>)}
+    <path pathLength="1" strokeDasharray="1" strokeDashoffset={1-ease(t,.12,1.17)} d="M0 105L691 171V187L0 137" opacity=".5"/>
+    <g strokeWidth="1.4" strokeDasharray="1" strokeDashoffset={1-ease(t,.32,1.32)}>
+     <path pathLength="1" d="M370 337L370 310L376 308V225H494V307L491 338Z"/>
+     <path pathLength="1" d="M376 308H494M430 224V213"/>
+     <path pathLength="1" d="M305 314V229H373M632 302V231H703V302Z" opacity=".55"/>
+    </g>
+    <circle cx="430" cy="214" r="2" stroke="#ff7437" fill="#ff7437" opacity={ease(t,.65,1.05)}/>
+   </g>
+  </Sheet>
+ </AbsoluteFill>;
 }
 
 // Perspective projection in camera-relative metres. The first pose is aligned
@@ -111,74 +120,107 @@ function World({t,sim}){
  </g>)}
  </g>
  <rect width="960" height="540" fill={paper} opacity={grid}/>
- <g opacity={grid*.52} stroke="#bcc6cf" strokeWidth=".65">
+ <g opacity={grid*(.52-.31*plan)} stroke="#bcc6cf" strokeWidth=".65">
  {each(21,i=><polyline fill="none" points={[project(i-10,0,-8),project(i-10,0,2)].join(' ')}/>)}
  {each(11,i=><polyline fill="none" points={[project(-10,0,i-8),project(10,0,i-8)].join(' ')}/>)}
  </g>
- <g opacity={ease(t,8.85,10.5)}>
+ <g opacity={ease(t,8.85,10.5)*(1-ease(t,10.45,11.5))}>
  {each(12,i=>box(i*.5-2.75,-5.5,.49,1,0,.82,'#d8dfe4','#8b9fb1','#a3b1bb'))}
  {each(12,i=>box(i*.5-2.75,-5.5,.408,.83,.82,.84,'#e9edf0','#afb9c2','#b8c3ce'))}
  </g>
+ <defs><linearGradient id="paper" x2="0" y2="1"><stop stopColor={paper}/><stop offset=".74" stopColor={paper}/><stop offset="1" stopColor={paper} stopOpacity="0"/></linearGradient></defs>
+ <rect width="960" height="255" fill="url(#paper)" opacity={ease(t,10.21,11.43)}/>
  <g opacity={ease(t,7.85,9.6)}>{robot(-5,-2,0)}</g>
  {robot(mix(1.59,5,lift),mix(-5.55,-2,lift),1)}
  {robot(0,mover-2,2)}
  </g>;
 }
-function Link({t,sim}){
- const n=Math.max(0,data.events.filter(e=>e[0]<=sim+1e-8).length-1);
- const blocked=ease(t,14.3,14.72)-ease(t,17.15,17.6);
- const arrive=ease(t,10.38,11.52), draw=ease(t,10.75,11.94);
- const transmit=(t*1.04)%1;
- const readout=ease(t,11.52,12.3);
- const r=1-ease(t,19.05,19.93);
- const signal=(lost,power)=>{
+// Ease the film clock into and out of the first failed packet. Position,
+// reception and the plotted samples all refer to the very same simulation time.
+function clock(t){
+ const loss=data.events[18][0];
+ if(t<12)return ease(t,10.95,12)*.72;
+ if(t<14.5)return mix(.72,loss,ease(t,12,14.5));
+ if(t<15.04)return loss;
+ return mix(loss,2.59,ease(t,15.04,19.18));
+}
+const samples=data.events.slice(0,26).map(([time,power,ok])=>{
+ let a=10,b=19.2;
+ for(let i=0;i<32;i++){
+  const mid=(a+b)/2;
+  if(clock(mid)<time)a=mid;
+  else b=mid;
+ }
+ return {start:b,power,ok};
+});
+function Link({t}){
+ const on=ease(t,10.25,11.34),off=1-ease(t,18.95,19.94);
+ const loss=samples[18].start,back=samples[22].start;
+ const failed=ease(t,loss,loss+.32)-ease(t,back,back+.32);
+ const draw=ease(t,10.27,11.55);
+ const plot=ease(t,10.62,11.52);
+ const x=i=>337+18*i, y=db=>127-(db+50)*4;
+ const phase=(t*1.25)%1;
+ const roll=(lost,label,power)=>{
+  const k=lost?failed:1-failed;
   const color=lost?red:blue;
-  const k=lost?blocked:1-blocked;
-  return <g opacity={k} fill={color}>
-   <g transform={`translate(0 ${(1-k)*(lost?8:-8)})`}>
-    <text x="591" y="163" fontSize="17" fontWeight="600">{lost?'Below threshold':'Received'}</text>
-    <text x="588" y="219" fontSize="58" fontWeight="610" letterSpacing="-3">{String(power).replace('-','−')}</text>
-   </g>
-   <g opacity=".88">{each(21,i=><rect x={592+8*i} y={232} width="5" height="9" fill={i<=power+60?color:'#cbd1d6'}/>)}</g>
+  return <g opacity={k*k} fill={color} transform={`translate(0 ${(1-k)*(lost?13:-13)})`}>
+   <text x="78" y="143" fontWeight="590" fontSize="66" letterSpacing="-4">{String(power).replace('-','−')}</text>
+   <text x="84" y="180" fontSize="19" fontWeight="550">{label}</text>
   </g>;
  };
- return <g opacity={arrive*r}>
- <g opacity={1-ease(t,11.8,13.2)} fontSize="23" fontWeight="540" fill={ink}>
-  <text x="54" y="115">A robot can also</text><text x="54" y="143">block a signal.</text>
- </g>
- <g fontFamily={mono} fill={ink} fontSize="15">
- <text x="55" y="55">SIMULATION</text><text x="905" y="55" textAnchor="end">CROSSING</text>
- <text x="120" y="330" textAnchor="middle">TX</text><text x="840" y="330" textAnchor="middle">RX</text>
- <text x="55" y="481">PACKET {String(n).padStart(2,'0')}</text>
- <text x="905" y="481" textAnchor="end">{data.events[n][0].toFixed(3)} s</text>
- </g>
- <path d={`M150 270h${660*draw}`} stroke={blue} strokeWidth="2.5" opacity={1-blocked}/>
- <path d="M150 270H456" stroke={blue} strokeWidth="2.5" opacity={blocked}/>
- <path d="M504 270H810" stroke={red} strokeDasharray="7 6" strokeWidth="2.5" opacity={blocked}/>
- <circle cx={150+660*transmit} cy={270} r="4.5" fill={blue} opacity={Math.sin(Math.PI*transmit)*draw*(1-blocked)}/>
- <g opacity={readout} transform={`translate(0 ${(1-readout)*10})`}>
- <path d="M840 237V199L816 175H780" stroke={ink} fill="none"/><circle cx="840" cy="237" r="3" fill={ink}/>
- {signal(false,data.events[17][1])}{signal(true,data.events[18][1])}
- <text x="706" y="216" fontSize="20" fontFamily={mono} fill={ink}>dBm</text>
- <path d="M674 227V246" stroke={ink} strokeWidth="2"/>
- <text x="674" y="261" fontSize="12" fontFamily={mono} fill={ink} textAnchor="middle">−50 limit</text>
- </g>
- <g opacity={readout}>
- {each(26,i=>{
-  const e=data.events[i];
-  // Packet 18 has an editorial hold. Fade on film time, even while simulation time is paused.
-  const start=i<=18?interpolate(e[0],[0,1,data.events[18][0]],[11.6,12.3,14.3]):
-    interpolate(e[0],[data.events[18][0],data.events[22][0],2.59],[15.16,17.15,18.83]);
-  const lit=ease(t,start,start+(i===18||i===22?.28:.09));
-  return <g><rect x={260+i*17} y="473" width="12" height="4" fill="#d7dcdf"/>
-   <rect x={260+i*17} y={477-13*lit} width="12" height={13*lit} opacity={lit} fill={e[2]?blue:red}/></g>;
- })}
- </g>
+ return <g opacity={on*off}>
+  <g opacity={plot} transform={`translate(0 ${10*(1-plot)})`}>
+   <text x="83" y="72" fontSize="16" fontWeight="540" fill={ink}>Received power</text>
+   {roll(false,'Received',samples[17].power)}{roll(true,'Below threshold',samples[18].power)}
+   <text x="212" y="141" fill={ink} fontSize="20" fontFamily={mono}>dBm</text>
+   <path d="M337 127H800" fill="none" stroke="#808997" strokeDasharray="4 5"/>
+   <text x="813" y="132" fontFamily={mono} fontSize="14" fill={ink}>−50 dBm</text>
+   <text x="317" y="60" textAnchor="end" fontSize="14" fontFamily={mono} fill="#505c6c">PACKET</text>
+   {samples.map(({power,ok,start},i)=>{
+    const v=ease(t,start,start+.19),c=ok?blue:red;
+    return <g key={i}>
+     <path d={`M${x(i)} 68v4`} stroke="#8794a6"/>
+     {i%5===0&&<text x={x(i)} y="60" fontFamily={mono} textAnchor="middle" fontSize="13" fill="#505c6c">{i}</text>}
+     <g opacity={v}>
+      <path d={`M${x(i)} 127V${mix(127,y(power),v)}`} stroke={c} strokeWidth="1.5" opacity=".56"/>
+      <circle cx={x(i)} cy={mix(127,y(power),v)} r={v*4.1} fill={c}/>
+     </g>
+    </g>;
+   })}
+   <g opacity={ease(t,loss,loss+.5)} fill={red}>
+    <text x={x(19.5)} y="179" fontSize="15" fontWeight="560" textAnchor="middle" opacity={ease(t,samples[21].start,samples[21].start+.4)}>4 lost</text>
+   </g>
+  </g>
+  <g transform="translate(0 270)">
+   <path d={`M150 0h${660*draw}`} stroke={blue} strokeWidth="2.3" opacity={1-failed}/>
+   <g opacity={failed}>
+    <path d="M150 0H452" stroke={blue} strokeWidth="2.3"/>
+    <path d="M508 0H810" stroke={red} strokeWidth="2.3" strokeDasharray="6 7" strokeDashoffset={-(t-loss)*17}/>
+   </g>
+   {each(2,i=>{
+    const p=(phase+i*.5)%1;
+    const visible=draw*Math.sin(Math.PI*p)*(1-failed*ease(p,.41,.46));
+    return <g opacity={visible}><circle cx={150+660*p} r="10" fill={blue} opacity=".13"/>
+     <circle cx={150+660*p} r="4" fill={blue}/></g>;
+   })}
+   {each(2,i=>{
+    const p=ease(t,i?back:loss,(i?back:loss)+.94);
+    return <circle cx={i?840:480} cy={i?0:2} r={18+57*p} stroke={i?blue:red} fill="none" opacity={Math.sin(p*Math.PI)*.75}/>;
+   })}
+  </g>
+  <g fontFamily={mono} fontSize="15" textAnchor="middle" fill={ink}>
+   <text x="120" y="329">TX</text><text x="840" y="329">RX</text>
+  </g>
+  <g opacity={ease(t,11.35,12.12)*(1-ease(t,18.5,19.25))}>
+   <path d="M120 470v12m0 -6H434M526 476H840m0 -6v12" stroke="#818c9b"/>
+   <text x="480" y="482" fill={ink} textAnchor="middle" fontFamily={mono} fontSize="17">10 m</text>
+  </g>
  </g>;
 }
 function Model(){
  const t=useSeconds();
- const sim=interpolate(t,[11.6,12.3,14.3,15.16,17.15,18.83],[0,1,data.events[18][0],data.events[18][0],data.events[22][0],2.59],{extrapolateLeft:'clamp',extrapolateRight:'clamp'});
+ const sim=clock(t);
  const reveal=ease(t,5.04,6.64);
  const z=1+.018*ease(t,5.64,6.55)*(1-ease(t,6.55,9.1));
  return <Sheet>
@@ -190,7 +232,7 @@ function Model(){
  <path pathLength="1" d="M0 86L716 163V181L0 121Z"/>
  </g>
  </g>
- <Link t={t} sim={sim}/>
+ <Link t={t}/>
  </Sheet>;
 }
 function Title(){
@@ -214,8 +256,7 @@ function Title(){
 function Architectural(){
  const {fps}=useVideoConfig();
  return <AbsoluteFill style={{background:'#090f1b',fontFamily:'Inter Variable'}}>
-  <Sequence name="Live approach" from={1.7*fps} durationInFrames={5*fps}><Footage/></Sequence>
-  <Sequence name="Signal" durationInFrames={3*fps}><Hook/></Sequence>
+  <Sequence name="Live approach" durationInFrames={6.7*fps}><Footage/></Sequence>
   <Sequence name="Projection and crossing" durationInFrames={21*fps}><Model/></Sequence>
   <Title/>
  </AbsoluteFill>;

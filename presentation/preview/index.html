@@ -46,23 +46,56 @@ footer{display:flex;justify-content:space-between;gap:18px;margin-top:36px;paddi
 <main>
 <p class="eyebrow">Industrial wireless, made visible</p>
 <h1 id="headline">A warehouse is part of the channel.</h1>
-<p class="lede">Mobile robots exchange state while the space around them changes the radio path. Compare the two openings or watch the original project overview.</p>
-<div class="toolbar"><div class="cuts" role="group" aria-label="Choose film"><button class="cut" id="latest" aria-pressed="true">New · 24 s</button><button class="cut" id="opening" aria-pressed="false">Previous <span>· 22 s</span></button><button class="cut" id="full" aria-pressed="false">Full film <span>· 90 s</span></button></div><output id="clock">00:00</output></div>
+<p class="lede">Mobile robots exchange state while the space around them changes the radio path. Compare the openings or watch the original project overview.</p>
+<div class="toolbar"><div class="cuts" role="group" aria-label="Choose film"><button class="cut" id="latest" aria-pressed="true">Outline · 24 s</button><button class="cut" id="previous" aria-pressed="false">Signal · 24 s</button><button class="cut" id="opening" aria-pressed="false">First <span>· 22 s</span></button><button class="cut" id="full" aria-pressed="false">Full film <span>· 90 s</span></button></div><output id="clock">00:00</output></div>
 <div class="screen"><video controls playsinline preload="metadata"></video></div>
 <div class="under"><span><strong id="cut-title">A short visual introduction</strong> <span id="spec">· English · no narration</span></span><a id="direct" href="Opening.mp4">Open video file</a></div>
 <nav class="chapters" aria-label="Film chapters"></nav>
-<section class="meta"><div class="note"><h2>About this film</h2><p>The 24-second opening follows one warehouse shot into a projected model. The 22-second cut includes additional robot footage. The simulated link events and packet readings come from an archived AMRNetSim run; the filmed scenes are illustrative and are not radio measurements.</p></div><div><h2>Playback</h2><p>Use the chapter markers to jump to a section. Arrow keys step one frame at a time; Space toggles playback.</p><p id="hint">The video streams in this page. No project checkout or player installation is needed.</p></div><details class="credits"><summary>Footage credits and project evidence</summary><p>Warehouse footage: Usman AbdulrasheedGambo, <a href="https://www.pexels.com/video/automated-warehouse-with-robotics-in-action-32386624/">Pexels video 32386624</a>, used under the <a href="https://www.pexels.com/license/">Pexels License</a>.</p><p>Robot footage: Marc Auledas Noguera (Auledas), <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm">Jungheinrich EAE 212a</a> and <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_ERC_213a_217a_Automated_Guided_Vehicle_stacking_pallet.webm">Jungheinrich ERC 213a/217a</a>, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Edits: excerpts, crop, grade, and composite.</p><p>Project, models, and results: <a href="https://github.com/zhkong923/amr-netsim">AMRNetSim source repository</a>. The full film presents archived simulation evidence; its claims and limitations are documented in the repository.</p></details></section>
+<section class="meta"><div class="note"><h2>About this film</h2><p>Each 24-second opening follows one warehouse shot into a projected model. The 22-second cut includes additional robot footage. The simulated link events and packet readings come from an archived AMRNetSim run; the filmed scenes are illustrative and are not radio measurements.</p></div><div><h2>Playback</h2><p>Use the chapter markers to jump to a section. Arrow keys step one frame at a time; Space toggles playback.</p><p id="hint">The video streams in this page. No project checkout or player installation is needed.</p></div><details class="credits"><summary>Footage credits and project evidence</summary><p>Warehouse footage: Usman AbdulrasheedGambo, <a href="https://www.pexels.com/video/automated-warehouse-with-robotics-in-action-32386624/">Pexels video 32386624</a>, used under the <a href="https://www.pexels.com/license/">Pexels License</a>.</p><p>Robot footage: Marc Auledas Noguera (Auledas), <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm">Jungheinrich EAE 212a</a> and <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_ERC_213a_217a_Automated_Guided_Vehicle_stacking_pallet.webm">Jungheinrich ERC 213a/217a</a>, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Edits: excerpts, crop, grade, and composite.</p><p>Project, models, and results: <a href="https://github.com/zhkong923/amr-netsim">AMRNetSim source repository</a>. The full film presents archived simulation evidence; its claims and limitations are documented in the repository.</p></details></section>
 </main>
 <footer><span>AMRNetSim · Independent course project</span><span>Simulation illustration · not a field RF measurement</span></footer>
 </div>
 <script>
 const video=document.querySelector("video"),nav=document.querySelector("nav.chapters");
-const cuts={latest:{file:"Architectural.mp4",fps:60,total:24,title:"Architectural · 60 fps",spec:"· English · silent",chapters:[[0,"Signal"],[2,"Warehouse"],[5,"Match frame"],[7,"Camera rise"],[11,"Crossing"],[15,"First loss"],[18,"Recovery"],[21,"Title"]]},opening:{file:"Opening.mp4",fps:30,total:22,title:"A short visual introduction",spec:"· English · no narration",chapters:[[0,"Warehouse"],[3,"Robot work"],[6,"3D transition"],[10,"Link & route"],[13,"First loss"],[16,"Recovery"],[18,"Project"]]},full:{file:"AMRNetSim.mp4",fps:24,total:90,title:"AMRNetSim · project overview",spec:"· English · no narration",chapters:[[0,"Warehouse"],[8,"Dynamic block"],[22,"Certificates"],[33,"Revalidation"],[44,"Packet equality"],[54,"Performance"],[67,"Scale"],[78,"ns-3 reference"]]}};
-const params=new URLSearchParams(location.search);let active=params.get("cut")==="original"?"full":params.get("cut")==="opening"?"opening":"latest";
+const cuts={latest:{file:"Outline.mp4",fps:60,total:24,title:"Outline · 60 fps",spec:"· English · silent",chapters:[[0,"Outline"],[2,"Warehouse"],[5,"Match frame"],[7,"Camera rise"],[11,"Crossing"],[15,"First loss"],[18,"Recovery"],[21,"Title"]]},previous:{file:"Architectural.mp4",fps:60,total:24,title:"Architectural · 60 fps",spec:"· English · silent",chapters:[[0,"Signal"],[2,"Warehouse"],[5,"Match frame"],[7,"Camera rise"],[11,"Crossing"],[15,"First loss"],[18,"Recovery"],[21,"Title"]]},opening:{file:"Opening.mp4",fps:30,total:22,title:"A short visual introduction",spec:"· English · no narration",chapters:[[0,"Warehouse"],[3,"Robot work"],[6,"3D transition"],[10,"Link & route"],[13,"First loss"],[16,"Recovery"],[18,"Project"]]},full:{file:"AMRNetSim.mp4",fps:24,total:90,title:"AMRNetSim · project overview",spec:"· English · no narration",chapters:[[0,"Warehouse"],[8,"Dynamic block"],[22,"Certificates"],[33,"Revalidation"],[44,"Packet equality"],[54,"Performance"],[67,"Scale"],[78,"ns-3 reference"]]}};
+const params=new URLSearchParams(location.search);let active=params.get("cut")==="original"?"full":params.get("cut")==="opening"?"opening":params.get("cut")==="previous"?"previous":"latest";
 const stamp=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0");let current=-1;
-function choose(name,updateUrl=true){active=name;const c=cuts[name];video.pause();video.src=c.file;video.poster="";video.load();document.querySelector("#latest").setAttribute("aria-pressed",name==="latest");document.querySelector("#opening").setAttribute("aria-pressed",name==="opening");document.querySelector("#full").setAttribute("aria-pressed",name==="full");document.querySelector("#cut-title").textContent=c.title;document.querySelector("#spec").textContent=c.spec;document.querySelector("#direct").href=c.file;document.querySelector("#headline").textContent=name!=="full"?"A warehouse is part of the channel.":"How moving geometry changes wireless networks.";nav.replaceChildren();current=-1;c.chapters.forEach(([t,label],i)=>{const b=document.createElement("button");b.className="chapter";b.innerHTML="<time>"+stamp(t)+"</time><span>"+label+"</span>";b.onclick=()=>{video.currentTime=t;video.pause();draw();b.blur()};nav.append(b)});draw();if(updateUrl){const u=new URL(location.href);u.searchParams.set("cut",name==="full"?"original":name);try{history.replaceState({},"",u)}catch{}}}
+function choose(name,updateUrl=true){
+ const compare=[active,name].every(k=>k==="latest"||k==="previous");
+ const position=compare?video.currentTime:0;
+ const resume=compare&&!video.paused;
+ active=name;
+ const c=cuts[name];
+ video.pause();
+ video.src=c.file;
+ video.load();
+ video.onloadedmetadata=()=>{
+  if(position>0)video.currentTime=position;
+  if(resume)video.play().catch(()=>{});
+ };
+ for(const key in cuts)document.getElementById(key).setAttribute("aria-pressed",name===key);
+ document.querySelector("#cut-title").textContent=c.title;
+ document.querySelector("#spec").textContent=c.spec;
+ document.querySelector("#direct").href=c.file;
+ document.querySelector("#headline").textContent=name!=="full"?"A warehouse is part of the channel.":"How moving geometry changes wireless networks.";
+ nav.replaceChildren();current=-1;
+ c.chapters.forEach(([t,label])=>{
+  const b=document.createElement("button");
+  b.className="chapter";
+  b.innerHTML="<time>"+stamp(t)+"</time><span>"+label+"</span>";
+  b.onclick=()=>{video.currentTime=t;video.pause();draw();b.blur()};
+  nav.append(b);
+ });
+ draw();
+ if(updateUrl){
+  const u=new URL(location.href);
+  u.searchParams.set("cut",name==="full"?"original":name);
+  try{history.replaceState({},"",u)}catch{}
+ }
+}
 function draw(){document.querySelector("#clock").textContent=stamp(video.currentTime||0)+"."+String(Math.floor((video.currentTime||0)*100)%100).padStart(2,"0");const c=cuts[active],i=c.chapters.filter(([t])=>t<=(video.currentTime||0)).length-1;if(i!==current){current=i;[...nav.children].forEach((b,n)=>b.setAttribute("aria-current",n===i))}}
-document.querySelector("#latest").onclick=()=>choose("latest");document.querySelector("#opening").onclick=()=>choose("opening");document.querySelector("#full").onclick=()=>choose("full");video.ontimeupdate=draw;video.onseeked=draw;
+for(const name in cuts)document.getElementById(name).onclick=()=>choose(name);
+video.ontimeupdate=draw;video.onseeked=draw;
 document.onkeydown=e=>{if(e.target===video||e.target.matches("button,summary,a")||e.ctrlKey||e.metaKey||e.altKey)return;if(!["ArrowLeft","ArrowRight"," "].includes(e.key))return;e.preventDefault();if(e.key===" ")video.paused?video.play():video.pause();else {video.pause();video.currentTime=Math.max(0,Math.min(cuts[active].total,video.currentTime+(e.key==="ArrowRight"?1:-1)/cuts[active].fps));}draw()};
 choose(active,false);
 </script>

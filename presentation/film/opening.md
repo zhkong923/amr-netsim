@@ -1,8 +1,19 @@
 # 实拍与三维开场样片
 
-## Architectural · 24 秒
+## Outline · 24 秒
 
-[审阅室](https://zhkong923.github.io/amr-netsim/?cut=latest)默认播放[新开场](../preview/Architectural.mp4)。1920 × 1080，60 fps，H.264，无声。旧版用 Previous 切换。
+[最新开场](../preview/Outline.mp4)使用 1080p、60 fps 无声画面。在[审阅室](https://zhkong923.github.io/amr-netsim/?cut=latest)点 Outline 或 Signal 可在相同影片时刻比较两版。两版模拟时间的映射不同。
+
+- 0–5 s　按实拍首帧的位置绘制灯带、横梁和车身，渐显同一画面，随后开始播放原片。
+- 5–11 s　保留 Signal 的实拍末帧对位与升镜。
+- 11–19 s　使用下方同一轨迹与逐包记录。编号 0–25 的点以 −50 dBm 接收门限为基准，分别落在 −40 和 −55 dBm。红点为弱信号包 18–21，包 22 恢复。影片在包 18 附近放慢并停留。轨迹按模拟时间计算，链路光点仅表示方向，状态淡入期间的图形变化不代表中间功率样本。
+- 19–24 s　保留项目片名及实拍署名。
+
+复现使用下方命令，当前输出为 out/Outline.mp4。上一版的源码见提交 73f3c0c。
+
+## Signal（Architectural）· 24 秒
+
+[审阅室](https://zhkong923.github.io/amr-netsim/?cut=latest)选择 Signal 播放[上一版](../preview/Architectural.mp4)。1920 × 1080，60 fps，H.264，无声。22 秒版用 First 切换。
 
 - 0–5 s　从信号节点过渡至下表 Pexels 实拍。原片 100 fps，前 201 帧按 60 fps 播放，缩放、调色并保持第 200 帧（从零计数）。
 - 5–11 s　沿车身和横梁手工对位，用透视投影绘制示意厂房并升至俯视。镜头与车身外观仅作示意，未从视频反演实际场地或射频参数。
@@ -18,11 +29,11 @@ bash prepare-architectural.sh /path/to/pexels-32386624.mp4
 npm run architectural
 ```
 
-输出为 out/Architectural.mp4。归档 SHA-256 为 `4683ff104d691a46ee849173074f184f7448eefc5f9516c5bfaeed3c1061b8ce`。
+原 Signal 版的输出为 out/Architectural.mp4。归档 SHA-256 为 `4683ff104d691a46ee849173074f184f7448eefc5f9516c5bfaeed3c1061b8ce`。
 
 ## 上一版 · 22 秒
 
-[22 秒独立样片](../preview/Opening.mp4)供确认美术与镜头节奏。原版 90 秒视频不变。点击审阅页的 Previous可逐帧审阅。两版都是英文无声画面。
+[22 秒独立样片](../preview/Opening.mp4)供确认美术与镜头节奏。原版 90 秒视频不变。点击审阅页的 First可逐帧审阅。两版都是英文无声画面。
 
 | 时间 | 画面与依据 |
 |---|---|
