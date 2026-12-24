@@ -11,4 +11,4 @@
 
 建议 10 分钟安排：1–3 页约 1分10秒；4–6 页约 1分30秒；7–10 页约 2分钟；11–14 页约 2分钟；15 页约 30秒；16 页可视化平台介绍约 30秒；17–18 页约 40秒，余下时间机动。不安排必须完成的现场演示。
 
-数据依据冻结研究提交 81f14878a41151692724a4840f335b26eff3981b 及最终课程报告。加速比来自 AMRNetSim 内部同模型、同 BVH 对照，不是 ns-3 性能比较；真实金属环境未标定。CI 容量测试的主机与 200 节点主要性能实验不同。第 16 页示意图按实际场景文件绘制，不是软件截图。
+数据依据冻结研究提交 81f14878a41151692724a4840f335b26eff3981b 及最终课程报告。加速比来自 AMRNetSim 内部同模型、同 BVH 对照，不是 ns-3 性能比较；真实金属环境未标定。CI 容量测试的主机与 200 节点主要性能实验不同。第 5 页逐包功率来自 delivery/workbench-rc 分支 docs/server-regression-f661b95/crossing-deliveries.csv，展示的是设定损耗下的模型结果。第 16 页 assets/warehouse.png 为该分支 docs/workbench-rc/warehouse.png 真实工作台截图（服务器验收），视频入口为 https://zhkong923.github.io/amr-netsim/?cut=presentation ，可选播放。

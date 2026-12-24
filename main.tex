@@ -130,19 +130,29 @@
 
 \begin{frame}[t]{物理信道：几何遮挡决定附加损耗}
 \begin{gridbody}
-\heading{0}{.15}{8.5}{同一通信链路的两种状态}
-\foreach \y/\co/\cy/\lab in {1.95/teal/1.20/无遮挡,3.95/maroon/3.95/有遮挡}{
-\draw[\co,line width=1.2pt] (.65,\y)--(7.8,\y);
-\robotglyph{.65}{\y}{baseblue}\robotglyph{7.8}{\y}{baseblue}
-\node[below=3.5mm] at (.65,\y) {A};\node[below=3.5mm] at (7.8,\y) {B};
-\draw[fill=linegray!55,draw=muted] (4.0,\cy) circle(.40);
-\node[anchor=west,\co,font=\bfseries\small] at (4.65,{\y-.42}) {\lab};
-}
-\draw[muted,dashed,-{Latex[length=2mm]}] (4,1.66)--(4,3.43);
-\heading{8.95}{.15}{5.45}{接收功率模型（dBm）}
-\txt{8.95}{1.0}{5.45}{\large $P_r=P_t-L_d-L_s-L_m$}
-\txt{8.95}{2.30}{5.45}{\textbf{$L_d$}\quad 距离损耗\par\vspace{2mm}\textbf{$L_s$}\quad 静态障碍损耗\par\vspace{2mm}\textbf{$L_m$}\quad 移动障碍损耗}
-\txt{0}{4.82}{14.4}{\textbf{遮挡模型：}二值模式设置固定附加损耗，累计材料模式按穿越长度计算损耗。}
+\heading{0}{.15}{8.45}{三机器人穿越实验：接收功率（dBm）}
+% Actual packet-level archive: docs/server-regression-f661b95/crossing-deliveries.csv
+% 41 TX-start-time samples, not a continuous RF waveform.
+\begin{scope}[shift={(.72,1.12)}]
+\begin{axis}[at={(0,0)},anchor=north west,width=7.40cm,height=3.60cm,
+scale only axis,xmin=-.05,xmax=4.1,ymin=-60,ymax=-35,
+xtick={0,1,2,3,4},ytick={-60,-55,-50,-45,-40,-35},
+tick label style={font=\scriptsize,text=ink},grid=major,grid style={linegray!55},
+axis line style={muted},tick style={muted},
+xlabel={仿真时间（s）},xlabel style={font=\scriptsize,text=ink,yshift=-1mm}]
+\addplot[teal,only marks,mark=*,mark size=1.55pt] coordinates {(0.000090,-40) (0.100152,-40) (0.200178,-40) (0.300060,-40) (0.400140,-40) (0.500148,-40) (0.600120,-40) (0.700119,-40) (0.800055,-40) (0.900108,-40) (1.000062,-40) (1.100052,-40) (1.200042,-40) (1.300104,-40) (1.400157,-40) (1.500084,-40) (1.600119,-40) (1.700055,-40) (2.200176,-40) (2.300139,-40) (2.400156,-40) (2.500173,-40) (2.600064,-40) (2.700045,-40) (2.800062,-40) (2.900178,-40) (3.000060,-40) (3.100122,-40) (3.200076,-40) (3.300120,-40) (3.400110,-40) (3.500037,-40) (3.600099,-40) (3.700044,-40) (3.800079,-40) (3.900114,-40) (4.000122,-40)};
+\addplot[maroon,only marks,mark=*,mark size=2pt] coordinates {(1.800144,-55) (1.900134,-55) (2.000043,-55) (2.100042,-55)};
+\addplot[muted,dashed,line width=.7pt,domain=0:4.1,samples=2] {-50};
+\node[anchor=north east,font=\scriptsize,fill=white,inner sep=1pt] at (axis cs:4.05,-50.2) {灵敏度 $-50$ dBm};
+\node[anchor=south,font=\scriptsize,maroon] at (axis cs:1.95,-54.5) {动态遮挡};
+\end{axis}
+\end{scope}
+\heading{8.95}{.15}{5.45}{接收功率模型}
+\txt{8.95}{.95}{5.45}{\large $P_r=P_t-L_d-L_s-L_m$}
+\txt{8.95}{1.68}{5.45}{\textbf{$L_d$}\ 距离损耗\par\vspace{1.5mm}\textbf{$L_s,L_m$}\ 静态、移动障碍损耗}
+\txt{8.95}{2.75}{5.45}{移动遮挡损耗设为15 dB，功率由$-40$降至$-55$ dBm。}
+\txt{8.95}{3.85}{5.45}{成功接收：37/41（\keynum{90.24\%}）\par\vspace{1mm}移动损耗置零：41/41（100\%）}
+\txt{0}{5.13}{14.4}{\textbf{损耗模型：}二值模式使用固定损耗，累计材料模式按穿越长度计算损耗。参数为仿真假设。}
 \end{gridbody}
 \end{frame}
 
@@ -358,20 +368,13 @@ ymin=0,ymax=112,ytick={0,25,50,75,100},ymajorgrids,grid style={linegray!55},axis
 
 \begin{frame}[t]{可视化仿真平台}
 \begin{gridbody}
-\heading{0}{.15}{8.2}{仓库场景示意（30 m $\times$ 20 m）}
-\fill[pale] (1.25,.80) rectangle (6.85,4.53);
-\draw[linegray] (1.25,.80) rectangle (6.85,4.53);
-\foreach \x in {4,18}{\foreach \ya/\yb in {4/6,10/12,15.5/16.5}{\fill[linegray!90] ({1.25+.1867*\x},{.80+.1867*(20-\ya)}) rectangle ({1.25+.1867*(\x+8)},{.80+.1867*(20-\yb)});}}
-\fill[linegray] (1.343,3.32)--(1.53,3.51)--(1.717,3.32)--(1.53,3.13)--cycle;
-\fill[linegray] ({1.25+.1867*28.5},{.80+.1867*10}) circle (.13);
-\foreach \x in {3,12,21}{\foreach \y in {2,8,14,18}{\draw[fill=baseblue,draw=white,line width=.6pt] ({1.25+.1867*\x},{.80+.1867*(20-\y)}) circle (.105);}}
-\fill[baseblue] (1.34,4.93) circle(.095);\txt{1.56}{4.76}{3.3}{12个机器人}\fill[linegray] (4.48,4.83) rectangle (4.74,5.03);\txt{4.91}{4.76}{2.7}{障碍物}
-
-\heading{8.7}{.15}{5.7}{浏览器工作台}
-\point{8.7}{1.00}{5.7}{交互式场景编辑}{配置机器人、货架及通信参数}
-\point{8.7}{2.45}{5.7}{仿真与策略对比}{同场景运行基线与优化算法}
-\point{8.7}{3.90}{5.7}{通信回放与诊断}{回放逐包链路并诊断失败原因}
-
+\heading{0}{.15}{9.15}{工业仓库场景：实际工作台}
+\node[anchor=north west] at (0,.82) {\includegraphics[width=9.15cm]{assets/warehouse.png}};
+\heading{9.55}{.15}{4.85}{主要功能}
+\point{9.55}{.95}{4.85}{交互式场景编辑}{配置机器人与货架}
+\point{9.55}{2.05}{4.85}{仿真与策略对比}{调整参数，运行对照实验}
+\point{9.55}{3.17}{4.85}{通信回放与诊断}{查看链路和丢包原因}
+\txt{9.55}{4.65}{4.85}{\href{https://zhkong923.github.io/amr-netsim/?cut=presentation}{\color{maroon}\bfseries\underline{项目演示视频}\quad$\triangleright$}}
 \end{gridbody}
 \end{frame}
 
