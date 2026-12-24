@@ -6,16 +6,16 @@
     <title>AMRNetSim · 应用实验</title>
     <style>
       :root {
-        color-scheme: dark;
-        --bg: #0b1220;
-        --panel: #111c2e;
-        --in: #0c1727;
-        --line: #29384e;
-        --muted: #95a6bd;
-        --cyan: #5eead4;
-        --text: #e2e8f0;
-        --bad: #fb7185;
-        --warn: #fbbf24;
+        color-scheme: light;
+        --bg: #f4f5f0;
+        --panel: #ffffff;
+        --in: #f1f3f0;
+        --line: #d8e0e4;
+        --muted: #526276;
+        --cyan: #2454c6;
+        --text: #152337;
+        --bad: #be402b;
+        --warn: #b46a0d;
       }
       * {
         box-sizing: border-box;
@@ -111,8 +111,8 @@
       input {
         font: inherit;
         color: var(--text);
-        background: #1a283d;
-        border: 1px solid #35465e;
+        background: #f8fafb;
+        border: 1px solid #c6d0dc;
         border-radius: 6px;
         padding: 8px 10px;
         min-width: 0;
@@ -129,7 +129,7 @@
       }
       .primary {
         background: var(--cyan);
-        color: #092b24;
+        color: #ffffff;
         font-weight: 700;
         border: none;
         width: 100%;
@@ -204,10 +204,10 @@
       }
       tbody tr[data-case]:hover,
       tbody tr[data-node]:hover {
-        background: #1a2b40;
+        background: #eef2f9;
       }
       tr.selected {
-        background: #1c3a40;
+        background: #e2eafb;
       }
       button.case-select {
         padding: 4px 7px;
@@ -216,7 +216,7 @@
       }
       .mini {
         height: 4px;
-        background: #26364b;
+        background: #e1e7ef;
         min-width: 65px;
         margin-top: 5px;
         border-radius: 3px;
@@ -283,7 +283,7 @@
       .warnbox {
         border-left: 3px solid var(--warn);
         padding: 8px 12px;
-        background: #1d2634;
+        background: #fff3e4;
         font-size: 12px;
         color: var(--muted);
       }
@@ -305,7 +305,7 @@
       }
       .bartrack {
         height: 10px;
-        background: #25354a;
+        background: #e1e7ef;
         border-radius: 3px;
         overflow: hidden;
       }
@@ -356,7 +356,7 @@
       #contrast {
         padding: 10px 16px;
         color: var(--cyan);
-        background: #103039;
+        background: #e8eefb;
         line-height: 1.7;
       }
       #contrast:empty {
@@ -373,13 +373,32 @@
           grid-template-columns: minmax(0, 1fr);
         }
       }
+    
+      /* Shared visual language with the presentation film; no remote assets. */
+      body { font-family: system-ui, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; }
+      header { background: #ffffff; border-top: 4px solid #2454c6; }
+      h1 { font-weight: 750; letter-spacing: -.035em; }
+      .brand-accent { color: #2454c6; }
+      .panel, .metric { border-radius: 8px; }
+      button, select, input { transition: border-color .12s, background-color .12s; }
+      button:focus-visible, a:focus-visible, summary:focus-visible {
+        outline: 2px solid #2454c6; outline-offset: 2px;
+      }
+      button:not(:disabled):hover { border-color: #2454c6; }
+      a:hover { text-decoration: underline; }
+
+      .metric { background: #f8fafb; border-top: 3px solid #d8e0e4; }
+      .metric strong { color: #152337; }
+      .primary:hover:not(:disabled) { background: #1944ab; color: white; }
+      .plot { border: 1px solid #d8e0e4; }
+      #contrast { border-left: 3px solid #2454c6; }
     </style>
   </head>
   <body>
     <header>
       <div>
         <h1>
-          AMRNetSim
+          AMR<span class="brand-accent">Net</span>Sim
           <span class="good">/</span>
           应用实验
         </h1>
@@ -542,15 +561,15 @@
                 <canvas id="timeline" class="plot" aria-label="近邻状态新鲜度曲线"></canvas>
                 <div class="legend">
                   <span>
-                    <i class="dot" style="background: #5eead4"></i>
+                    <i class="dot" style="background: #2454c6"></i>
                     新鲜
                   </span>
                   <span>
-                    <i class="dot" style="background: #74a4ed"></i>
+                    <i class="dot" style="background: #627fa8"></i>
                     曾知晓
                   </span>
                   <span>
-                    <i class="dot" style="background: #fbbf24"></i>
+                    <i class="dot" style="background: #b46a0d"></i>
                     所有近邻新鲜的机器人
                   </span>
                 </div>
@@ -569,19 +588,19 @@
                 <canvas id="node-map" class="plot map" aria-label="机器人通信质量地图"></canvas>
                 <div class="legend">
                   <span>
-                    <i class="dot" style="background: #5eead4"></i>
+                    <i class="dot" style="background: #2454c6"></i>
                     100%
                   </span>
                   <span>
-                    <i class="dot" style="background: #fb7185"></i>
+                    <i class="dot" style="background: #be402b"></i>
                     0%
                   </span>
                   <span>
-                    <i class="dot" style="background: #8292a7"></i>
+                    <i class="dot" style="background: #8698a9"></i>
                     无需求
                   </span>
                   <span>
-                    <i class="dot" style="background: #475569"></i>
+                    <i class="dot" style="background: #657488"></i>
                     货架
                   </span>
                 </div>
@@ -1105,12 +1124,12 @@
           right = w - 10;
         for (let i = 0; i <= 4; i++) {
           const y = bottom - ((bottom - top) * i) / 4;
-          c.strokeStyle = "#29384e";
+          c.strokeStyle = "#d8e0e4";
           c.beginPath();
           c.moveTo(left, y);
           c.lineTo(right, y);
           c.stroke();
-          c.fillStyle = "#95a6bd";
+          c.fillStyle = "#526276";
           c.fillText(i * 25 + "%", 2, y + 3);
         }
         for (let i = 1; i <= 4; i++) {
@@ -1118,9 +1137,9 @@
           c.fillText(i + "s", x - 5, h - 8);
         }
         for (const [key, den, color] of [
-          ["known", "samples", "#74a4ed"],
-          ["complete", "node_samples", "#fbbf24"],
-          ["fresh", "samples", "#5eead4"],
+          ["known", "samples", "#627fa8"],
+          ["complete", "node_samples", "#b46a0d"],
+          ["fresh", "samples", "#2454c6"],
         ]) {
           c.beginPath();
           c.strokeStyle = color;
@@ -1148,9 +1167,9 @@
           oy = (h - geometry.h * scale) / 2;
         const X = (x) => ox + x * scale,
           Y = (y) => h - oy - y * scale;
-        c.strokeStyle = "#43526a";
+        c.strokeStyle = "#8698a9";
         c.strokeRect(ox, oy, geometry.w * scale, geometry.h * scale);
-        c.fillStyle = "#475569";
+        c.fillStyle = "#657488";
         for (const [x, y, x2, y2] of geometry.rects)
           c.fillRect(X(x), Y(y2), (x2 - x) * scale, (y2 - y) * scale);
         nodeHit = [];
@@ -1161,7 +1180,7 @@
             y = Y(n.y);
           c.fillStyle =
             v == null
-              ? "#8292a7"
+              ? "#8698a9"
               : `rgb(${Math.round(251 - 157 * v)},${Math.round(113 + 121 * v)},${Math.round(133 + 79 * v)})`;
           c.beginPath();
           c.arc(x, y, radius, 0, 2 * Math.PI);
@@ -1172,7 +1191,7 @@
             c.stroke();
           }
           if (details.nodes.length <= 48 || n.id === activeNode) {
-            c.fillStyle = "#e2e8f0";
+            c.fillStyle = "#152337";
             c.fillText(n.id, x + radius + 2, y - 4);
           }
           nodeHit.push({ id: n.id, x, y, r: radius + 4 });
