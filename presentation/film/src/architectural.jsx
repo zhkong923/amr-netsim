@@ -153,6 +153,9 @@ const samples=data.events.slice(0,26).map(([time,power,ok])=>{
  }
  return {start:b,power,ok};
 });
+// Reframe the entire floor together, keeping the chart and scale stationary.
+// The final link position doubles as the rule under the title.
+const floorOffset=t=>14*ease(t,10,12)+37*ease(t,12.2,18.6);
 function Link({t}){
  const on=ease(t,10.25,11.34),off=1-ease(t,18.95,19.94);
  const loss=samples[18].start,back=samples[22].start;
@@ -170,7 +173,7 @@ function Link({t}){
   </g>;
  };
  return <g opacity={on*off}>
-  <g opacity={plot} transform={`translate(0 ${10*(1-plot)})`}>
+  <g opacity={plot} transform={`translate(0 ${15+10*(1-plot)})`}>
    <text x="83" y="72" fontSize="16" fontWeight="540" fill={ink}>Received power</text>
    {roll(false,'Received',samples[17].power)}{roll(true,'Below threshold',samples[18].power)}
    <text x="212" y="141" fill={ink} fontSize="20" fontFamily={mono}>dBm</text>
@@ -192,7 +195,7 @@ function Link({t}){
     <text x={x(19.5)} y="179" fontSize="15" fontWeight="560" textAnchor="middle" opacity={ease(t,samples[21].start,samples[21].start+.4)}>4 lost</text>
    </g>
   </g>
-  <g transform="translate(0 270)">
+  <g transform={`translate(0 ${270+floorOffset(t)})`}>
    <path d={`M150 0h${660*draw}`} stroke={blue} strokeWidth="2.3" opacity={1-failed}/>
    <g opacity={failed}>
     <path d="M150 0H452" stroke={blue} strokeWidth="2.3"/>
@@ -209,7 +212,7 @@ function Link({t}){
     return <circle cx={i?840:480} cy={i?0:2} r={18+57*p} stroke={i?blue:red} fill="none" opacity={Math.sin(p*Math.PI)*.75}/>;
    })}
   </g>
-  <g fontFamily={mono} fontSize="15" textAnchor="middle" fill={ink}>
+  <g transform={`translate(0 ${floorOffset(t)})`} fontFamily={mono} fontSize="15" textAnchor="middle" fill={ink}>
    <text x="120" y="329">TX</text><text x="840" y="329">RX</text>
   </g>
   <g opacity={ease(t,11.35,12.12)*(1-ease(t,18.5,19.25))}>
@@ -225,7 +228,8 @@ function Model(){
  const z=1+.018*ease(t,5.64,6.55)*(1-ease(t,6.55,9.1));
  return <Sheet>
  <g transform={`translate(337 284) scale(${z}) translate(-337 -284)`}>
- <g opacity={reveal}><World t={t} sim={sim}/></g>
+ <rect width="960" height="540" fill={paper} opacity={ease(t,9,10)}/>
+ <g opacity={reveal} transform={`translate(0 ${floorOffset(t)})`}><World t={t} sim={sim}/></g>
  <g opacity={1-ease(t,5.65,6.75)} fill="none" stroke="#fff" strokeWidth="1.6" strokeDasharray="1" strokeDashoffset={1-ease(t,4.96,5.99)}>
  <path pathLength="1" d="M255 362V220L376 217L422 220V362L375 371Z M376 217L375 371M255 324L375 346L422 340"/>
  <path pathLength="1" d="M668 308V229H708L751 232V307L710 312Z M708 229L710 312"/>
@@ -237,7 +241,7 @@ function Model(){
 }
 function Title(){
  const t=useSeconds(),p=ease(t,19.12,20.48),q=ease(t,20.22,21.42);
- const y=mix(270,321,ease(t,19.54,20.84));
+ const y=270+floorOffset(t),byline=ease(t,20.94,21.97);
  return <Sheet>
  <rect width="960" height="540" fill={paper} opacity={p}/>
  <path d={`M150 ${y}H810`} opacity={ease(t,18.97,19.52)} stroke={blue} strokeWidth="1.5"/>
@@ -250,7 +254,7 @@ function Title(){
  <text x="480" y="266" textAnchor="middle" fontSize="111" fontWeight="610" letterSpacing="-7" fill={ink}>AMR<tspan fill={blue}>Net</tspan>Sim</text>
  </g>
  <text x="480" y={392-9*q} opacity={q} textAnchor="middle" fontSize="22" letterSpacing="-.6" fill={ink}>Dynamic obstruction in warehouse wireless networks</text>
- <text x="480" y="498" opacity={ease(t,21,22)*.82} fontFamily={mono} fontSize="12" fill={ink} textAnchor="middle">Warehouse footage by Usman AbdulrasheedGambo / Pexels</text>
+ <text x="480" y={456-10*byline} opacity={byline} fontWeight="540" fontSize="20" letterSpacing=".25" fill={ink} textAnchor="middle">Zhenghao Kong</text>
  </Sheet>;
 }
 function Architectural(){
