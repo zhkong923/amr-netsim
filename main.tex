@@ -15,7 +15,7 @@
 \definecolor{pale}{HTML}{F0F5F5}
 \hypersetup{colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent,
   pdftitle={AMRNetSim：面向工业仓储移动机器人的无线网络仿真器},
-  pdfauthor={AMRNetSim课程项目组}}
+  pdfauthor={孔正浩}}
 \ctexset{section={format=\Large\bfseries\color{ink}},subsection={format=\large\bfseries\color{ink}}}
 \setlength{\parindent}{2em}
 \setlength{\parskip}{0.25em}
@@ -25,7 +25,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small AMRNetSim}
-\fancyhead[R]{\small 计算机网络课程项目报告}
+\fancyhead[R]{\small 计算机网络（强化）课程项目报告}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \newcommand{\code}[1]{\texttt{\small #1}}
@@ -41,7 +41,7 @@
 \vspace*{1.35cm}
 {\Large\bfseries 上海交通大学\par}
 \vspace{0.6cm}
-{\large 计算机网络课程项目报告\par}
+{\large 计算机网络（强化）课程项目报告\par}
 \vspace{0.65cm}
 {\color{accent}\rule{0.85\textwidth}{1.4pt}\par}
 \vspace{1.05cm}
@@ -55,10 +55,10 @@
 for Autonomous Mobile Robots with Dynamic Obstructions\par}
 \vfill
 \begin{tabular}{rl}
-项目组：& 孔正浩（其余组员及学号待补）\\[0.5em]
-课程：& 计算机网络\\[0.5em]
-项目仓库：& \href{https://github.com/zhkong923/amr-netsim}{zhkong923/amr-netsim}\\[0.5em]
-汇报日期：& 2026年12月25日
+姓名：& 孔正浩\\[0.5em]
+学号：& \underline{\hspace{5em}}\\[0.5em]
+学院：& 计算机学院（网络空间安全学院、密码学院）\\[0.5em]
+课程：& 计算机网络（强化）
 \end{tabular}
 \vfill
 {\color{accent}\rule{0.85\textwidth}{0.8pt}\par}
@@ -71,7 +71,7 @@ for Autonomous Mobile Robots with Dynamic Obstructions\par}
 
 本文设计并独立实现了一款面向二维工业仓储场景的单跳无线网络离散事件仿真器 AMRNetSim。系统以连续分段线性轨迹描述移动机器人，支持可配置的二值遮挡损耗、逐物体累计有效损耗、共享无线信道竞争、单播可靠传输、场景编辑及逐包回放。本文的核心方法是对静态和移动障碍组分别建立基于运动速度界的清晰/阻挡证书，并在阻挡证书过期后优先重验此前的阻挡物；该方法在保守有效期内复用布尔几何结论，而非近似接收功率或人为降低通信仿真的时间分辨率。
 
-以共享相同包调度、几何谓词及包围体层次结构（BVH）的无时间缓存方法作为强基线，在作者 Ubuntu 24.04.3 电脑上完成200节点、三类业务、三种方法、三个种子及两次重复共54次实验。可靠近邻单播下，核心方法配对耗时比的中位数为3.09倍，完整优化组合为6.11倍；对应核心耗时中位数由8.783 s降至2.830 s和1.435 s，逻辑计数与有序事件指纹均一致。独立CI实验中500节点二值可靠单播完整组合6/6完成，而500节点累计材料可靠单播3次全部超时。实际ns-3.41对照支持共同域传播算术和高裕量孤立链路决策的一致性，但保留了竞争和时延差异。系统具有研究给定假设下动态遮挡、通信时效和仿真效率的价值；未进行真实金属环境射频测量，不构成工程级覆盖或安全保证。
+以共享相同包调度、几何谓词及包围体层次结构（BVH）的无时间缓存方法作为强基线，开展200节点、三类业务、三种方法、三个种子及两次重复共54次实验。可靠近邻单播下，核心方法配对耗时比的中位数为3.09倍，完整优化组合为6.11倍；对应核心耗时中位数由8.783 s降至2.830 s和1.435 s，逻辑计数与有序事件指纹均一致。独立CI实验中500节点二值可靠单播完整组合6/6完成，而500节点累计材料可靠单播3次全部超时。实际ns-3.41对照支持共同域传播算术和高裕量孤立链路决策的一致性，但保留了竞争和时延差异。系统具有研究给定假设下动态遮挡、通信时效和仿真效率的价值；未进行真实金属环境射频测量，不构成工程级覆盖或安全保证。
 
 \noindent\textbf{关键词：} 自主移动机器人；无线网络；离散事件仿真；动态遮挡；时空证书；阻挡见证
 
@@ -79,7 +79,7 @@ for Autonomous Mobile Robots with Dynamic Obstructions\par}
 \addcontentsline{toc}{section}{Abstract}
 Autonomous mobile robots in industrial warehouses communicate over a shared wireless medium while acting as moving obstructions themselves. Repeated geometric intersection tests can become expensive in packet-level simulation. AMRNetSim is an independently implemented, scenario-specific discrete-event simulator for two-dimensional, single-hop robot communications. It combines piecewise-linear mobility, configurable effective obstruction loss, a simplified contention-based MAC, reliable unicast, and packet-level replay. Our primary contribution is a pair of independent static/mobile obstruction certificates with conservative motion-bounded validity intervals, complemented by direct revalidation of an expired blocking witness. The method preserves Boolean obstruction decisions without reusing stale received power.
 
-On the author's Ubuntu workstation, all 54 runs in the 200-node binary-loss experiment completed within the specified budgets and had matching logical outcomes across methods. For reliable local unicast, compared with the same BVH baseline, the median paired speedup is 3.09$\times$ for the certificate/witness method and 6.11$\times$ for the full optimized configuration. A separate CI study retains timeouts in the 500-node cumulative-loss reliable workload. Comparisons with ns-3.41 validate shared propagation arithmetic and controlled isolated reception decisions, not full MAC equivalence or cross-simulator speed. The results characterize a bounded synthetic model; field RF calibration remains unavailable.
+All 54 runs in the 200-node binary-loss experiment completed within the specified budgets and had matching logical outcomes across methods. For reliable local unicast, compared with the same BVH baseline, the median paired speedup is 3.09$\times$ for the certificate/witness method and 6.11$\times$ for the full optimized configuration. A separate CI study retains timeouts in the 500-node cumulative-loss reliable workload. Comparisons with ns-3.41 validate shared propagation arithmetic and controlled isolated reception decisions, not full MAC equivalence or cross-simulator speed. The results characterize a bounded synthetic model; field RF calibration remains unavailable.
 
 \noindent\textbf{Keywords:} autonomous mobile robots; wireless networks; discrete-event simulation; dynamic obstruction; temporal certificates; witness revalidation
 
@@ -117,7 +117,7 @@ On the author's Ubuntu workstation, all 54 runs in the 200-node binary-loss expe
 聚焦应用场景 & 仓库AMR单跳状态交换 & 12节点仓库、近邻业务及诊断\\
 可控距离及移动物体全无线通信 & 二维连续航点轨迹；机器人兼具无线节点与障碍物身份 & crossing、warehouse预设\\
 考虑金属影响 & 二值及累计有效损耗，物体可独立配置 & 解析审核、材料预设；不声称实测穿透率\\
-明确规模能力 & 指定业务、种子、计算期限与内存预算 & 作者200节点、CI 500节点及历史压力实验\\
+明确规模能力 & 指定业务、种子、计算期限与内存预算 & 200节点主实验、CI 500节点及历史压力实验\\
 独立创新 & 运动约束证书与阻挡见证重验证 & 同一BVH基线、消融和结果一致性\\ \bottomrule
 \end{tabularx}
 \end{table}
@@ -311,7 +311,7 @@ a/.style={->,thick,draw=accent}]
 累计损耗不同：即使阻挡状态不变，当前交长及阻挡对象集合仍可能变化，因此不能把阻挡见证直接用作总损耗，也不能沿用过期接收功率。累计模式的候选集合可在保守包围范围内复用，但逐对象正交长与损耗需按当前几何、原有顺序重算。完整优化配置另外组合移动扫掠包围盒、快速几何路径、共享功率求和及二值相同输入功率缓存（累计模式使用候选集复用）。这些属于附加工程优化，不能将其增益全部归因于独立证书或见证重验证。
 
 \section{软件实现与功能}
-\subsection{模块划分与可复现入口}
+\subsection{模块划分与实现职责}
 核心代码采用C++17，通过CMake独立构建，不依赖ROS、GPU或ns-3。Python主要用于实验编排、CSV汇总、诊断分析及本地工作台服务，浏览器负责场景操作与回放展示。ns-3仅作为可选外部参照。
 
 \begin{table}[htbp]
@@ -334,11 +334,11 @@ a/.style={->,thick,draw=accent}]
 可视工作台以同一个场景文件作为配置来源，支持地图尺寸、机器人位置与轨迹、货架、周期业务及无线参数编辑；复杂对象可以通过场景源码配置。系统执行C++引擎后返回实际统计及逐包记录，能够回放时间线、筛选节点与接收结果、区分不同丢包原因，并比较基线与优化方法的几何检查与运行时间。应用实验页可输出近邻需求、及时交付与信息新鲜度，以及可下载的实验CSV；竞争对照页展示已归档的ns-3对照结果，不意味着在网页中动态运行ns-3。工作台仅监听回环地址，避免把本地实验服务误当成公共网络服务。
 
 \subsection{实验预设与功能验收}
-功能验证不仅检查程序是否结束，还检查发包、收包及失败原因的守恒关系。表\ref{tab:presets}为最终作者Ubuntu验收归档中的四个预设，使用\code{index}和\code{witness\_cache}逐接收事件比较，均无递交差异、调度一致；这些是实际软件仿真记录，不是实物通信试验。仓库中的广播面向多个接收端，12节点场景720个生成数据包对应7920个预期接收副本。可靠单播场景体现数据交付与物理帧尝试次数不同，10个预期数据副本全部递交，记录中共有87次数据尝试及77次重试。
+功能验证不仅检查程序是否结束，还检查发包、收包及失败原因的守恒关系。表\ref{tab:presets}为功能验收中的四个预设，使用\code{index}和\code{witness\_cache}逐接收事件比较，均无递交差异、调度一致；这些是实际软件仿真记录，不是实物通信试验。仓库中的广播面向多个接收端，12节点场景720个生成数据包对应7920个预期接收副本。可靠单播场景体现数据交付与物理帧尝试次数不同，10个预期数据副本全部递交，记录中共有87次数据尝试及77次重试。
 
 \begin{table}[htbp]
 \centering\small
-\caption{作者电脑四个预设功能验证（两种方法结果一致）}
+\caption{四个预设场景的功能验证（两种方法结果一致）}
 \label{tab:presets}
 \begin{tabularx}{\textwidth}{@{}lrrrrY@{}}
 \toprule
@@ -350,7 +350,7 @@ warehouse & 12 & 7920 & 4390 & 55.43\% & 多节点广播竞争与遮挡\\\bottom
 \end{tabularx}
 \end{table}
 
-以warehouse为例，3530个失败副本可分解为468个弱信号、2590个干扰及472个半双工冲突，未发生队列丢弃或未完成副本。由此可看出，在这一特定负载中干扰问题比单独的灵敏度不足更突出。但这不意味着仓库普遍有同样的失败比例；结果与场景输入及MAC配置绑定。当前最终作者本机回归、四预设CLI验证已通过，最新真实浏览器功能验收与彩排按既定交付安排暂缓，不能以CLI或HTTP测试代替。
+以warehouse为例，3530个失败副本可分解为468个弱信号、2590个干扰及472个半双工冲突，未发生队列丢弃或未完成副本。由此可看出，在这一特定负载中干扰问题比单独的灵敏度不足更突出。但这不意味着仓库普遍有同样的失败比例；结果与场景输入及MAC配置绑定。当前回归测试与四个预设场景的CLI验证均已通过；最新浏览器界面的交互验收尚未完成，不能以CLI或HTTP测试代替。
 
 \section{实验设计与评价指标}
 \subsection{研究问题、对照和控制变量}
@@ -372,7 +372,9 @@ warehouse & 12 & 7920 & 4390 & 55.43\% & 多节点广播竞争与遮挡\\\bottom
 \end{tabularx}
 \end{table}
 
-最终作者电脑二值实验中，固定机器人速度1 m/s、更新频率4 Hz、应用负载256 B、链路速率6 Mbps，使用legacy接入。模拟5 s，生成窗口$[1,4)$ s，近邻需求半径6 m，及时门限300 ms。业务为广播、面向近邻的单播以及带ACK和有限重传的近邻可靠单播（最多四次尝试）。三种策略乘以三种计算配置、三个随机种子42/43/44和每种子两次重复，共54次独立进程，所有性能测量串行执行。同一机器内配对，先算每个匹配样本的比值再计算中位数。
+主实验测试环境为Ubuntu 24.04.3 LTS、Intel Core i7-13650HX、15 GiB物理内存（系统报告）、GCC 13.3，采用Release构建。为避免不同硬件影响对照结果，各方法均在同一环境中进行配对测试。
+
+200节点二值损耗主实验中，固定机器人速度1 m/s、更新频率4 Hz、应用负载256 B、链路速率6 Mbps，使用legacy接入。模拟5 s，生成窗口$[1,4)$ s，近邻需求半径6 m，及时门限300 ms。业务为广播、面向近邻的单播以及带ACK和有限重传的近邻可靠单播（最多四次尝试）。三种策略乘以三种计算配置、三个随机种子42/43/44和每种子两次重复，共54次独立进程，所有性能测量串行执行。同一机器内配对，先算每个匹配样本的比值再计算中位数。实验原始记录和配对统计分别见\reviewlabel{docs/author-final-20261224_010211_LhYQIc/binary_200/capacity.csv}{capacity.csv}和\reviewlabel{docs/author-final-20261224_010211_LhYQIc/summary.csv}{summary.csv}。
 
 \subsection{指标与统计口径}
 记$\mathcal{R}$为预期有向接收副本集合、$\mathcal{D}$为成功递交集合，完成运行的全场景交付率为
@@ -393,7 +395,7 @@ warehouse & 12 & 7920 & 4390 & 55.43\% & 多节点广播竞争与遮挡\\\bottom
 s_i=\frac{t_{\mathrm{index},i}}{t_{\mathrm{opt},i}},\quad
 S=\operatorname{median}_i(s_i).
 \end{equation}
-$S$是配对比值的中位数，而非任意两台电脑独立中位耗时的比。每进程30 s超时、256 MiB峰值RSS验收预算；历史CI另有512 MiB地址空间保护。未完成或超时不赋予零秒，不参与不存在的比值。两次重复反映计时波动，作者电脑独立随机种子只有3个，未据此声称大样本统计显著性。
+$S$是配对比值的中位数，而非任意两台电脑独立中位耗时的比。每进程30 s超时、256 MiB峰值RSS验收预算；历史CI另有512 MiB地址空间保护。未完成或超时不赋予零秒，不参与不存在的比值。两次重复反映计时波动，主实验包含3个独立随机种子，未据此声称大样本统计显著性。
 
 \section{实验结果与分析}
 \subsection{模型及算法正确性}
@@ -401,13 +403,13 @@ $S$是配对比值的中位数，而非任意两台电脑独立中位耗时的�
 
 \textbf{几何与网络回归。} 空间测试以无索引的精确查询为参照，覆盖随机混合障碍、时间正序和逆序、擦边、端点在物体内、阻挡见证持续与替换等。小场景直接比较有序接收结果与发送调度，包括ACK/重传行为；大规模流式实验检查逻辑计数、近邻需求、未完成数和有序指纹。指纹相同是较强的回归证据，但有限长度指纹不是严格无碰撞证明。
 
-作者电脑归档的31项CTest全部通过，实际运行54次全部通过，18个匹配条件下三种方法的对应逻辑计数及指纹一致，峰值RSS与进程耗时均满足预算；另与历史CI中的54条对应记录核对逻辑字段及指纹一致。服务器修复后的31项回归通过，外部ns-3在服务器最终复核中未重跑，沿用已归档的实际CI对照。事实来源及代码版本见第\ref{sec:repro}节。
+31项CTest回归测试及54次主实验运行全部通过，18个匹配条件下三种方法的对应逻辑计数及指纹一致，峰值RSS与进程耗时均满足预算；另与历史CI中的54条对应记录核对逻辑字段及指纹一致。独立复核环境中的31项回归测试亦通过。外部ns-3结果采用已归档的CI对照数据。完整实验记录与代码版本见固定提交\href{https://github.com/zhkong923/amr-netsim/commit/81f14878a41151692724a4840f335b26eff3981b}{\code{81f14878}}及其\reviewlabel{docs/final-evidence.md}{final-evidence.md}。
 
-\subsection{作者电脑实测：200节点二值损耗}
+\subsection{200节点二值损耗性能实验}
 \begin{table}[htbp]
 \centering\small
-\caption{作者电脑200节点实验；耗时及近邻指标为六次中位数，倍率为六个配对比值的中位数}
-\label{tab:author}
+\caption{200节点实验结果；耗时及近邻指标为六次中位数，倍率为六个配对比值的中位数}
+\label{tab:binary200}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
 业务 & index/s & witness/s & full/s & 核心倍率 & 完整倍率 & $\mathrm{PDR}_6$\\\midrule
@@ -417,7 +419,7 @@ $S$是配对比值的中位数，而非任意两台电脑独立中位耗时的�
 \end{tabular}
 \end{table}
 
-实验环境为Ubuntu 24.04.3 LTS、Intel Core i7-13650HX、15 GiB可用物理内存（系统报告）、GCC 13.3，采用Release构建。表\ref{tab:author}给出最终同机实测；54/54运行完成，最长进程耗时8.842 s，最高峰值RSS为9560 KiB，无超时、内存超预算或未完成接收副本。
+表\ref{tab:binary200}给出同一测试环境下的结果；54/54运行完成，最长进程耗时8.842 s，最高峰值RSS为9560 KiB，无超时、内存超预算或未完成接收副本。
 
 \begin{figure}[htbp]
 \centering
@@ -436,8 +438,8 @@ nodes near coords, nodes near coords style={font=\scriptsize,/pgf/number format/
 \legend{index（同BVH基线）,witness（核心）,full（完整组合）}
 \end{axis}
 \end{tikzpicture}
-\caption{200节点作者电脑核心运行时间。同一业务内比较；每柱为6次运行中位数，来源为作者归档summary.csv。}
-\label{fig:author}
+\caption{200节点核心运行时间。同一业务内比较；每柱为6次运行中位数。}
+\label{fig:binary200}
 \end{figure}
 
 最终可靠单播任务中，核心证书及见证方法的配对比值范围为3.073--3.117，完整组合为6.053--6.145。近邻可靠单播下核心时间从8.783 s降到2.830 s，说明仅在同一BVH基础上的时间复用已具有明确收益；完整组合进一步降至1.435 s。此处3.09倍对应主要方法，6.11倍必须标记为多项优化的合计。最优运行的RSS并非最低，例如该业务中基线、核心与完整方法的最大峰值RSS分别为6924、8016、9560 KiB，表明计算速度提升伴随缓存与数据结构开销。
@@ -449,7 +451,7 @@ CI性能归档在提交\code{10499d2}、Ubuntu 24.04、独立进程及固定预�
 
 在50节点二值可靠单播消融块（Xeon 6975P-C）内，index相对于split的配对中位耗时比为2.31倍，split相对于witness为1.10倍。前者说明独立清晰/阻挡证书覆盖是主要收益来源，后者支持过期见证复用带来的额外收益。历史v0.6敏感性研究在54个负载条件中，witness对index的中位速度比为1.37，范围1.04--2.18；相对于split，仅43/54个条件更快，静止时收益较明显且高速时下降。保留这些非普遍增益的结果，避免将缓存机制宣传为对所有运动、密度及业务均有效。
 
-独立CI 200节点二值可靠单播（Xeon Platinum 8573C）中，index、witness、full核心中位时间分别为13.273、4.346、2.235 s，对应3.05倍及5.95倍配对中位速度比。与作者电脑3.09、6.11倍方向一致，但硬件不同，不计算跨主机速度比，也不合并原始计时。
+独立CI 200节点二值可靠单播（Xeon Platinum 8573C）中，index、witness、full核心中位时间分别为13.273、4.346、2.235 s，对应3.05倍及5.95倍配对中位速度比。与200节点主实验的3.09、6.11倍结果方向一致，但硬件不同，不计算跨主机速度比，也不合并原始计时。
 
 \subsection{规模边界与失败记录}
 \begin{table}[htbp]
@@ -467,12 +469,12 @@ CI性能归档在提交\code{10499d2}、Ubuntu 24.04、独立进程及固定预�
 \end{table}
 表\ref{tab:capacity}使用分别标注的独立CI块：二值200/500为Xeon Platinum 8573C、累计200为EPYC 7763、累计500为EPYC 9V45。累计500三次可靠单播未完成，但同块广播3/3通过；累计200不存在可计算的index/full完整配对速度比。二值500中模拟5 s需核心时间16.050 s，近邻PDR 96.92\%、300 ms及时率82.83\%，提示“计算能够完成”和“应用消息能够及时送达”是不同约束。
 
-此前v1.1在作者电脑做过单种子短时广播压力测试（提交\code{a03114a}，每节点三次广播，全体其余节点为预期接收端）。2000节点共产生11,994,000个预期接收副本，witness核心时间19.685 s、RSS 65,972 KiB，PDR仅3.87\%，在30 s/256 MiB预算内结束；独立开发环境的2000节点同配置超时。这里的2000是短时CLI压力下的最大已测试通过规模，不意味着能承载2000节点可靠近邻通信、更不代表支持2000个真实路由器。最终更复杂负载的可信证据是作者200节点、CI二值500节点；累计材料压力仍存在明确边界。
+此前v1.1版本开展过单种子短时广播压力测试（提交\code{a03114a}，每节点三次广播，全体其余节点为预期接收端）。2000节点共产生11,994,000个预期接收副本，witness核心时间19.685 s、RSS 65,972 KiB，PDR仅3.87\%，在30 s/256 MiB预算内结束；独立开发环境的2000节点同配置超时。这里的2000是短时CLI压力下的最大已测试通过规模，不意味着能承载2000节点可靠近邻通信、更不代表支持2000个真实路由器。更复杂负载的验证范围为主实验200节点及CI二值500节点；累计材料压力仍存在明确边界。
 
 \subsection{应用分析：近邻通信、可靠性与新鲜度}
-作者200节点实验使用同一近邻需求集合。在种子42时三类策略均面对12258项近邻接收需求，普通近邻单播成功11858项，可靠单播成功12257项；在本负载的成功近邻副本中，300 ms内均完成递交，故近邻及时率与PDR相同。广播的交付副本数可能很多而大量远处节点不可达，因此全体副本PDR与应用真正关心的近邻质量不同。该结果不意味着广播在所有规模下优于单播，可靠单播还会带来ACK及重试开销，应结合具体任务比较。
+200节点主实验使用同一近邻需求集合。在种子42时三类策略均面对12258项近邻接收需求，普通近邻单播成功11858项，可靠单播成功12257项；在本负载的成功近邻副本中，300 ms内均完成递交，故近邻及时率与PDR相同。广播的交付副本数可能很多而大量远处节点不可达，因此全体副本PDR与应用真正关心的近邻质量不同。该结果不意味着广播在所有规模下优于单播，可靠单播还会带来ACK及重试开销，应结合具体任务比较。
 
-在12节点移动仓库的独立CI MAC研究中，80组index/witness逐包和调度一致。表\ref{tab:app}采用每设置10个种子（42--51）的均值，此处为全场景副本及有向链路时间，含预热/排空，与前述作者200节点近邻生成窗口区分。
+在12节点移动仓库的独立CI MAC研究中，80组index/witness逐包和调度一致。表\ref{tab:app}采用每设置10个种子（42--51）的均值，此处为全场景副本及有向链路时间，含预热/排空，与前述200节点主实验的近邻生成窗口区分。
 
 \begin{table}[htbp]
 \centering\small
@@ -512,7 +514,7 @@ nodes near coords,nodes near coords style={font=\scriptsize,/pgf/number format/f
 \subsection{与ns-3的外部参照}
 我们从三个维度建立外部参照，而非将功能不同的仿真器作为运行速度的直接竞争者。共同域传播对照使用实际链接的ns-3.41 LogDistancePropagationLossModel，对$d>1$ m的样本施加指定的附加损耗，67个组合功率结果在导出精度下无误差；额外遮挡由本实验给定，不相当于ns-3复现了我们的几何算法。独立CI还比较高裕量孤立Wi-Fi链路，在360个接收决定中双方一致。这只覆盖所测控制条件，并不证明边界SNR或真实PHY行为相同。
 
-初轮竞争研究包含160组配对、64000个目的端副本；后续440组包含对上述160组的复验（不是独立新增440组）。初期AMR最多4次尝试，ns-3默认7次，配置不匹配造成混杂。统一短帧上限为7次之后，仍保留表\ref{tab:ns3}的差异。数值来自历史CI而非本次作者电脑重新运行。
+初轮竞争研究包含160组配对、64000个目的端副本；后续440组包含对上述160组的复验（不是独立新增440组）。初期AMR最多4次尝试，ns-3默认7次，配置不匹配造成混杂。统一短帧上限为7次之后，仍保留表\ref{tab:ns3}的差异。数值来自已归档的独立CI实验。
 
 \begin{table}[htbp]
 \centering\small
@@ -540,70 +542,16 @@ nodes near coords,nodes near coords style={font=\scriptsize,/pgf/number format/f
 \item \textbf{传播真实性：} 当前是二维直达路径及有效衰减近似，无频率相关材料标定、天线三维姿态、多径、反射、绕射和真实衰落；未进行金属实物RF测量，不能借助标准文献声称实际金属穿透率。
 \item \textbf{协议完整性：} MAC为简化抽象，帧开始冻结功率，不模拟完整调制、解码、退避细节及多跳协议。ns-3竞争时序差异仍存在。
 \item \textbf{算法证据：} 实数运动界与保守余量解释为何可复用，浮点实现由回归与指纹支持；尚无形式化浮点证明，也未做完整的全球先前技术新颖性认定。擦边、高速、缓存碰撞及密集累计遮挡可能缩短有效期或增加回退。
-\item \textbf{实验规模：} 作者最终200节点二值块只有三个独立种子，运行两次并非六个独立场景。500节点累计可靠业务超时。旧的2000节点广播压力结果不能外推至持续实时或可靠通信能力。
-\item \textbf{交付状态：} 独立报告证据冻结在作者研究验收记录。最新真实浏览器与现场彩排在该记录中为NOT RUN；展示工作由服务器端另行推进。未将程序回归通过描述为作者GUI验收通过，也未替用户宣布正式版本发布。
+\item \textbf{实验规模：} 200节点二值损耗主实验包含三个独立种子，运行两次并非六个独立场景。500节点累计可靠业务超时。旧的2000节点广播压力结果不能外推至持续实时或可靠通信能力。
+\item \textbf{交付状态：} 本报告以已归档的研究实验为依据；最新浏览器界面的交互验收尚未完成，因此不将程序回归通过等同于界面验收通过。
 \end{enumerate}
 若课程结束后继续发展，优先方向是少量可校准的真实无线链路测量及跨布局的独立验证，再考虑更精细的物理传播模型与链路层行为；并进一步量化高移动速度、密集材料和有限缓存时的收益边界。这些均不属于本次已完成实验证据。
 
 \section{总结}
 本文从多机器人状态交换需求出发，实现了AMRNetSim，一款面向工业仓库的自主移动机器人单跳无线网络仿真器。核心算法把静态与移动遮挡分别构造保守时间证书，利用已知运动界延长可复用区间，并在阻挡证书过期时重验实际见证物，从而在同一BVH强基线及同一网络模型下减少重复几何计算。
 
-作者电脑200节点最终实验54/54通过，可靠单播核心方法和完整组合分别取得3.09倍和6.11倍配对中位速度比，逻辑计数和有序事件指纹一致；独立CI和消融提供补充证据，同时保留累计材料500节点可靠负载超时的负结果。外部ns-3实验支持部分受控行为一致，但竞争时延仍不同。这些成果使系统成为可用于给定模型下通信原因诊断、业务策略初筛和仿真效率研究的实验工具，未主张物理校准、完整协议兼容或跨仿真器性能领先。
+200节点主实验的54次运行全部通过，可靠单播核心方法和完整组合分别取得3.09倍和6.11倍配对中位速度比，逻辑计数和有序事件指纹一致；独立CI和消融提供补充证据，同时保留累计材料500节点可靠负载超时的负结果。外部ns-3实验支持部分受控行为一致，但竞争时延仍不同。这些成果使系统成为可用于给定模型下通信原因诊断、业务策略初筛和仿真效率研究的实验工具，未主张物理校准、完整协议兼容或跨仿真器性能领先。
 
-\clearpage
-\appendix
-\section{复现入口与数据来源}
-\label{sec:repro}
-\subsection{代码和实验记录}
-\begingroup\small\linespread{1.10}\selectfont
-项目仓库：\href{https://github.com/zhkong923/amr-netsim}{zhkong923/amr-netsim}。报告中的研究结果基于2026年12月24日作者研究复核固定提交\href{https://github.com/zhkong923/amr-netsim/commit/81f14878a41151692724a4840f335b26eff3981b}{\code{81f14878}}。该提交为研究证据汇总而非所有实验实际使用的代码版本。作者实际构建/回归提交\code{6b2dabb}，修复验收脚本后采集提交\code{a26a41e}，结果提交\code{640b1e6}；两次代码差异限于收集脚本及测试，复用原构建。CI性能受测提交\code{10499d2}、MAC后续受测提交\code{014c6e6}、孤立外部对照受测提交\code{4ec98f6}。所有完整SHA、硬件与日志见固定证据。
-
-\begin{table}[htbp]
-\centering\small
-\caption{报告主要数字对应的归档入口（审查提交固定链接）}
-\begin{tabularx}{\textwidth}{@{}p{3.5cm}Y@{}}
-\toprule
-内容 & 文件入口\\\midrule
-研究总结、索引与验收状态 &
-\reviewlabel{docs/final-report.md}{final-report.md}；\reviewlabel{docs/final-evidence.md}{final-evidence.md}\\
-作者54次原始记录 &
-\reviewlabel{docs/author-final-20261224_010211_LhYQIc/binary_200/capacity.csv}{capacity.csv}\\
-作者配对汇总及回归 &
-\reviewlabel{docs/author-final-20261224_010211_LhYQIc/summary.csv}{summary.csv}；\reviewlabel{docs/author-final-20261224_010211_LhYQIc/ctest.log}{ctest.log}\\
-作者环境、GUI待验收 &
-\reviewlabel{docs/author-final-20261224_010211_LhYQIc/environment.txt}{environment.txt}；\reviewlabel{docs/author-final-20261224_010211_LhYQIc/browser.md}{browser.md}\\
-历史CI性能与失败 &
-\reviewlabel{docs/final-study-50856279423/summary.csv}{summary.csv}；\reviewlabel{docs/final-study-v2.0.md}{final-study-v2.0.md}\\
-MAC与应用80组 &
-\reviewlabel{docs/mac-study-run-51301242873/warehouse.csv}{warehouse.csv}；\reviewlabel{docs/mac-sensitivity-v2.0.md}{mac-sensitivity-v2.0.md}\\
-实际ns-3参照 &
-\reviewlabel{docs/external-evidence-v2.0.md}{external-evidence-v2.0.md}；\reviewlabel{docs/mac-study-run-51301242873/comparison.csv}{comparison.csv}\\
-算法文档与早期边界 &
-\reviewlabel{docs/cache-v0.6.md}{cache-v0.6.md}；\reviewlabel{docs/validation-v1.1.md}{validation-v1.1.md}；\reviewlabel{docs/propagation-v1.3.md}{propagation-v1.3.md}\\\bottomrule
-\end{tabularx}
-\end{table}
-\subsection{构建、场景与结果复核}
-以下为独立的Ubuntu构建与基本演示入口。为复现实验数值应按实际受测提交、运行配置及主机环境执行，不应在最终答辩前无必要地重新跑完整研究矩阵。
-\begin{verbatim}
-sudo apt install build-essential cmake python3
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-ctest --test-dir build --output-on-failure
-./build/amr_scenario scenarios/crossing.amr
-./build/amr_scenario scenarios/warehouse.amr
-python3 scripts/workbench.py
-\end{verbatim}
-浏览器打开\url{http://127.0.0.1:8765/}；作者最终标准块的只读复算方法如下（在含已归档数据与脚本的审查版本执行）：
-\begin{verbatim}
-REC=docs/author-final-20261224_010211_LhYQIc
-CHECK=$(mktemp -d)
-python3 scripts/summarize_final_study.py --root "$REC" \
-    --blocks binary_200 --out "$CHECK/summary.csv"
-cmp "$REC/summary.csv" "$CHECK/summary.csv"
-\end{verbatim}
-历史性能、传播、竞争等完整复算入口见\reviewlink{docs/final-evidence.md}。附录仅给复现入口，不将不同主机的时间汇总为统一性能。
-
-\endgroup
 \clearpage
 \phantomsection\addcontentsline{toc}{section}{参考文献}
 \begin{thebibliography}{99}
