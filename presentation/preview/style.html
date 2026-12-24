@@ -23,7 +23,7 @@ aside button{border:none;border-radius:0;border-left:2px solid transparent;paddi
 aside b{font:14px Plex;color:#a6a9ad}
 #art{display:grid;gap:14px;grid-template-columns:1fr}
 #art.multi{grid-template-columns:1fr 1fr}
-figure{margin:0;min-width:0}
+figure{position:relative;margin:0;min-width:0}
 figure svg{display:block;width:100%;aspect-ratio:16/9}
 figcaption{margin:6px 0 0;color:#c4c7ca;font-size:14px}
 .tools{justify-content:space-between;margin-top:16px}
@@ -42,9 +42,9 @@ svg .accent{fill:var(--hot)}svg .signal{fill:var(--link)}svg .weak{fill:var(--ba
 <section>
 <div id="art"></div>
 <div id="motion" class="tools" hidden>
-<button id="play">播放</button>
+<button id="play" style="width:92px;justify-content:center">播放</button>
 <input id="scrub" type="range" min="0" max="1000" aria-label="镜头进度" style="flex:1">
-<output id="elapsed" style="font:16px Plex"></output>
+<output id="elapsed" style="font:16px Plex;width:7ch;text-align:right"></output>
 </div>
 <div class="tools"><label id="wipe" hidden>实拍占比 <input type="range" value="44" aria-label="实拍占比"></label>
 <span id="pos"></span><button id="copy">复制当前视图链接</button></div>
@@ -54,6 +54,6 @@ svg .accent{fill:var(--hot)}svg .signal{fill:var(--link)}svg .weak{fill:var(--ba
 </main>
 <footer>美术提案 · 07 和 08 可播放 · 左右键切换分镜，A / B / C 切换配色，空格并排比较。英文字体为 Inter 与 IBM Plex Mono。<br>
 实拍取自 <a href="https://www.pexels.com/video/automated-warehouse-with-robotics-in-action-32386624/">Usman AbdulrasheedGambo / Pexels</a>，截帧并调色。虚拟场景为手绘透视示意。<a href="https://github.com/zhkong923/amr-netsim/blob/delivery/workbench-rc/presentation/README.md">查看实验依据</a></footer>
-<script src="look/research.js"></script>
-<script src="look/frames.js?v=2"></script>
+<script src="look/research.js?v=3"></script>
+<script src="look/frames.js?v=3"></script>
 </html>

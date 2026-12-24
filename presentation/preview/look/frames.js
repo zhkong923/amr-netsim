@@ -88,11 +88,14 @@ let shot=Math.min(7,Math.max(0,(Number(params.get('shot'))||5)-1|0));
 let mode=Math.max(0,['A','B','C','all'].indexOf(params.get('style')||'B'));
 const slider=$('#wipe input');
 const scrub=$('#scrub');
-let progress=1,animation=0;
+let progress=1,animation=0,renderers=[],duration=0;
 function paint(){
- $('#art').innerHTML=mode===3?[0,1,2].map(frame).join(''):frame(mode);
+ const {intro,run}=motionSpecs[shot-6];
+ const ms=progress*duration-intro;
+ const t=Math.max(0,Math.min(1,ms/run));
+ for(const render of renderers)render(ms,t);
  scrub.value=Math.round(progress*1000);
- $('#elapsed').textContent=shot===6?Math.floor(100*progress)+' ms':(9*progress).toFixed(2)+' s';
+ $('#elapsed').textContent=shot===6?Math.floor(100*t)+' ms':(9*t).toFixed(2)+' s';
 }
 function stop(){
  cancelAnimationFrame(animation);
@@ -101,8 +104,20 @@ function stop(){
 }
 function play(){
  if(animation){stop();return}
- if(progress===1)progress=0;
- const duration=shot===6?5000:9000;
+ if(progress===1){
+  // Fade the outgoing drawing over the first frame without resetting the layout.
+  for(const svg of document.querySelectorAll('#art svg')){
+   const previous=svg.cloneNode(true);
+   previous.style.cssText+=';position:absolute;inset:0;pointer-events:none';
+   previous.setAttribute('aria-hidden','true');
+   previous.querySelector('defs').remove();
+   svg.after(previous);
+   const fade=previous.animate([{opacity:1},{opacity:0}],{duration:340,easing:'ease-in-out'});
+   fade.onfinish=()=>previous.remove();
+  }
+  progress=0;
+  paint();
+ }
  const start=performance.now()-progress*duration;
  $('#play').textContent='暂停';
  function tick(now){
@@ -125,7 +140,7 @@ function frame(i){
  const width=slider.value*9.6;
  const art=[()=>signalTitle(false),()=>photo,()=>factory()+
  `<clipPath id="wipe${i}"><rect width="${width}" height="540"/></clipPath><g clip-path="url(#wipe${i})">${photo}</g>`+
- rect(width-1,0,2,540,'white'),()=>crossing(false),()=>crossing(true),()=>signalTitle(true),()=>certificate(progress),()=>timing(progress)][shot]();
+ rect(width-1,0,2,540,'white'),()=>crossing(false),()=>crossing(true),()=>signalTitle(true),certificate,timing][shot]();
  return `<figure><svg viewBox="0 0 960 540" style="${style}" role="img" aria-label="${name} · ${shots[shot][0]}">
  <defs><pattern id="grid${i}" patternUnits="userSpaceOnUse" width="72" height="72" x="48" y="65">
  <path d="M72 0H0V72" stroke="${ink}" stroke-opacity=".12" fill="none"/></pattern>
@@ -138,7 +153,14 @@ function draw(){
  $('#motion').hidden=shot<6;
  progress=1;
  stop();
- paint();
+ $('#art').innerHTML=mode===3?[0,1,2].map(frame).join(''):frame(mode);
+ renderers=[];
+ if(shot>=6){
+  const spec=motionSpecs[shot-6];
+  duration=spec.intro+spec.run+spec.hold;
+  renderers=[...document.querySelectorAll('#art svg')].map(svg=>bindMotion(svg,shot===6));
+  paint();
+ }
  $('#wipe').hidden=shot!==2;
  $('#note').textContent=shots[shot][1]+(shot===7?' 每组六条线按种子及重复号排列，端点对应实测耗时。播放用同一时钟重现耗时，不推算仿真内部进度。':shot===6?' 以速度上界匀速接近，放慢 50 倍展示。':'');
  $('#pos').textContent='0'+(shot+1)+' / 08　'+shots[shot][0];
