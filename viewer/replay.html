@@ -465,9 +465,40 @@
       .grid { grid-template-columns: minmax(0,1.9fr) minmax(290px,1fr); }
       .metric small { font-size: 11px; }
       @media(max-width:950px){ .grid{grid-template-columns:minmax(0,1fr)} .map{height:340px} }
+
+      /* A recording-friendly view of the same replay, with no fabricated events. */
+      .header-actions { display:flex; gap: 12px; align-items:center; }
+      #presentation-toggle { font-weight:600; color:var(--cyan); }
+      .presentation .wrap { max-width: 1760px; padding: 14px 24px 20px; }
+      .presentation header { padding: 10px 24px; }
+      .presentation .grid { grid-template-columns:minmax(0, 2.25fr) minmax(280px, 1fr); gap:16px; }
+      .presentation #signal { font-size:13px; font-weight:600; }
+      .presentation .map { height:clamp(315px, calc(100vh - 385px), 735px); }
+      .presentation .metrics { margin-bottom:12px; }
+      .presentation .metric { padding:9px 13px; }
+      .presentation .metric strong { font-size:27px; margin:2px 0; }
+      .presentation .panel-title { padding:10px 14px; }
+      .presentation .filters { padding-block:6px; }
+      .presentation #insight { padding-block:5px; }
+      .presentation .legend { padding-block:7px; }
+      .presentation .controls { padding-block:8px; }
+      .presentation .chart { height:clamp(105px, 14vh, 190px); }
+      .presentation .outcome-list { gap:9px; padding:12px 16px 15px; }
+      .presentation .outcome-row { font-size:13px; grid-template-columns:70px minmax(36px,1fr) 59px; }
+      .presentation .outcome-track { height:9px; }
+      .presentation .events, .presentation #compare-panel { display:none; }
+      .presentation #packet-panel:not(.has-selection) { display:none; }
+      .presentation #map-note { font-size:11px; padding:7px 14px; }
+      #packet-focus { font-weight:600; color:#8e510b; }
+      @media(max-width:950px) {
+        .presentation .grid { grid-template-columns:minmax(0,1fr); }
+        .presentation .map { height:clamp(300px,50vh,500px); }
+        .presentation .wrap { padding:10px; }
+      }
+      @media(max-width:550px) { .header-actions { flex-wrap:wrap; justify-content:flex-end; } }
     </style>
   </head>
-  <body>
+  <body id="page">
     <header>
       <div>
         <h1>
@@ -477,7 +508,7 @@
         </h1>
         <p class="sub" id="subtitle"></p>
       </div>
-      <div class="tag" id="method"></div>
+      <div class="header-actions"><div class="tag" id="method"></div><button id="presentation-toggle" type="button">演示模式</button></div>
     </header>
     <main class="wrap">
       <section class="metrics" aria-label="仿真统计">
@@ -497,7 +528,7 @@
           <small>累计接收副本</small>
         </div>
         <div class="metric">
-          <h3>累计 PDR</h3>
+          <h3>当前累计 PDR</h3>
           <strong id="pdr" style="color: var(--cyan)">—</strong>
           <small>成功 / 已处理副本</small>
         </div>
@@ -544,6 +575,13 @@
               </select>
             </label>
             <label>
+              链路显示
+              <select id="link-scope">
+                <option value="recent" selected>全部近期</option>
+                <option value="packet">最近一包</option>
+              </select>
+            </label>
+            <label>
               <input type="checkbox" id="paths" checked />
               轨迹
             </label>
@@ -574,21 +612,21 @@
                 <option value="5">5×</option>
               </select>
             </label>
-            <span class="sub" id="window-note"></span>
+            <span class="sub" id="window-note"></span><span class="sub" id="packet-focus"></span>
           </div>
           <div class="timeline">
             <label for="seek" class="sr">仿真时间</label>
             <input id="seek" type="range" min="0" max="1" step="any" value="0" />
           </div>
-          <div class="note">
-            点击机器人可筛选与该节点相关的收发事件。选择事件后可跳到其发送开始时刻。线条表示已完成的接收副本，不表示实时路由或持续连接。2.5D 高度仅为示意，所有链路仍采用二维模型。
+          <div class="note" id="map-note">
+            点击机器人可筛选与该节点相关的收发事件。选择事件后可跳到其发送开始时刻。线条表示已完成的接收副本，不表示实时路由或持续连接。2.5D 高度与车体图标仅为示意，所有链路仍采用二维模型。
           </div>
         </section>
         <aside class="stack">
           <section class="panel">
             <div class="panel-title">
               <h2>累计数据包交付率</h2>
-              <span class="sub">全场景 · 不受筛选影响</span>
+              <span class="sub">全程曲线 · 不受筛选影响</span>
             </div>
             <canvas id="chart" class="chart" aria-label="累计 PDR 曲线"></canvas>
             <div class="note" id="final-pdr"></div>
@@ -600,7 +638,7 @@
             </div>
             <div class="outcome-list" id="outcome-list"></div>
           </section>
-          <section class="panel">
+          <section class="panel" id="packet-panel">
             <div class="panel-title">
               <h2>数据包详情</h2>
               <span class="sub" id="selected-id">未选择</span>
@@ -621,7 +659,7 @@
             </div>
             <div class="note" id="protocol-summary"></div>
           </section>
-          <section class="panel">
+          <section class="panel" id="compare-panel">
             <div class="panel-title">
               <h2>本次验证 · 方法比较</h2>
               <span class="sub">同一场景</span>
@@ -782,9 +820,9 @@
       // View-only, fixed orthographic projection of the existing 2D model.
       // Heights are illustrative pixels, never simulation parameters.
       function drawSpatial(ctx, w, h, model) {
-        const {width, height, obstacles, robots, paths, rays, focus = -1} = model;
-        const c = 0.8660254, d = 0.5;
-        const scale = Math.max(0.000001, Math.min((w - 76) / (c * (width + height)), (h - 86) / (d * (width + height))));
+        const {width, height, obstacles, robots, paths, rays, focus = -1, sourceId = -1} = model;
+        const c = 0.916515, d = 0.4;
+        const scale = Math.max(0.000001, Math.min((w - 70) / (c * (width + height)), (h - 78) / (d * (width + height))));
         const ox = (w - c * scale * (width + height)) / 2;
         const oy = (h - d * scale * (width + height)) / 2 + d * scale * height + 9;
         const screen = ([x, y], z = 0) => [ox + c * scale * (x + y), oy + d * scale * (x - y) - z];
@@ -853,26 +891,27 @@
             continue;
           }
           const [x,y]=o.pos, r=Math.max(0,o.radius), active=o.id===focus;
-          const radiusPixels=r*scale;
+          const source=o.id===sourceId;
+          const iconR=robots.length<=40?Math.max(r,11/scale):r;
           ctx.globalAlpha=focus===-1||active?1:0.67;
-          if(radiusPixels<3) {
+          if(iconR*scale<3) {
             const [px,py]=screen(o.pos);ctx.beginPath();ctx.arc(px,py,2.6,0,Math.PI*2);
-            ctx.fillStyle=active?"#153b93":"#2454c6";ctx.fill();
+            ctx.fillStyle=source?"#b46a0d":active?"#153b93":"#2454c6";ctx.fill();
           } else {
             poly(circle(o.pos,r).map(p=>screen(p)), "#e3eafa", active?"#173e98":"#829fda",active?1.8:0.75);
-            // Body fits inside the real circular footprint; the circles remain the geometry.
-            const a=r*0.67, z=Math.max(3,Math.min(13,radiusPixels*0.85));
+            // Readable illustration; the circle, not the body icon, is the model footprint.
+            const a=iconR*0.67, z=Math.max(3,Math.min(15,iconR*scale*0.85));
             const pts=[[x-a,y-a],[x+a,y-a],[x+a,y+a],[x-a,y+a]];
-            prism(pts,z,active?"#214da9":"#3262cb",["#17397d","#2250ab"],"#183b85");
-            const b=r*.40;
-            poly([[x-b,y-b],[x+b,y-b],[x+b,y-b+r*.27],[x-b,y-b+r*.27]].map(p=>screen(p,z+0.4)),"#dbe8ff");
+            prism(pts,z,source?"#d18a32":active?"#214da9":"#3262cb",source?["#985810","#b46a0d"]:["#17397d","#2250ab"],source?"#8e510b":"#183b85");
+            const b=iconR*.40;
+            poly([[x-b,y-b],[x+b,y-b],[x+b,y-b+iconR*.27],[x-b,y-b+iconR*.27]].map(p=>screen(p,z+0.4)),source?"#fff2d5":"#dbe8ff");
           }
           ctx.globalAlpha=1;
         }
         // Transparent overlay at the original transmission-start positions.
         for (const ray of rays) {
           const a=screen(ray.a), b=screen(ray.b);
-          ctx.globalAlpha=ray.selected?1:rays.length<=6?.95:.36;
+          ctx.globalAlpha=ray.selected?1:rays.length<=12?.9:.36;
           ctx.setLineDash(ray.dashed?[5,4]:[]);
           line(a,b,ray.color,ray.selected?3:1.65);
           ctx.setLineDash([]);
@@ -883,9 +922,9 @@
           ctx.globalAlpha=1;
         }
         for(const r of robots)if(robots.length<=40 || r.id===focus){
-          const [x,y]=screen(r.pos), z=Math.max(3,Math.min(13,r.radius*scale*.85));
+          const [x,y]=screen(r.pos), rp=robots.length<=40?Math.max(r.radius*scale,11):r.radius*scale, z=Math.max(3,Math.min(15,rp*.85));
           ctx.font="600 12px system-ui";ctx.textAlign="center";
-          ctx.fillStyle="#152337";ctx.fillText(String(r.id).padStart(2,"0"),x,y-z-Math.max(7,r.radius*scale*.55));
+          ctx.fillStyle="#152337";ctx.fillText(String(r.id).padStart(2,"0"),x,y-z-Math.max(7,rp*.55));
         }
         ctx.textAlign="left";ctx.font="600 11px system-ui";ctx.fillStyle="#526276";
         ctx.fillText(width+" × "+height+" m",17,20);
@@ -900,7 +939,7 @@
       }
       $("map-iso").onclick = () => setSpatialView(true);
       $("map-flat").onclick = () => setSpatialView(false);
-      function drawMap(matches) {
+      function drawMap(matches, sourceId = -1) {
         const [ctx, w, h] = canvasSetup(map);
         if (spatialView) {
           const rays = [];
@@ -908,7 +947,7 @@
             if(e[1]!==null)rays.push({a:position(e[4],e[1]),b:position(e[5],e[1]),color:colors[e[6]],dashed:e[6]!==0,selected});
           };
           if ($("links").checked) {
-            for(const i of matches.slice(0,150).reverse())addRay(E[i],false);
+            for(const i of matches.slice(0,150).reverse())if(i!==selected)addRay(E[i],false);
             if(selected>=0)addRay(E[selected],true);
           }
           transform=drawSpatial(ctx,w,h,{
@@ -916,7 +955,7 @@
             obstacles:data.obstacles.map(o=>o[0]==="disc"?{kind:"disc",center:o[1].slice(0,2),radius:o[1][2]}:{kind:"polygon",points:o[1]}),
             robots:data.robots.map((r,id)=>({id,pos:position(id,now),radius:r[0]})),
             paths:$("paths").checked?data.robots.map((r,id)=>({id,points:r[1].map(p=>p.slice(1))})):[],
-            rays,focus:Number($("focus").value)
+            rays,focus:Number($("focus").value),sourceId
           });
           return;
         }
@@ -1240,12 +1279,22 @@
         $("pdr").textContent = k ? ((prefix[k] / k) * 100).toFixed(2) + "%" : "—";
         $("event-count").textContent =
           "显示 " + Math.min(30, matches.length) + " 条 · 时间窗全场景 " + fmt(k - begin) + " 个副本";
-        $("window-note").textContent =
-          "历史链路 " +
-          matches.filter((i) => E[i][1] !== null).length +
-          " 条" +
+        const packetMode = $("link-scope").value === "packet";
+        const packet = packetMode ? (selected >= 0 ? E[selected] : E[matches.find(i => E[i][1] !== null)]) : null;
+        const mapMatches = packet ? matches.filter(i => E[i][3] === packet[3] && E[i][4] === packet[4] && E[i][1] === packet[1]) : packetMode ? [] : matches;
+        const displayed = new Set(mapMatches.filter(i => E[i][1] !== null));
+        if (selected >= 0 && E[selected][1] !== null) displayed.add(selected);
+        const showLinks = $("links").checked;
+        if (packet && selected < 0) {
+          const good = mapMatches.filter(i => E[i][6] === 0).length;
+          signal.textContent = "本包匹配副本：" + good + " 成功 / " + (mapMatches.length-good) + " 失败";
+          signal.style.color = "";
+        }
+        $("window-note").textContent = "历史链路 " + (showLinks ? displayed.size : 0) + " 条" +
           (scanned === 20000 ? " · 已达筛选扫描上限" : "");
-        drawMap(matches);
+        $("packet-focus").textContent = packet && showLinks ? "包 #" + packet[3] + " · 发送端 " + packet[4] + (spatialView && packet[1] !== null ? "（橙色车体）" : "") : "";
+        $("packet-panel").className = "panel" + (selected >= 0 ? " has-selection" : "");
+        drawMap(mapMatches, packet && showLinks && packet[1] !== null ? packet[4] : -1);
         drawChart();
         updateTable(matches);
       }
@@ -1309,7 +1358,7 @@
         for (let i = 0; i < N; i++) {
           const p = transform.screen(position(i, now)),
             d = Math.hypot(p[0] - x, p[1] - y);
-          if (d < dist && d <= Math.max(10, data.robots[i][0] * transform.scale + 4)) {
+          if (d < dist && d <= Math.max(spatialView && N<=40 ? 17 : 10, data.robots[i][0] * transform.scale + 4)) {
             nearest = i;
             dist = d;
           }
@@ -1373,6 +1422,49 @@
       extra.textContent =
         "几何检查：" + data.summary.map((x) => x.method + " " + fmt(Number(x.geometry_checks))).join(" / ");
       $("comparison").append(extra);
+      let presenting = false;
+      function setPresentation(on) {
+        presenting = on;
+        $("page").className = on ? "presentation" : "";
+        $("presentation-toggle").textContent = on ? "返回完整回放" : "演示模式";
+        $("presentation-toggle").setAttribute("aria-pressed", String(on));
+        $("link-scope").value = on ? "packet" : "recent";
+        scheduleRender();
+      }
+      $("presentation-toggle").onclick = () => setPresentation(!presenting);
+      $("link-scope").onchange = scheduleRender;
+      function presentationStart() {
+        if (!E.length) return 0;
+        const middle = Math.floor(E.length / 2);
+        // Prefer an actual mixed-result transmission close to the middle of the trace.
+        // Limit the preview search; ordinary playback and filtering remain unchanged.
+        let best = null;
+        for (let i = Math.max(0, middle - 1500); i < Math.min(E.length, middle + 1500);) {
+          const t = E[i][0];
+          let end = upper(t), last = end - 1;
+          while (last >= i && E[last][1] === null) last--;
+          if (last >= i) {
+            const p = E[last];
+            let ok = false, loss = false, weak = false;
+            for (let j = Math.max(i, end - 150); j < end; j++) {
+              const e = E[j];
+              if (e[3] !== p[3] || e[4] !== p[4] || e[1] !== p[1]) continue;
+              ok ||= e[6] === 0; loss ||= e[6] !== 0; weak ||= e[6] === 1;
+            }
+            if (ok && loss) {
+              const distance = Math.abs(t - E[middle][0]);
+              const score = distance + (weak ? 0 : D * 0.25);
+              if (!best || score < best.score) best = {score, t};
+            }
+          }
+          i = end;
+        }
+        return best ? best.t : E[middle][0];
+      }
+      if (/[?&]present=1(?:&|$)/.test(window.location?.search || "")) {
+        setPresentation(true);
+        seek(presentationStart());
+      }
       window.addEventListener("resize", scheduleRender);
       updateDetails();
       scheduleRender();
