@@ -17,6 +17,16 @@ const context={document:{getElementById:$,querySelectorAll:()=>modes,createEleme
 vm.createContext(context);vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
 setImmediate(async()=>{
  assert.match($("scene-info").textContent,/3 台机器人/);
+ // Spatial preview must not edit the real scenario; the original editor remains accessible.
+ const initial=$("dsl").value;
+ $("map").listeners.pointerdown({clientX:400,clientY:280,pointerId:1});
+ assert.equal($("dsl").value,initial);
+ assert.match($("view-note").textContent,/立体高度仅为示意/);
+ $("view-flat").onclick();
+ assert.match($("view-note").textContent,/拖动机器人/);
+ $("view-iso").onclick();
+ modes[0].onclick();
+ assert.match($("view-note").textContent,/拖动机器人/);
  $("access").value="1";$("access").onchange();
  assert.match($("dsl").value,/set dcf_idle_access 1/);
  $("access").value="0";$("access").onchange();
