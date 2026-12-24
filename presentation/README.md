@@ -1,12 +1,12 @@
 # AMRNetSim 研究短片
 
-推荐播放 [Outline 开场](preview/Outline.mp4) 和 [Packet 18 正片](https://zhkong923.github.io/amr-netsim/?cut=demo)，共约 105 秒。见[十分钟现场讲稿与证据](defense.md)。[本地正片](preview/Demo.mp4)为 1080p60 无声视频，含仓库实拍、等距视图、广播副本分析和英文图解，工作台留作现场演示。原 74 秒版本保留在 Data，供单独展示[规模](https://zhkong923.github.io/amr-netsim/?cut=research&t=63.5)与 [ns-3](https://zhkong923.github.io/amr-netsim/?cut=research&t=72.5)。
+[在线观看完整影片](https://zhkong923.github.io/amr-netsim/?cut=presentation) · [离线合片](preview/Presentation.mp4) · 105.2 秒，含开场和正片。见[十分钟现场讲稿与证据](defense.md)。[本地正片](preview/Demo.mp4)为 1080p60 无声视频，含仓库实拍、等距视图、广播副本分析和英文图解，工作台留作现场演示。原 74 秒版本保留在 Data，供单独展示[规模](https://zhkong923.github.io/amr-netsim/?cut=research&t=63.5)与 [ns-3](https://zhkong923.github.io/amr-netsim/?cut=research&t=72.5)。
 
-[搬运作业与广播](https://zhkong923.github.io/amr-netsim/?cut=demo&t=24) · [性能动画](https://zhkong923.github.io/amr-netsim/?cut=demo&t=68.9) · [片尾](https://zhkong923.github.io/amr-netsim/?cut=demo&t=74.2)
+[搬运作业与广播](https://zhkong923.github.io/amr-netsim/?cut=presentation&t=48) · [性能动画](https://zhkong923.github.io/amr-netsim/?cut=presentation&t=92.9) · [片尾](https://zhkong923.github.io/amr-netsim/?cut=presentation&t=98.2)
 
 [在线审阅页](https://zhkong923.github.io/amr-netsim/) · [新版 Outline · 24 秒](preview/Outline.mp4) · [Signal · 24 秒](preview/Architectural.mp4) · [上一版开场 · 22 秒](preview/Opening.mp4) · [实拍来源与三维镜头](film/opening.md)
 
-[成片 MP4](preview/AMRNetSim.mp4) · [离线分镜页](preview/index.html) · [Remotion 源码](film/src/index.jsx) · [数据提取](film/evidence.py)
+[历史 90 秒版 MP4](preview/AMRNetSim.mp4) · [离线分镜页](preview/index.html) · [Remotion 源码](film/src/index.jsx) · [数据提取](film/evidence.py)
 
 90 秒英文无声版，适合现场讲解。1920 × 1080，24 fps，H.264，yuv420p。审阅网页可切换两版 24 秒开场、22 秒开场和 90 秒全片，支持章节定位与逐帧检查。网页发布后，无需下载仓库或安装播放器；也可将整个 preview 目录放到 Ubuntu 或 Windows 本机，双击 index.html 离线播放。
 

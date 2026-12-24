@@ -62,11 +62,12 @@ function Aisle(){
  const left=390-304*expand,right=616+256*far,mid=(left+right)/2;
  const level=20+20*Math.log10(5+far*5);
  const frame=Math.min(216,useCurrentFrame());
+ const intro=ease(t,0,.83),exit=ease(t,12.93,.7);
  const outline=(path,d,c)=><path d={path} stroke={c} fill="none" strokeWidth="2" strokeLinejoin="round" pathLength="1" strokeDasharray="1" strokeDashoffset={1-d}/>;
  const hit=ease(t,7,.37),blocked=hit*(1-control);
  const out=1-ease(t,8.72,.53),incoming=ease(t,9.51,.54);
  const linkColor=blocked>.5||rack>.5?red:blue;
- return <AbsoluteFill style={{background:paper}}>
+ return <AbsoluteFill style={{background:paper,opacity:intro*(1-exit)}}>
  <AbsoluteFill style={{width:608,left:-608*expand,opacity:ease(t,0,.55),overflow:'hidden'}}>
  <Freeze frame={frame}><OffthreadVideo muted src={media('aisle.mp4')} style={fill}/></Freeze>
  </AbsoluteFill>
@@ -194,7 +195,7 @@ function box(x,y,w,h,d,colors,z=0){
 function Model({t}){
  // Build from the floor up. Slow the whole model to a stop before it fades.
  const time=6.5*ease(t,.42,8.26),motion=cut((time-.5)/2)-cut((time-3)/2);
- const floor=ease(t,0,1.21),leave=ease(t,8.23,1.5);
+ const floor=ease(t,0,1.21),leave=ease(t,8.66,1.5);
  return <g opacity={floor*(1-leave)} transform={`translate(280 238) scale(${.91+.09*floor-.035*leave}) translate(-280 -238)`}>
  {box(0,0,30,20,.55,['#b6c2d3','#92a3b8','#fdfdfb'],-.55)}
  {each(31,x=><polyline points={corners([[x,0],[x,20]])} stroke="#d4dce5" strokeWidth=".55"/>)}
@@ -203,7 +204,7 @@ function Model({t}){
  <polyline points={corners([[.3,y],[29.7,y]])} stroke="#9baec3" strokeDasharray="5 5"/>
  {[3,12,21].map((start,i)=>{
  const x=start+motion*(j%2?-2:2),[u,v]=project(x,y),sender=j===2&&i===1;
- const show=ease(t,1.01+j*.12+i*.055,.78);
+ const show=sender?ease(t,0,.7):ease(t,1.01+j*.12+i*.055,.78);
  const delay=sender?0:.55+.1*(Math.abs(j-2)+Math.abs(i-1));
  const phase=(Math.max(0,t-1.98-delay)%2.86)/2.86;
  return <g key={i} opacity={show} transform={`translate(0 ${-13*(1-show)})`}>
@@ -220,23 +221,34 @@ function Model({t}){
 }
 function Warehouse(){
  const t=useSeconds(),w=data.warehouse,breakdown=ease(t,8.12,.57);
- return <AbsoluteFill style={{background:paper,opacity:ease(t,.24,.66)}}>
- <Sequence durationInFrames={355} name="Two vehicles at work">
- {['forks','lift'].map((name,i)=>{
- const show=ease(t,.23+i*.14,.76),hide=ease(t,4.6+i*.12,.89);
- return <AbsoluteFill key={name} style={{left:i?1416:824,top:194,width:i?398:576,height:692,
-  overflow:'hidden',opacity:show*(1-hide),transform:`translateY(${24*(1-show)-18*hide}px)`}}>
- <OffthreadVideo muted src={media(name+'.mp4')} style={{...fill,objectPosition:i?'center':'75% center',filter:'saturate(.8)'}}/>
- </AbsoluteFill>})}
+ const held=Math.min(useCurrentFrame(),288);
+ const light=ease(t,4.89,1.47),pull=ease(t,4.86,2.12);
+ // The truck is centred at (660,360) in the held frame. In the diagram
+ // the highlighted transmitter starts at project(12,14) = (203,241).
+ const x=660+(588-660)*pull,y=360+(260-360)*pull;
+ const scale=1.29-.32*pull;
+ const heading=col=><>
+ {rise(ease(t,.67),txt(54,185,38,'One broadcast.',col||ink))}
+ {rise(ease(t,1.52,.82),txt(54,235,38,'Eleven receivers.',col||blue))}
+ {rise(ease(t,2.48),txt(55,302,19,'12-robot warehouse simulation',col||fade))}
+ </>;
+ return <AbsoluteFill style={{background:paper,opacity:ease(t,.37,.9)}}>
+ <Sequence durationInFrames={387} name="Full-frame warehouse aisle">
+ <AbsoluteFill style={{opacity:1-light}}>
+ <Freeze frame={held}><OffthreadVideo muted src={media('hall.mp4')} style={{...fill,filter:'saturate(.85)'}}/></Freeze>
+ <AbsoluteFill style={{background:'linear-gradient(90deg,rgba(10,18,30,.86),rgba(10,18,30,.64) 34%,transparent 67%)'}}/>
+ <Canvas>{heading('#fff')}</Canvas>
+ </AbsoluteFill>
  </Sequence>
  <Canvas>
- <g transform="translate(391 26) scale(.97)"><Model t={t-5.06}/></g>
+ <g transform={`translate(${x} ${y}) scale(${scale}) translate(-203 -241)`}><Model t={t-4.63}/></g>
+ <g opacity={ease(t,4.65,.59)*(1-ease(t,5.96,.82))}>
+ <ellipse cx={x} cy={y} rx={96-68*pull} ry={32-18*pull} fill="none" stroke="#ff742f" strokeWidth="2.4"/>
+ </g>
  <g opacity={1-ease(t,13.55,.94)}>
- <g opacity={1-breakdown}>
- {rise(ease(t,.37),txt(54,185,38,'One broadcast.'))}
- {rise(ease(t,1.52,.82),txt(54,235,38,'Eleven receivers.',blue))}
- {rise(ease(t,2.48),txt(55,302,19,'12-robot warehouse simulation',fade))}
- {rise(ease(t,5.93,.85),txt(55,343,19,'720 × 11 = 7,920 copies',ink,'start',true))}
+ <g opacity={(1-breakdown)*ease(t,5.19,.99)}>
+ {heading()}
+ {rise(ease(t,6.26,.85),txt(55,343,19,'720 × 11 = 7,920 copies',ink,'start',true))}
  </g>
  {rise(ease(t,8.64,.72),txt(54,118,29,'Where did packets go?'))}
  {['Received','Interference','Half-duplex','Weak signal'].map((label,i)=>{
@@ -249,28 +261,27 @@ function Warehouse(){
  </AbsoluteFill>;
 }
 
-// Leave the centre of the frame to the title and the original packet sequence.
+// Only the archived packet marks and the project signature remain.
 function Signoff(){
- const t=useSeconds(),settle=ease(t,.61,1.54),title=ease(t,1.05,1.22);
- return <AbsoluteFill style={{background:paper,opacity:ease(t,.41,.45)}}>
- <AbsoluteFill style={{opacity:1-ease(t,6.05,.95)}}>
- {['aisle','turn'].map((name,i)=><AbsoluteFill key={name} style={{left:i?1532:68,top:224,width:320,height:632,
-  opacity:settle,transform:`translateY(${(1-settle)*(i?38:-38)}px)`,overflow:'hidden'}}>
- <OffthreadVideo muted src={media(name+'.mp4')} playbackRate={.5} style={{...fill,filter:'saturate(.75)',transform:`scale(${1.09-.08*ease(t,.55,5.9)})`}}/></AbsoluteFill>)}
+ const t=useSeconds(),title=ease(t,.6,1.26);
+ return <AbsoluteFill style={{opacity:1-ease(t,6.05,.95)}}>
  <Canvas>
- {rise(title,<text x="480" y="246" fontFamily="Inter Variable" textAnchor="middle" fontSize="76" letterSpacing="-4.4" fontWeight="610" fill={ink}>AMR<tspan fill={blue}>Net</tspan>Sim</text>)}
- {each(41,i=><rect x={277+i*10} y={274} width="6" height={data.events[i][2]?5:13} rx="1.5"
-  opacity={ease(t,1.95+i*.029,.5)} fill={data.events[i][2]?blue:red}/>)}
- {rise(ease(t,2.75,1),txt(480,333,23,'Same packet outcomes. Faster simulation.',ink,'middle'))}
- {rise(ease(t,3.42,.9),txt(480,391,16,'Zhenghao Kong    /    Computer Networks',fade,'middle'))}
- </Canvas></AbsoluteFill></AbsoluteFill>
+ {rise(title,<text x="480" y="228" fontFamily="Inter Variable" textAnchor="middle" fontSize="94" letterSpacing="-5.2" fontWeight="610" fill={ink}>AMR<tspan fill={blue}>Net</tspan>Sim</text>)}
+ {each(41,i=>{
+ const ok=data.events[i][2],f=ease(t,1.36+i*.036,.65),h=6+(ok?0:13*ease(t,2.85,.78));
+ return <rect x={198+i*13.8} y={272-h/2} width="10" height={h} rx="2" opacity={f} fill={ok?blue:red}/>;
+ })}
+ {rise(ease(t,2.88,.95),txt(480,346,27,'Same packet outcomes. Faster simulation.',ink,'middle'))}
+ {rise(ease(t,3.49,.96),txt(480,411,17,'Zhenghao Kong    /    Computer Networks',fade,'middle'))}
+ </Canvas></AbsoluteFill>
 }
 function Air(){
  const t=useSeconds();
- const overlap=ease(t,1.68,1.32),enter=ease(t,0,.55);
+ const overlap=ease(t,1.68,1.32),enter=ease(t,0,.65);
+ const airtime=enter*(1-ease(t,4.79,.59));
  return <AbsoluteFill style={{background:paper,opacity:1-ease(t,10.14,.72)}}>
  <Canvas>
- <g opacity={t<5.37?1:0}>
+ <g opacity={airtime}>
  {rise(enter,txt(62,75,36,'What if two robots transmit together?'))}
  {each(2,i=><g>{line(144,181+i*134,144+142*enter,181+i*134+(67-134*i)*enter,blue,2)}
  {radio(114,181+i*134,i?'02':'00',!!i)}
@@ -282,35 +293,46 @@ function Air(){
  {rise(enter,txt(480,507,15,'Carrier sensing and backoff cannot prevent every overlap',fade,'middle'))}
  </g>
  {each(2,i=><rect x={414+(i?245-127*overlap:0)} y={162+i*134} rx="4"
- width={208*ease(t,.35+i*.35)} height="38" opacity={t<5.37?1:0} fill={i?red:blue}/>)}
- <g opacity={t>=5.37?1:0}>
+ width={208*ease(t,.35+i*.35)} height="38" opacity={airtime} fill={i?red:blue}/>)}
+ <g opacity={ease(t,5.31,.62)}>
  {txt(62,75,36,'Does the packet arrive in time?')}
  {Deadline(t-5.37)}
  {txt(480,507,15,'Hidden synchronous unicast   /   DCF-inspired vs ns-3.41   /   7 attempts max   /   10-seed means',fade,'middle')}
  </g>
  </Canvas></AbsoluteFill>
 }
-// Stay on the same paper and cut between unrelated illustrations.
-// The outgoing and incoming scenes overlap by 0.8 s on the timeline.
-function Flow({children,span,cutIn=false,cutOut=false}){
+// Stagger the outgoing and incoming layers on the same paper background.
+function Flow({children,span}){
  const t=useSeconds();
- const incoming=cutIn?Number(t>=.4):ease(t,.19,.55);
- const outgoing=cutOut?Number(t<span-.4):1-ease(t,span-.99,.7);
- const opacity=incoming*outgoing;
- return <AbsoluteFill style={{opacity}}>{children}</AbsoluteFill>;
+ return <AbsoluteFill style={{opacity:ease(t,.17,.57)*(1-ease(t,span-.99,.7))}}>{children}</AbsoluteFill>;
 }
 function Research(){
  return <AbsoluteFill style={{background:paper}}>
  <Sequence name="From the aisle to packet 18" durationInFrames={818}><Aisle/></Sequence>
  <Sequence name="From overlap to deadlines" from={818} durationInFrames={677}><Air/></Sequence>
  <Sequence name="A shared warehouse" from={1420} durationInFrames={900}><Warehouse/></Sequence>
- <Sequence name="Scale" from={2270} durationInFrames={449}><Flow span={449/60} cutOut><Plate title="500 robots. Which runs finish?" note="Independent CI hosts   /   30 s process limit   /   256 MiB RSS budget   /   Median core time" draw={Fleet}/></Flow></Sequence>
- <Sequence name="07 · Certificates" from={2670} durationInFrames={468}><Flow span={7.8} cutIn cutOut><Board type={0}/></Flow></Sequence>
- <Sequence name="Witness" from={3090} durationInFrames={456}><Flow span={7.6} cutIn><Plate title="Revalidate the last blocking robot" note="Binary loss   /   Test the previous witness at its current position" draw={Witness}/></Flow></Sequence>
- <Sequence name="Direct check" from={3498} durationInFrames={366}><Flow span={6.1} cutOut><Plate title="Did we change a single delivery?" note="Crossing   /   One archived sequence shown twice after direct comparison" draw={Equality}/></Flow></Sequence>
- <Sequence name="Bundle" from={3816} durationInFrames={366}><Flow span={6.1} cutIn><Plate title="What else can we reuse?" note="Binary loss   /   Reuse power only for matching inputs" draw={Sweep}/></Flow></Sequence>
+ <Sequence name="Scale" from={2270} durationInFrames={449}><Flow span={449/60}><Plate title="500 robots. Which runs finish?" note="Independent CI hosts   /   30 s process limit   /   256 MiB RSS budget   /   Median core time" draw={Fleet}/></Flow></Sequence>
+ <Sequence name="07 · Certificates" from={2670} durationInFrames={468}><Flow span={7.8}><Board type={0}/></Flow></Sequence>
+ <Sequence name="Witness" from={3090} durationInFrames={456}><Flow span={7.6}><Plate title="Revalidate the last blocking robot" note="Binary loss   /   Test the previous witness at its current position" draw={Witness}/></Flow></Sequence>
+ <Sequence name="Direct check" from={3498} durationInFrames={366}><Flow span={6.1}><Plate title="Did we change a single delivery?" note="Crossing   /   One archived sequence shown twice after direct comparison" draw={Equality}/></Flow></Sequence>
+ <Sequence name="Bundle" from={3816} durationInFrames={366}><Flow span={6.1}><Plate title="What else can we reuse?" note="Binary loss   /   Reuse power only for matching inputs" draw={Sweep}/></Flow></Sequence>
  <Sequence name="08 · Six matched runs" from={4134} durationInFrames={386}><Flow span={386/60}><Board type={1}/></Flow></Sequence>
  <Sequence name="Closing signature" from={4452}><Signoff/></Sequence>
  </AbsoluteFill>;
 }
-registerRoot(()=><Composition id="Research" component={Research} width={1920} height={1080} fps={60} durationInFrames={4872}/>);
+function OpeningCut(){
+ const t=useSeconds(),leave=ease(t,23.07,.93);
+ return <AbsoluteFill style={{opacity:1-leave,transform:`translateY(${-12*leave}px)`}}>
+ <OffthreadVideo muted src={media('Outline.mp4')} style={fill}/>
+ </AbsoluteFill>;
+}
+function Presentation(){
+ return <AbsoluteFill style={{background:paper}}>
+ <Sequence name="Outline" durationInFrames={1440}><OpeningCut/></Sequence>
+ <Sequence name="Packet 18" from={1440}><Research/></Sequence>
+ </AbsoluteFill>;
+}
+registerRoot(()=><>
+ <Composition id="Research" component={Research} width={1920} height={1080} fps={60} durationInFrames={4872}/>
+ <Composition id="Presentation" component={Presentation} width={1920} height={1080} fps={60} durationInFrames={6312}/>
+</>);
