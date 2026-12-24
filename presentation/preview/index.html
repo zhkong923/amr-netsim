@@ -1,117 +1,107 @@
 <!doctype html>
 <html lang="en">
-<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f6f2">
-<title>AMRNetSim — film room</title>
-<style>
-:root{color-scheme:light;--bg:#f6f6f2;--panel:#ffffff;--line:#cbd2da;--ink:#171f2b;--muted:#536173;--accent:#174ac5;--warm:#e34426}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Avenir Next",Avenir,"Segoe UI",sans-serif}
-.wrap{max-width:1360px;margin:auto;padding:34px clamp(18px,4vw,64px) 50px}
-header{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:18px}
-.brand{font-size:12px;letter-spacing:.19em;text-transform:uppercase;color:var(--muted)}
-.brand b{color:var(--accent);font-weight:650}
-.status{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
-.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warm);margin:0 9px 1px 0}
-main{padding-top:clamp(34px,6vw,74px)}
-.eyebrow{margin:0 0 10px;color:var(--accent);font-size:12px;letter-spacing:.2em;text-transform:uppercase}
-h1{font-size:clamp(38px,7vw,88px);font-weight:520;letter-spacing:-.065em;line-height:.98;margin:0;max-width:950px}
-.lede{max-width:670px;color:var(--muted);font-size:clamp(15px,1.5vw,18px);margin:22px 0 30px}
-.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
-.cuts{display:flex;flex-wrap:wrap;gap:7px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:999px}
-button{font:inherit;color:var(--muted);background:transparent;border:0;cursor:pointer}
-.cut{border-radius:999px;padding:9px 15px;font-size:13px;transition:background .18s,color .18s}
-.cut:hover{color:var(--ink)}.cut[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:650}
-output{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;letter-spacing:.06em}
-.screen{position:relative;background:#f6f6f2;border:1px solid var(--line);border-radius:5px;overflow:hidden;box-shadow:0 28px 90px #152f5812}
-video{display:block;width:100%;aspect-ratio:16/9;max-height:76vh;background:#f6f6f2;object-fit:contain}
-.under{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 2px 0;color:var(--muted);font-size:13px}
-.under strong{color:var(--ink);font-weight:520}.under a{color:var(--accent);text-decoration:none}.under a:hover{text-decoration:underline}
-.chapters{display:flex;gap:8px;overflow:auto;padding:22px 0 6px;scrollbar-color:#a0aec0 transparent}
-.chapter{flex:0 0 auto;min-width:112px;text-align:left;border:1px solid var(--line);border-radius:3px;padding:10px 12px;background:var(--panel);transition:border-color .15s,background .15s}
-.chapter:hover,.chapter[aria-current=true]{border-color:var(--accent);background:#eaf0ff;color:var(--ink)}
-.chapter time{display:block;color:var(--accent);font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:.07em;margin-bottom:3px}.chapter span{font-size:12px}
-.meta{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-top:1px solid var(--line);margin-top:40px;padding-top:24px;color:var(--muted);font-size:13px}
-.meta h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);font-weight:600;margin:0 0 10px}.meta p{margin:0 0 8px}.meta a{color:var(--accent);text-decoration-color:#90a9de}
-.note{max-width:700px}.credits{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px}.credits summary{cursor:pointer;color:var(--ink);font-size:12px;letter-spacing:.08em}.credits p{margin-top:12px;max-width:850px}
-footer{display:flex;justify-content:space-between;gap:18px;margin-top:36px;padding-top:15px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);letter-spacing:.06em}
-@media(max-width:650px){.wrap{padding-top:20px}.status{display:none}.toolbar{align-items:flex-start;flex-direction:column;gap:6px}.cuts{flex-wrap:wrap;border-radius:16px}.cut{padding:8px 11px;font-size:12px}.under{align-items:flex-start;flex-direction:column;gap:5px}.meta{grid-template-columns:1fr}.credits{grid-column:auto}footer{flex-direction:column}}
-</style>
-</head>
-<body>
-<div class="wrap">
-<header><div class="brand"><b>AMRNetSim</b> / film room</div><a style="color:var(--accent)" href="style.html">Style frames · 配色对比</a><div class="status">Course project · 2026</div></header>
-<main>
-<p class="eyebrow">Industrial wireless, made visible</p>
-<h1 id="headline">A warehouse is part of the channel.</h1>
-<p class="lede">Mobile robots exchange state while the space around them changes the radio path. Follow packet 18 from a moving load to the geometry behind a lost signal.</p>
-<div class="toolbar"><div class="cuts" role="group" aria-label="Choose film"><button class="cut" id="presentation" aria-pressed="true">Full film · 1:57</button><button class="cut" id="latest" aria-pressed="false">Outline · 24 s</button><button class="cut" id="demo" aria-pressed="false">Demo · 93 s</button><button class="cut" id="research" aria-pressed="false">Data · 74 s</button><button class="cut" id="previous" aria-pressed="false">Signal · 24 s</button><button class="cut" id="opening" aria-pressed="false">First <span>· 22 s</span></button><button class="cut" id="full" aria-pressed="false">Archive <span>· 90 s</span></button></div><output id="clock">00:00</output></div>
-<div class="screen"><video controls playsinline preload="metadata"></video></div>
-<div class="under"><span><strong id="cut-title">A short visual introduction</strong> <span id="spec">· English · no narration</span></span><a id="direct" href="Presentation.mp4">Open video file</a></div>
-<nav class="chapters" aria-label="Film chapters"></nav>
-<p><a href="footage.html">Compare earlier footage studies</a></p>
-<section class="meta"><div class="note"><h2>About this film</h2><p>Full film plays the opening and demonstration in one continuous cut. Rack and load outlines connect the footage to separate simulated controls. An automated truck at a Cologne train maintenance depot introduces a separate 12-robot broadcast simulation. The timing plot plays at 4× speed. For additional evidence see <a href="?cut=research&amp;t=63.5">500 robots</a> or <a href="?cut=research&amp;t=72.5">ns-3</a>. Each 24-second opening follows one warehouse shot into a projected model. The 22-second cut includes additional robot footage. The simulated link events and packet readings come from an archived AMRNetSim run; the filmed scenes are illustrative and are not radio measurements.</p></div><div><h2>Playback</h2><p>Use the chapter markers to jump to a section. Arrow keys step one frame at a time; Space toggles playback.</p><p id="hint">The video streams in this page. No project checkout or player installation is needed.</p></div><details class="credits"><summary>Footage credits and project evidence</summary><p>Warehouse footage: Usman AbdulrasheedGambo, <a href="https://www.pexels.com/video/automated-warehouse-with-robotics-in-action-32386624/">Pexels video 32386624</a>, used under the <a href="https://www.pexels.com/license/">Pexels License</a>.</p><p>Robot footage: Marc Auledas Noguera (Auledas), <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm">Jungheinrich EAE 212a</a> and <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_ERC_213a_217a_Automated_Guided_Vehicle_stacking_pallet.webm">Jungheinrich ERC 213a/217a</a>, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Edits: excerpts, crop, grade, and composite.</p><p>Cologne depot sequence · © Raimond Spekking / <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (via <a href="https://commons.wikimedia.org/wiki/File%3AFahrerloses_Transportsystem_Deichsel_Hochhubwagen%2C_Jungheinrich_ERC_215a%2C_im_ICE-Instandhaltungswerk_K%C3%B6ln-Nippes.webm">Wikimedia Commons</a>). The adapted ERC 215a sequence is available under the same license. Edits include crop, color, silent excerpt, titles, freeze and transition.</p><p>Project, models, and results: <a href="https://github.com/zhkong923/amr-netsim">AMRNetSim source repository</a>. The full film presents archived simulation evidence; its claims and limitations are documented in the repository.</p></details></section>
-</main>
-<footer><span>AMRNetSim · Independent course project</span><span>Simulation illustration · not a field RF measurement</span></footer>
-</div>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMRNetSim · Wireless networks for warehouse robots</title>
+<meta name="description" content="A discrete-event simulator for wireless communication and moving obstructions in robot warehouses. Watch the 117-second project film by Zhenghao Kong.">
+<meta property="og:image" content="https://zhkong923.github.io/amr-netsim/warehouse.jpg">
 <script>
-const video=document.querySelector("video"),nav=document.querySelector("nav.chapters");
-const cuts={
- demo:{file:"Demo.mp4?v=depot",fps:60,total:93,title:"Packet 18 · 60 fps",spec:"· English · silent",chapters:[[0,"Distance"],[4,"Rack"],[8,"Packet 18"],[11,"Control"],[15,"Contention"],[22,"ns-3"],[27,"Depot"],[32,"Broadcast"],[37,"Outcomes"],[43,"500 robots"],[51,"07 · Certificate"],[59,"Witness"],[68,"Packet check"],[74,"Full bundle"],[80,"08 · Speedup"],[86,"Closing"]]},
- research:{file:"Research.mp4",fps:60,total:74,title:"Research · 60 fps",spec:"· English · silent",chapters:[[0,"Path loss"],[8,"Contention"],[17,"Certificates"],[27,"Witness"],[38,"Packet check"],[45,"Speedup"],[57,"Scale"],[65,"ns-3"]]},
- latest:{file:"Outline.mp4?v=fixed-radios",fps:60,total:24,title:"Outline · 60 fps",spec:"· English · silent",chapters:[[0,"Outline"],[2,"Warehouse"],[5,"Match frame"],[7,"Camera rise"],[11,"Crossing"],[15,"First loss"],[18,"Recovery"],[21,"Title"]]},previous:{file:"Architectural.mp4",fps:60,total:24,title:"Architectural · 60 fps",spec:"· English · silent",chapters:[[0,"Signal"],[2,"Warehouse"],[5,"Match frame"],[7,"Camera rise"],[11,"Crossing"],[15,"First loss"],[18,"Recovery"],[21,"Title"]]},opening:{file:"Opening.mp4",fps:30,total:22,title:"A short visual introduction",spec:"· English · no narration",chapters:[[0,"Warehouse"],[3,"Robot work"],[6,"3D transition"],[10,"Link & route"],[13,"First loss"],[16,"Recovery"],[18,"Project"]]},full:{file:"AMRNetSim.mp4",fps:24,total:90,title:"AMRNetSim · project overview",spec:"· English · no narration",chapters:[[0,"Warehouse"],[8,"Dynamic block"],[22,"Certificates"],[33,"Revalidation"],[44,"Packet equality"],[54,"Performance"],[67,"Scale"],[78,"ns-3 reference"]]}};
-cuts.presentation={
- file:"Presentation.mp4?v=depot",fps:60,total:117,title:"AMRNetSim · Full film · 60 fps",spec:"· English · silent",
- chapters:[...cuts.latest.chapters,...cuts.demo.chapters.map(([t,label])=>[t+24,label])]
-};
-const params=new URLSearchParams(location.search);const requested=params.get("cut");
-let active=requested==="original"?"full":Object.hasOwn(cuts,requested)?requested:"presentation";
-const stamp=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0");let current=-1;
-function choose(name,updateUrl=true){
- const compare=[active,name].every(k=>k==="latest"||k==="previous");
- const start=Number(params.get("t"));
- const position=!updateUrl&&start>0&&start<cuts[name].total?start:compare?video.currentTime:0;
- const resume=compare&&!video.paused;
- active=name;
- const c=cuts[name];
- video.pause();
- video.src=c.file;
- video.load();
- video.onloadedmetadata=()=>{
-  if(position>0)video.currentTime=position;
-  if(resume)video.play().catch(()=>{});
- };
- for(const key in cuts)document.getElementById(key).setAttribute("aria-pressed",name===key);
- document.querySelector("#cut-title").textContent=c.title;
- document.querySelector("#spec").textContent=c.spec;
- document.querySelector("#direct").href=c.file;
- document.querySelector("#headline").textContent=name!=="full"?"A warehouse is part of the channel.":"How moving geometry changes wireless networks.";
- nav.replaceChildren();current=-1;
- c.chapters.forEach(([t,label])=>{
-  const b=document.createElement("button");
-  b.className="chapter";
-  b.innerHTML="<time>"+stamp(t)+"</time><span>"+label+"</span>";
-  const local=name==="presentation"?t-24:t;
-  const demoTime=name==="demo"||(name==="presentation"&&local>=0);
-  const seek=demoTime?t+(({8:1.3,11:2,22:1,27:1.5,32:1.5,37:1,59:1.25,80:1.5})[local]??.75):name==="research"?t+.5:t;
-  b.onclick=()=>{video.currentTime=seek;video.pause();draw();b.blur()};
-  nav.append(b);
- });
- draw();
- if(updateUrl){
-  const u=new URL(location.href);
-  u.searchParams.delete("t");
-  u.searchParams.set("cut",name==="full"?"original":name);
-  try{history.replaceState({},"",u)}catch{}
- }
-}
-function draw(){document.querySelector("#clock").textContent=stamp(video.currentTime||0)+"."+String(Math.floor((video.currentTime||0)*100)%100).padStart(2,"0");const c=cuts[active],i=c.chapters.filter(([t])=>t<=(video.currentTime||0)).length-1;if(i!==current){current=i;[...nav.children].forEach((b,n)=>b.setAttribute("aria-current",n===i))}}
-for(const name in cuts)document.getElementById(name).onclick=()=>choose(name);
-video.ontimeupdate=draw;video.onseeked=draw;
-document.onkeydown=e=>{if(e.target===video||e.target.matches("button,summary,a")||e.ctrlKey||e.metaKey||e.altKey)return;if(!["ArrowLeft","ArrowRight"," "].includes(e.key))return;e.preventDefault();if(e.key===" ")video.paused?video.play():video.pause();else {video.pause();video.currentTime=Math.max(0,Math.min(cuts[active].total,video.currentTime+(e.key==="ArrowRight"?1:-1)/cuts[active].fps));}draw()};
-choose(active,false);
+const params=new URLSearchParams(location.search);
+if(['demo','research','latest','previous','opening','full','original'].includes(params.get('cut')))
+ location.replace('review.html'+location.search+location.hash);
 </script>
-</body>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;background:#f7f7f4;color:#151e2c;font:16px/1.5 'Helvetica Neue',Arial,sans-serif;width:min(90%,1360px)}
+a{color:inherit;text-underline-offset:4px}
+header,nav,.intro,footer,.watch{display:flex;align-items:center;justify-content:space-between}
+header{border-bottom:1px solid #ced2d5;height:clamp(58px,8vh,84px);font-size:15px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.6px;font-size:21px}
+nav{gap:26px}nav a{text-decoration:none;font-weight:500}a:hover,summary:hover{color:#174ac5}
+.intro{margin:clamp(22px,4vh,55px) 0;align-items:flex-end;gap:18px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(32px,4.2vw,66px);line-height:1.06;font-weight:550;letter-spacing:-.055em}
+.byline{font-size:16px;line-height:1.55;text-align:right;flex-shrink:0}
+.byline span,small,footer{color:#535e6c}
+#stage{position:relative;isolation:isolate;background:#101923;height:clamp(310px,56vh,740px);max-height:50.625vw;overflow:hidden;border-radius:5px}
+video{width:100%;height:100%;object-fit:contain;display:block}
+#stage.active{height:auto;max-height:none;aspect-ratio:16/9}
+#cover{position:absolute;inset:0;background:linear-gradient(0deg,#09162ad9,transparent 45%),url(warehouse.jpg) center 55%/cover;color:white;cursor:pointer}
+.active #cover{display:none}
+button{cursor:pointer;border:none;font:inherit}
+#play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:clamp(60px,7vw,100px);aspect-ratio:1;border-radius:50%;background:#174ac5;color:white;display:grid;place-items:center;transition:scale .25s,background .25s;transform-origin:0 0}
+#cover:hover #play{scale:1.06;background:#103caa}
+.watch{position:absolute;bottom:6%;left:3%;right:3%;font-size:clamp(16px,1.55vw,24px);letter-spacing:-.025em}
+.time,.eyebrow{font:13px/1.5 ui-monospace,monospace;letter-spacing:.05em}
+.watch .time{font-size:16px}
+.chapters{display:grid;grid-template-columns:repeat(4,1fr);margin-top:22px;gap:18px}
+.chapters button{background:none;border-top:1px solid #bbc2c9;padding:12px 0;text-align:left;color:inherit;font-size:clamp(15px,1.3vw,19px)}
+.chapters span{color:#174ac5;margin-right:12px}
+.chapters button:hover{border-color:#174ac5;color:#174ac5}
+article{display:grid;grid-template-columns:1.2fr 1fr;gap:9%;margin:76px 0 54px;border-top:1px solid #ced2d5;padding-top:38px}
+.eyebrow{color:#174ac5;text-transform:uppercase}
+h2{font-size:clamp(27px,2.4vw,42px);letter-spacing:-.04em;line-height:1.13;font-weight:500;margin:14px 0 20px}
+article p{line-height:1.62;color:#39485b;max-width:60ch}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+strong{display:block;font-size:clamp(40px,4.6vw,72px);letter-spacing:-.065em;font-weight:500;color:#174ac5}
+footer{border-top:1px solid #ced2d5;padding:20px 0 36px;font-size:14px;align-items:start;gap:20px}
+summary{cursor:pointer}details{max-width:75%}details p{margin:12px 0}
+@media(max-width:850px){.intro{align-items:start;flex-direction:column;gap:12px}.byline{text-align:left;font-size:14px}.byline br{display:none}.byline span:before{content:' · '}.chapters{grid-template-columns:1fr 1fr;gap:4px 14px}article{display:block;margin:42px 0}.results{margin-top:22px}header{font-size:14px}nav{gap:15px}.logo{font-size:18px;gap:5px}.watch .time{font-size:13px}.watch{left:5%;right:5%}.chapters span{display:block}.chapters button{padding:9px 0}}
+</style>
+<header>
+<div class="logo"><svg width="32" height="30" viewBox="0 0 32 30" aria-hidden="true"><path d="M5 23 16 6l11 17H5" fill="none" stroke="#174ac5" stroke-width="2.5"/><g fill="#174ac5"><circle cx="5" cy="23" r="4.5"/><circle cx="27" cy="23" r="4.5"/></g><circle cx="16" cy="6" r="5" fill="#eb5324"/></svg>AMRNetSim</div>
+<nav><a href="https://github.com/zhkong923/amr-netsim/blob/delivery/workbench-rc/docs/final-report.md">Report ↗</a><a href="https://github.com/zhkong923/amr-netsim/tree/delivery/workbench-rc">GitHub ↗</a></nav>
+</header>
+<main>
+<div class="intro">
+<h1>Wireless networks for<br>warehouse robots</h1>
+<div class="byline">Zhenghao Kong<br><span>Computer Networks · 2026</span></div>
+</div>
+<div id="stage">
+<video playsinline muted controls preload="metadata" poster="warehouse.jpg" src="Presentation.mp4?v=depot" aria-label="AMRNetSim project film"></video>
+<div id="cover">
+<button id="play" aria-label="Play full film in fullscreen"><svg width="40%" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3 30 16 8 29Z" fill="currentColor"/></svg></button>
+<div class="watch"><span>Play full film ↗</span><span class="time">01:57</span></div>
+</div>
+</div>
+<p id="fallback" hidden>Playback unavailable. <a href="Presentation.mp4">Open the MP4 file</a></p>
+<div class="chapters" aria-label="Film chapters">
+<button data-time="24"><span class="time">00:24</span>Signal loss</button>
+<button data-time="51.4"><span class="time">00:51</span>Broadcast</button>
+<button data-time="75"><span class="time">01:15</span>Obstruction algorithm</button>
+<button data-time="104.25"><span class="time">01:44</span>Speedup</button>
+</div>
+<article>
+<div><div class="eyebrow">Research question</div>
+<h2>When can we skip a visibility check?</h2>
+<p>Robots can block a wireless link as they pass between a transmitter and a receiver. AMRNetSim tracks static racks and moving robots separately. When a blockage needs checking again, the simulator tests the last blocking robot first. If it still blocks the link, the search ends there.</p></div>
+<div><div class="eyebrow">Simulation speedup</div>
+<div class="results"><div><strong>3.09×</strong>Certificates and witness revalidation</div><div><strong>6.11×</strong>Full optimization set</div></div>
+<p>Both methods preserved the recorded delivery results. Speedups are median ratios from six paired runs against the same BVH baseline, with 200 robots, binary obstruction loss and reliable neighbor unicast on an Intel i7-13650HX.</p></div>
+</article>
+</main>
+<footer>
+<details class="credits"><summary>Footage credits and project evidence</summary><p>Warehouse footage: Usman AbdulrasheedGambo, <a href="https://www.pexels.com/video/automated-warehouse-with-robotics-in-action-32386624/">Pexels video 32386624</a>, used under the <a href="https://www.pexels.com/license/">Pexels License</a>.</p><p>Robot footage: Marc Auledas Noguera (Auledas), <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm">Jungheinrich EAE 212a</a> and <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_ERC_213a_217a_Automated_Guided_Vehicle_stacking_pallet.webm">Jungheinrich ERC 213a/217a</a>, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Edits: excerpts, crop, grade, and composite.</p><p>Cologne depot sequence · © Raimond Spekking / <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (via <a href="https://commons.wikimedia.org/wiki/File%3AFahrerloses_Transportsystem_Deichsel_Hochhubwagen%2C_Jungheinrich_ERC_215a%2C_im_ICE-Instandhaltungswerk_K%C3%B6ln-Nippes.webm">Wikimedia Commons</a>). The adapted ERC 215a sequence is available under the same license. Edits include crop, color, silent excerpt, titles, freeze and transition.</p><p>Project, models, and results: <a href="https://github.com/zhkong923/amr-netsim">AMRNetSim source repository</a>. The full film presents archived simulation evidence; its claims and limitations are documented in the repository.</p></details><a href="Presentation.mp4" download>MP4 ↓</a>
+</footer>
+<script>
+const video=document.querySelector('video'),stage=document.querySelector('#stage');
+function show(){stage.classList.add('active')}
+function play(t,full){
+ show();
+ if(Number.isFinite(t))video.currentTime=t;
+ video.play().catch(()=>{if(video.error)document.querySelector('#fallback').hidden=false});
+ if(full&&video.requestFullscreen)video.requestFullscreen().catch(()=>{});
+ else if(full&&video.webkitEnterFullscreen&&video.readyState)video.webkitEnterFullscreen();
+}
+document.querySelector('#cover').onclick=()=>play(undefined,true);
+video.onplay=show;
+video.onended=()=>{if(!document.fullscreenElement)stage.classList.remove('active')};
+document.onfullscreenchange=()=>{if(video.ended&&!document.fullscreenElement)stage.classList.remove('active')};
+video.onerror=()=>document.querySelector('#fallback').hidden=false;
+document.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>{
+ play(Number(b.dataset.time),false);stage.scrollIntoView({block:'center'});
+});
+const t=Number(params.get('t'));
+if(t>0&&t<117){show();video.currentTime=t}
+</script>
 </html>

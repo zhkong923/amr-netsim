@@ -37,6 +37,25 @@ art.times.forEach((row,i)=>{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(7000);
+  for(const width of [390,1366]){
+   await page.setViewportSize({width,height:width===390?844:768});
+   await page.goto(preview('index.html?cut=presentation'));
+   await page.waitForFunction(()=>document.querySelector('video').duration===117);
+   assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+   assert(await page.locator('#play').isVisible());
+   if(width===390)await page.evaluate(()=>{document.querySelector('video').requestFullscreen=()=>Promise.reject()});
+   await page.click('#play');
+   await page.waitForFunction(()=>document.querySelector('video').currentTime>0);
+   if(width===1366){
+    await page.waitForFunction(()=>!!document.fullscreenElement);
+    await page.evaluate(()=>document.exitFullscreen());
+   }
+   for(const t of [24,51.4,75,104.25]){
+    await page.click('[data-time="'+t+'"]');
+    await page.waitForFunction(t=>{const v=document.querySelector('video');return !v.paused&&!v.seeking&&v.currentTime>=t&&v.currentTime<t+2},t);
+   }
+   console.log('Homepage',width,'PASS');
+  }
   for(const shot of [7,8]){
    await page.goto(preview('style.html?style=B&shot='+shot));
    const svg=page.locator('#art svg');
@@ -46,7 +65,7 @@ art.times.forEach((row,i)=>{
   }
   for(const width of [390,1440]){
    await page.setViewportSize({width,height:900});
-   await page.goto(preview('index.html'));
+   await page.goto(preview('review.html'));
    await page.waitForFunction(()=>document.querySelector('video').duration===117);
    assert.equal(await page.locator('nav button').count(),24);
    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
