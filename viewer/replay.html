@@ -456,6 +456,15 @@
       .outcome-track { background: #e8edf2; height: 6px; border-radius: 3px; overflow: hidden; }
       .outcome-track i { display: block; height: 100%; border-radius: 3px; }
       @media(max-width: 550px) { .compare-row { grid-template-columns: 106px minmax(0,1fr) 72px; gap: 5px; } }
+      .wrap { max-width: 1510px; }
+      .view-actions { display: flex; align-items: center; gap: 12px; }
+      .view-switch { display: inline-flex; border: 1px solid #c9d4e1; border-radius: 6px; background: #eef1f6; padding: 2px; gap: 2px; }
+      .view-switch button { border: 0; border-radius: 4px; padding: 5px 10px; background: transparent; }
+      .view-switch button.active { background: #2454c6; color: #fff; }
+      .map { height: clamp(305px, 40vh, 490px); }
+      .grid { grid-template-columns: minmax(0,1.9fr) minmax(290px,1fr); }
+      .metric small { font-size: 11px; }
+      @media(max-width:950px){ .grid{grid-template-columns:minmax(0,1fr)} .map{height:340px} }
     </style>
   </head>
   <body>
@@ -502,10 +511,16 @@
         <section class="panel">
           <div class="panel-title">
             <div>
-              <h2>二维通信视图</h2>
+              <h2>通信场景回放</h2>
               <p class="sub">机器人位置为当前仿真时刻，链路为近期已完成的数据包在发送开始时的实际位置</p>
             </div>
-            <span class="time" id="clock">0.000 s</span>
+            <div class="view-actions">
+              <div class="view-switch" role="group" aria-label="回放视图">
+                <button id="map-iso" type="button" class="active">2.5D</button>
+                <button id="map-flat" type="button">俯视</button>
+              </div>
+              <span class="time" id="clock">0.000 s</span>
+            </div>
           </div>
           <div class="filters">
             <label>
@@ -566,7 +581,7 @@
             <input id="seek" type="range" min="0" max="1" step="any" value="0" />
           </div>
           <div class="note">
-            点击机器人可筛选与该节点相关的收发事件。选择事件后可跳到其发送开始时刻。线条表示已完成的接收副本，不表示实时路由或持续连接。
+            点击机器人可筛选与该节点相关的收发事件。选择事件后可跳到其发送开始时刻。线条表示已完成的接收副本，不表示实时路由或持续连接。2.5D 高度仅为示意，所有链路仍采用二维模型。
           </div>
         </section>
         <aside class="stack">
@@ -764,8 +779,147 @@
         ctx.clearRect(0, 0, w, h);
         return [ctx, w, h];
       }
+      // View-only, fixed orthographic projection of the existing 2D model.
+      // Heights are illustrative pixels, never simulation parameters.
+      function drawSpatial(ctx, w, h, model) {
+        const {width, height, obstacles, robots, paths, rays, focus = -1} = model;
+        const c = 0.8660254, d = 0.5;
+        const scale = Math.max(0.000001, Math.min((w - 76) / (c * (width + height)), (h - 86) / (d * (width + height))));
+        const ox = (w - c * scale * (width + height)) / 2;
+        const oy = (h - d * scale * (width + height)) / 2 + d * scale * height + 9;
+        const screen = ([x, y], z = 0) => [ox + c * scale * (x + y), oy + d * scale * (x - y) - z];
+        const poly = (pts, fill, stroke, lineWidth = 1) => {
+          if (!pts.length) return;
+          ctx.beginPath();
+          pts.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+          ctx.closePath();
+          if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+          if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+        };
+        const line = (a,b,color,weight=1) => {
+          ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b);
+          ctx.strokeStyle=color; ctx.lineWidth=weight; ctx.stroke();
+        };
+        const circle = (p,r,segments=24) => Array.from({length:segments},(_,i) => {
+          const a=i*Math.PI*2/segments; return [p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r];
+        });
+        const ground = [[0,0],[width,0],[width,height],[0,height]].map(p=>screen(p));
+        const prism = (points, z, top, sides, edge) => {
+          const faces = points.map((p,i) => {
+            const q=points[(i+1)%points.length];
+            return {depth:(p[0]-p[1]+q[0]-q[1])/2, pts:[screen(p),screen(q),screen(q,z),screen(p,z)], fill:sides[i%2]};
+          }).sort((a,b)=>a.depth-b.depth);
+          for (const f of faces) poly(f.pts,f.fill,edge,0.7);
+          poly(points.map(p=>screen(p,z)),top,edge,0.8);
+        };
+        ctx.fillStyle="#f4f5f0";ctx.fillRect(0,0,w,h);
+        poly(ground.map(([x,y])=>[x+5,y+12]),"#e0e4e6");
+        for (const i of [0,1,2,3]) {
+          const a=ground[i],b=ground[(i+1)%4];
+          poly([a,b,[b[0],b[1]+7],[a[0],a[1]+7]],i<2?"#aebbc9":"#c8d1db","#a6b3c1",0.7);
+        }
+        poly(ground,"#fbfcfa","#a6b5c6");
+        const span=Math.max(width,height);
+        let step=Math.pow(10,Math.floor(Math.log10(span/10)));
+        if (!(step>0) || !Number.isFinite(step)) step=span;
+        while (span/step>32) step*=2;
+        for(let i=1;i<=32 && i*step<width;i++)line(screen([i*step,0]),screen([i*step,height]),"#dce3e8",0.75);
+        for(let i=1;i<=32 && i*step<height;i++)line(screen([0,i*step]),screen([width,i*step]),"#dce3e8",0.75);
+        ctx.setLineDash([4,4]);
+        for(const path of paths) {
+          if(focus!==-1 && focus!==path.id)continue;
+          for(let i=1;i<path.points.length;i++)line(screen(path.points[i-1]),screen(path.points[i]),path.id===focus?"#2454c6":"#9aa9bc",1);
+        }
+        ctx.setLineDash([]);
+        const objects=obstacles.map(o=>{
+          const points=o.kind==="disc"?circle(o.center,Math.max(0,o.radius)):o.points;
+          const depth=points.reduce((s,p)=>s+p[0]-p[1],0)/Math.max(1,points.length);
+          return {points,depth,obstacle:true};
+        }).concat(robots.map(r=>({...r,depth:r.pos[0]-r.pos[1]}))).sort((a,b)=>a.depth-b.depth);
+        for(const o of objects) {
+          if(o.obstacle) {
+            const z=Math.max(7,Math.min(25,scale*0.74));
+            prism(o.points,z,"#dfe7ee",["#9fafc1","#bac8d6"],"#8799ac");
+            // Interior grid divisions on rectangular shelves are ornamental, not walls.
+            if(o.points.length===4){
+              const p=o.points, a=p[0], b=p[1], q=p[3], r=p[2];
+              const ab=Math.hypot(b[0]-a[0],b[1]-a[1]),aq=Math.hypot(q[0]-a[0],q[1]-a[1]);
+              const count=Math.min(14,Math.max(1,Math.round(Math.max(ab,aq)/2)));
+              for(let j=1;j<count;j++){
+                const t=j/count,lerp=(u,v)=>[u[0]+t*(v[0]-u[0]),u[1]+t*(v[1]-u[1])];
+                line(screen(ab>=aq?lerp(a,b):lerp(a,q),z),screen(ab>=aq?lerp(q,r):lerp(b,r),z),"#aab9c8",0.7);
+              }
+            }
+            continue;
+          }
+          const [x,y]=o.pos, r=Math.max(0,o.radius), active=o.id===focus;
+          const radiusPixels=r*scale;
+          ctx.globalAlpha=focus===-1||active?1:0.67;
+          if(radiusPixels<3) {
+            const [px,py]=screen(o.pos);ctx.beginPath();ctx.arc(px,py,2.6,0,Math.PI*2);
+            ctx.fillStyle=active?"#153b93":"#2454c6";ctx.fill();
+          } else {
+            poly(circle(o.pos,r).map(p=>screen(p)), "#e3eafa", active?"#173e98":"#829fda",active?1.8:0.75);
+            // Body fits inside the real circular footprint; the circles remain the geometry.
+            const a=r*0.67, z=Math.max(3,Math.min(13,radiusPixels*0.85));
+            const pts=[[x-a,y-a],[x+a,y-a],[x+a,y+a],[x-a,y+a]];
+            prism(pts,z,active?"#214da9":"#3262cb",["#17397d","#2250ab"],"#183b85");
+            const b=r*.40;
+            poly([[x-b,y-b],[x+b,y-b],[x+b,y-b+r*.27],[x-b,y-b+r*.27]].map(p=>screen(p,z+0.4)),"#dbe8ff");
+          }
+          ctx.globalAlpha=1;
+        }
+        // Transparent overlay at the original transmission-start positions.
+        for (const ray of rays) {
+          const a=screen(ray.a), b=screen(ray.b);
+          ctx.globalAlpha=ray.selected?1:rays.length<=6?.95:.36;
+          ctx.setLineDash(ray.dashed?[5,4]:[]);
+          line(a,b,ray.color,ray.selected?3:1.65);
+          ctx.setLineDash([]);
+          if(ray.selected)for(const p of [a,b]) {
+            ctx.beginPath();ctx.arc(...p,4,0,Math.PI*2);ctx.fillStyle="#ffffff";ctx.fill();
+            ctx.strokeStyle=ray.color;ctx.lineWidth=2;ctx.stroke();
+          }
+          ctx.globalAlpha=1;
+        }
+        for(const r of robots)if(robots.length<=40 || r.id===focus){
+          const [x,y]=screen(r.pos), z=Math.max(3,Math.min(13,r.radius*scale*.85));
+          ctx.font="600 12px system-ui";ctx.textAlign="center";
+          ctx.fillStyle="#152337";ctx.fillText(String(r.id).padStart(2,"0"),x,y-z-Math.max(7,r.radius*scale*.55));
+        }
+        ctx.textAlign="left";ctx.font="600 11px system-ui";ctx.fillStyle="#526276";
+        ctx.fillText(width+" × "+height+" m",17,20);
+        return {screen,scale};
+      }
+      let spatialView = true;
+      function setSpatialView(on) {
+        spatialView = on;
+        $("map-iso").className = on ? "active" : "";
+        $("map-flat").className = on ? "" : "active";
+        scheduleRender();
+      }
+      $("map-iso").onclick = () => setSpatialView(true);
+      $("map-flat").onclick = () => setSpatialView(false);
       function drawMap(matches) {
         const [ctx, w, h] = canvasSetup(map);
+        if (spatialView) {
+          const rays = [];
+          const addRay = (e,selected) => {
+            if(e[1]!==null)rays.push({a:position(e[4],e[1]),b:position(e[5],e[1]),color:colors[e[6]],dashed:e[6]!==0,selected});
+          };
+          if ($("links").checked) {
+            for(const i of matches.slice(0,150).reverse())addRay(E[i],false);
+            if(selected>=0)addRay(E[selected],true);
+          }
+          transform=drawSpatial(ctx,w,h,{
+            width:data.width,height:data.height,
+            obstacles:data.obstacles.map(o=>o[0]==="disc"?{kind:"disc",center:o[1].slice(0,2),radius:o[1][2]}:{kind:"polygon",points:o[1]}),
+            robots:data.robots.map((r,id)=>({id,pos:position(id,now),radius:r[0]})),
+            paths:$("paths").checked?data.robots.map((r,id)=>({id,points:r[1].map(p=>p.slice(1))})):[],
+            rays,focus:Number($("focus").value)
+          });
+          return;
+        }
         const scale = Math.max(0.000001, Math.min((w - 52) / data.width, (h - 44) / data.height)),
           ox = (w - scale * data.width) / 2,
           oy = (h - scale * data.height) / 2;
