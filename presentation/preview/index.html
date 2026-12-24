@@ -1,73 +1,70 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AMRNetSim · 分镜审阅</title>
+<meta name="theme-color" content="#101311">
+<title>AMRNetSim — film room</title>
 <style>
+:root{color-scheme:dark;--bg:#101311;--panel:#181c19;--line:#343a35;--ink:#f1f1e9;--muted:#a7ada5;--accent:#c7f36b;--warm:#e6a96c}
 *{box-sizing:border-box}
-body{background:#081520;color:#eaf4ff;font:16px system-ui,sans-serif;margin:auto;max-width:1500px;padding:2vw}
-header,footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-h1{font-size:23px;margin:0 auto 0 0}
-a,output{color:#52edca}output{font:18px monospace}
-main{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:18px;margin:20px 0}
-video{display:block;width:100%;aspect-ratio:16/9;background:#000}
-nav{display:grid;gap:6px}
-button{border:1px solid #284359;background:#112536;color:#eaf4ff;border-radius:6px;font:inherit;text-align:left;padding:8px 12px;cursor:pointer}
-button:hover,button[aria-current=true]{color:#52edca;border-color:currentColor}
-time{font:15px monospace;margin-right:12px}
-footer,p{color:#abc1d1}p{line-height:1.6}
-@media(max-width:900px){main{display:block}nav{grid-template-columns:1fr 1fr;margin-top:12px}button{font-size:14px;padding:6px}}
+body{margin:0;background:radial-gradient(ellipse at 70% -20%,#293327 0,transparent 48%),var(--bg);color:var(--ink);font:16px/1.5 Inter,"Avenir Next",Avenir,"Segoe UI",sans-serif}
+.wrap{max-width:1360px;margin:auto;padding:34px clamp(18px,4vw,64px) 50px}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:18px}
+.brand{font-size:12px;letter-spacing:.19em;text-transform:uppercase;color:var(--muted)}
+.brand b{color:var(--accent);font-weight:650}
+.status{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin:0 9px 1px 0;box-shadow:0 0 12px #c7f36b77}
+main{padding-top:clamp(34px,6vw,74px)}
+.eyebrow{margin:0 0 10px;color:var(--accent);font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+h1{font-size:clamp(38px,7vw,88px);font-weight:520;letter-spacing:-.065em;line-height:.98;margin:0;max-width:950px}
+.lede{max-width:670px;color:#bdc3ba;font-size:clamp(15px,1.5vw,18px);margin:22px 0 30px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.cuts{display:flex;gap:7px;padding:5px;background:#191d1a;border:1px solid #2c312d;border-radius:999px}
+button{font:inherit;color:var(--muted);background:transparent;border:0;cursor:pointer}
+.cut{border-radius:999px;padding:9px 15px;font-size:13px;transition:background .18s,color .18s}
+.cut:hover{color:var(--ink)}.cut[aria-pressed=true]{background:var(--accent);color:#151912;font-weight:650}
+output{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;letter-spacing:.06em}
+.screen{position:relative;background:#050605;border:1px solid #373c37;border-radius:5px;overflow:hidden;box-shadow:0 28px 90px #0008}
+video{display:block;width:100%;aspect-ratio:16/9;max-height:76vh;background:#050605;object-fit:contain}
+.under{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 2px 0;color:var(--muted);font-size:13px}
+.under strong{color:var(--ink);font-weight:520}.under a{color:var(--accent);text-decoration:none}.under a:hover{text-decoration:underline}
+.chapters{display:flex;gap:8px;overflow:auto;padding:22px 0 6px;scrollbar-color:#465144 transparent}
+.chapter{flex:0 0 auto;min-width:112px;text-align:left;border:1px solid var(--line);border-radius:3px;padding:10px 12px;background:#151815;transition:border-color .15s,background .15s}
+.chapter:hover,.chapter[aria-current=true]{border-color:#829c56;background:#20271d;color:var(--ink)}
+.chapter time{display:block;color:var(--accent);font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:.07em;margin-bottom:3px}.chapter span{font-size:12px}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-top:1px solid var(--line);margin-top:40px;padding-top:24px;color:var(--muted);font-size:13px}
+.meta h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#d4d8cf;font-weight:600;margin:0 0 10px}.meta p{margin:0 0 8px}.meta a{color:#d3e8ae;text-decoration-color:#6b7c55}
+.note{max-width:700px}.credits{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px}.credits summary{cursor:pointer;color:#d4d8cf;font-size:12px;letter-spacing:.08em}.credits p{margin-top:12px;max-width:850px}
+footer{display:flex;justify-content:space-between;gap:18px;margin-top:36px;padding-top:15px;border-top:1px solid var(--line);font-size:11px;color:#737b72;letter-spacing:.06em}
+@media(max-width:650px){.wrap{padding-top:20px}.status{display:none}.toolbar{align-items:flex-end}.cut{padding:8px 11px;font-size:12px}.under{align-items:flex-start;flex-direction:column;gap:5px}.meta{grid-template-columns:1fr}.credits{grid-column:auto}footer{flex-direction:column}}
 </style>
-<header><h1>AMRNetSim · 分镜审阅</h1><a id="switch" href="?cut=opening">看新版开场</a><output id="clock">00:00.00</output><button id="copy">复制反馈时间点</button><a href="AMRNetSim.mp4" download>保存 MP4</a></header>
-<main><video controls muted playsinline preload="auto" ></video><nav aria-label="跳转分镜"></nav></main>
-<footer><span id="hint">点击章节跳转并暂停。按左右方向键逐帧查看，空格播放或暂停。</span></footer>
-<p>英文无声版 · 1920 × 1080 · <span id="spec">24 fps · 90 秒</span>。若浏览器不支持 H.264，可直接用系统播放器打开同目录 MP4。<a id="still" href="frames/5.png">查看本章静帧</a></p>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand"><b>AMRNetSim</b> / film room</div><div class="status">Course project · 2026</div></header>
+<main>
+<p class="eyebrow">Industrial wireless, made visible</p>
+<h1 id="headline">A warehouse is part of the channel.</h1>
+<p class="lede">Mobile robots exchange state while the space around them changes the radio path. Two cuts introduce the project and its evidence.</p>
+<div class="toolbar"><div class="cuts" role="group" aria-label="Choose film"><button class="cut" id="opening" aria-pressed="true">Opening <span>· 22 sec</span></button><button class="cut" id="full" aria-pressed="false">Full film <span>· 90 sec</span></button></div><output id="clock">00:00</output></div>
+<div class="screen"><video controls playsinline preload="metadata"></video></div>
+<div class="under"><span><strong id="cut-title">A short visual introduction</strong> <span id="spec">· English · no narration</span></span><a id="direct" href="Opening.mp4">Open video file</a></div>
+<nav class="chapters" aria-label="Film chapters"></nav>
+<section class="meta"><div class="note"><h2>About this film</h2><p>The 22-second opening combines licensed warehouse footage with an original 3D illustration. The simulated link events and packet readings come from an archived AMRNetSim run; the filmed scenes are illustrative and are not radio measurements.</p></div><div><h2>Playback</h2><p>Use the chapter markers to jump to a section. Arrow keys step one frame at a time; Space toggles playback.</p><p id="hint">The video streams in this page. No project checkout or player installation is needed.</p></div><details class="credits"><summary>Footage credits and project evidence</summary><p>Warehouse footage: Usman AbdulrasheedGambo, <a href="https://www.pexels.com/video/automated-warehouse-with-robotics-in-action-32386624/">Pexels video 32386624</a>, used under the <a href="https://www.pexels.com/license/">Pexels License</a>.</p><p>Robot footage: Marc Auledas Noguera (Auledas), <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm">Jungheinrich EAE 212a</a> and <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_ERC_213a_217a_Automated_Guided_Vehicle_stacking_pallet.webm">Jungheinrich ERC 213a/217a</a>, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Edits: excerpts, crop, grade, and composite.</p><p>Project, models, and results: <a href="https://github.com/zhkong923/amr-netsim">AMRNetSim source repository</a>. The full film presents archived simulation evidence; its claims and limitations are documented in the repository.</p></details></section>
+</main>
+<footer><span>AMRNetSim · Independent course project</span><span>Simulation illustration · not a field RF measurement</span></footer>
+</div>
 <script>
-const video=document.querySelector("video"),nav=document.querySelector("nav");
-const opening=new URLSearchParams(location.search).get("cut")==="opening";
-const fps=opening?30:24, total=opening?22:90;
-const movie=opening?"Opening.mp4":"AMRNetSim.mp4";
-video.src=movie;
-document.querySelector("a[download]").href=movie;
-if(opening){
- document.querySelector("h1").textContent="AMRNetSim · 新版开场";
- document.querySelector("#spec").textContent="30 fps · 22 秒";
- document.querySelector("#switch").href="?cut=original";
- document.querySelector("#switch").textContent="看原版全片";
- document.querySelector("#still").hidden=true;
-}else video.poster="frames/5.png";
-const chapters=opening?[[0,"实拍全景"],[3,"作业近景"],[6,"三维跟拍"],[10,"链路与轨迹"],[13,"首个失败包"],[16,"恢复接收"],[18,"片名与来源"]]:[[0,"仓库场景",5],[8,"动态遮挡",14],[22,"证书有效期",30],[33,"见证重验",42],[44,"逐包一致性",52],[54,"性能对照",64],[67,"规模边界",76],[78,"ns-3 对照",87]];
-const pad=n=>String(n).padStart(2,"0");
-const stamp=t=>pad(Math.floor(t/60))+":"+pad(Math.floor(t%60));
-let current=0;
-function draw(){
- const t=video.currentTime;
- current=chapters.filter(([s])=>s<=t).length-1;
- document.querySelector("#clock").textContent=stamp(t)+"."+pad(Math.floor(t*100)%100);
- [...nav.children].forEach((b,i)=>b.setAttribute("aria-current",i===current));
- if(!opening) document.querySelector("#still").href="frames/"+chapters[current][2]+".png";
-}
-function seek(t){video.pause();video.currentTime=Math.max(0,Math.min(total,t));draw()}
-for(const [t,label] of chapters){
- const b=document.createElement("button");
- b.innerHTML="<time>"+stamp(t)+"</time>"+label;
- b.onclick=()=>{seek(t);b.blur()};nav.append(b);
-}
-video.ontimeupdate=draw;video.onseeked=draw;draw();
-document.onkeydown=e=>{
- if(e.target===video||e.target.tagName==="BUTTON"||e.ctrlKey||e.metaKey||e.altKey)return;
- if(!["ArrowLeft","ArrowRight"," "].includes(e.key))return;
- e.preventDefault();
- if(e.key===" ")video.paused?video.play():video.pause();
- else seek((Math.round(video.currentTime*fps)+(e.key==="ArrowRight"?1:-1))/fps);
-};
-document.querySelector("#copy").onclick=async()=>{
- video.pause();draw();
- const text=(opening?"开场 ":"原版 ")+document.querySelector("#clock").textContent+" · "+chapters[current][1];
- const hint=document.querySelector("#hint");
- hint.textContent="反馈时间点 "+text;
- try{await navigator.clipboard.writeText(text);hint.textContent="已复制 "+text}
- catch{hint.textContent="请手动复制 "+text}
-};
+const video=document.querySelector("video"),nav=document.querySelector("nav.chapters");
+const cuts={opening:{file:"Opening.mp4",fps:30,total:22,title:"A short visual introduction",spec:"· English · no narration",chapters:[[0,"Warehouse"],[3,"Robot work"],[6,"3D transition"],[10,"Link & route"],[13,"First loss"],[16,"Recovery"],[18,"Project"]]},full:{file:"AMRNetSim.mp4",fps:24,total:90,title:"AMRNetSim · project overview",spec:"· English · no narration",chapters:[[0,"Warehouse"],[8,"Dynamic block"],[22,"Certificates"],[33,"Revalidation"],[44,"Packet equality"],[54,"Performance"],[67,"Scale"],[78,"ns-3 reference"]]}};
+const params=new URLSearchParams(location.search);let active=params.get("cut")==="original"?"full":"opening";
+const stamp=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0");let current=-1;
+function choose(name,updateUrl=true){active=name;const c=cuts[name];video.pause();video.src=c.file;video.poster="";video.load();document.querySelector("#opening").setAttribute("aria-pressed",name==="opening");document.querySelector("#full").setAttribute("aria-pressed",name==="full");document.querySelector("#cut-title").textContent=c.title;document.querySelector("#spec").textContent=c.spec;document.querySelector("#direct").href=c.file;document.querySelector("#headline").textContent=name==="opening"?"A warehouse is part of the channel.":"How moving geometry changes wireless networks.";nav.replaceChildren();current=-1;c.chapters.forEach(([t,label],i)=>{const b=document.createElement("button");b.className="chapter";b.innerHTML="<time>"+stamp(t)+"</time><span>"+label+"</span>";b.onclick=()=>{video.currentTime=t;video.pause();draw();b.blur()};nav.append(b)});draw();if(updateUrl){const u=new URL(location.href);u.searchParams.set("cut",name==="opening"?"opening":"original");try{history.replaceState({},"",u)}catch{}}}
+function draw(){document.querySelector("#clock").textContent=stamp(video.currentTime||0);const c=cuts[active],i=c.chapters.filter(([t])=>t<=(video.currentTime||0)).length-1;if(i!==current){current=i;[...nav.children].forEach((b,n)=>b.setAttribute("aria-current",n===i))}}
+document.querySelector("#opening").onclick=()=>choose("opening");document.querySelector("#full").onclick=()=>choose("full");video.ontimeupdate=draw;video.onseeked=draw;
+document.onkeydown=e=>{if(e.target===video||e.target.matches("button,summary,a")||e.ctrlKey||e.metaKey||e.altKey)return;if(!["ArrowLeft","ArrowRight"," "].includes(e.key))return;e.preventDefault();if(e.key===" ")video.paused?video.play():video.pause();else video.currentTime=Math.max(0,Math.min(cuts[active].total,video.currentTime+(e.key==="ArrowRight"?1:-1)/cuts[active].fps));draw()};
+choose(active,false);
 </script>
+</body>
 </html>

@@ -1,16 +1,17 @@
 # AMRNetSim 研究短片
 
-[新版开场样片 · 22 秒](preview/Opening.mp4) · [实拍来源与三维镜头](film/opening.md) · 本地分镜页可切换两版。
+[在线审阅页（Pages 发布后）](https://zhkong923.github.io/amr-netsim/) · [新版开场样片 · 22 秒](preview/Opening.mp4) · [实拍来源与三维镜头](film/opening.md)
 
 [成片 MP4](preview/AMRNetSim.mp4) · [离线分镜页](preview/index.html) · [Remotion 源码](film/src/index.jsx) · [数据提取](film/evidence.py)
 
-90 秒英文无声版，适合现场讲解。1920 × 1080，24 fps，H.264，yuv420p。直接播放只需要 MP4。审阅时将整个 preview 目录放到 Ubuntu 或 Windows 本机，双击 index.html。GitHub 的 HTML 源码页面不能代替本地播放。
+90 秒英文无声版，适合现场讲解。1920 × 1080，24 fps，H.264，yuv420p。审阅网页可切换 22 秒开场和 90 秒全片，支持章节定位与逐帧检查。网页发布后，无需下载仓库或安装播放器；也可将整个 preview 目录放到 Ubuntu 或 Windows 本机，双击 index.html 离线播放。
 
 ## 预览和反馈
 
+- 在线入口为 [zhkong923.github.io/amr-netsim](https://zhkong923.github.io/amr-netsim/)。首次发布需要在仓库 Settings → Pages 将 Source 设为 **GitHub Actions**；后续推送预览页改动会自动发布。
 - Ubuntu 在仓库根目录运行 `xdg-open presentation/preview/index.html`。Windows 使用浏览器打开同一文件，或在 PowerShell 运行 `Start-Process .\presentation\preview\index.html`。
 - VS Code Remote SSH 可在文件树下载 preview 文件夹。也可在本机终端执行 `scp -r 你的SSH别名:/远端仓库路径/presentation/preview .`。不需要开放服务器端口。
-- 点击章节会暂停在该章起点。点击页面空白处后，用空格播放或暂停，左右键逐帧移动。点击「复制反馈时间点」，浏览器拒绝剪贴板权限时可以手动选取页面底部的时间点。
+- 点击章节会暂停在该章起点。点击视频外的页面区域后，用空格播放或暂停，左右键逐帧移动。
 - 反馈示例为「00:14.00 穿越停留再长一秒」或「00:64.00 性能图保留到讲完」。现场直接使用本地 MP4 全屏播放，保留静帧作为备用。
 
 ## 分镜和证据
