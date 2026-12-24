@@ -1209,7 +1209,7 @@
         fill.style.width = (Number(s.wall_ms) / maxTime) * 100 + "%";
         bar.append(fill);
         const value = document.createElement("span");
-        value.textContent = num(s.wall_ms) + " ms";
+        value.textContent = num(Number(s.wall_ms)) + " ms";
         row.append(method, bar, value);
         $("comparison").append(row);
       }
