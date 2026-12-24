@@ -1,6 +1,6 @@
 # AMRNetSim 答辩矢量图
 
-从最终课程报告 `paper` 分支提交 `1c1ad0ab8884968fffa7c5c0516b4f36243f89bd` 的 `main.tex` 中提取六张图的 TikZ / PGFPlots 内容。独立排版、放大标注、保留报告原始数值及方法含义，不修改报告或实验记录。
+从最终课程报告 `paper` 分支提交 `1c1ad0ab8884968fffa7c5c0516b4f36243f89bd` 的 `main.tex` 中提取六张图的 TikZ / PGFPlots 内容。独立排版、放大标注、保留报告原始数值及方法含义，不修改报告或实验记录。字体与报告一致：Fandol 宋体（含粗体）、Latin Modern Roman 西文与 Computer Modern 数学字体，采用 CTeX 的 Fandol 字体配置。
 
 | 文件名（不含扩展名） | 报告图号 / 内容 | 答辩时需要保留的解释 |
 |---|---|---|
@@ -18,7 +18,7 @@
 
 Ubuntu 24.04 上的常规构建依赖：
 ```bash
-sudo apt install texlive-xetex texlive-latex-extra texlive-pictures fonts-noto-cjk poppler-utils
+sudo apt install texlive-xetex texlive-latex-extra texlive-pictures texlive-lang-chinese poppler-utils
 bash figures/build.sh
 ```
 
