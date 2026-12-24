@@ -1,0 +1,27 @@
+name: Overleaf connectivity probe
+on:
+  push:
+    branches: [test/overleaf-actions]
+permissions:
+  contents: read
+jobs:
+  connectivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: DNS and HTTPS reachability
+        shell: bash
+        run: |
+          set -euo pipefail
+          getent ahosts latexpro.sjtu.edu.cn
+          curl --silent --show-error --connect-timeout 15 --max-time 30 --output /dev/null --write-out 'Website HTTP status: %{http_code}\n' https://latexpro.sjtu.edu.cn/
+      - name: Git endpoint reachability without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=$(curl --silent --show-error --connect-timeout 15 --max-time 30 --output /dev/null --write-out '%{http_code}' 'https://latexpro.sjtu.edu.cn/git/6b2cb0a6f4095083fc257240/info/refs?service=git-upload-pack')
+          printf 'Git endpoint HTTP status: %s\n' "$status"
+          case "$status" in
+            200|401|403) ;;
+            *) echo 'Unexpected response; inspect network or deployment configuration.'; exit 1;;
+          esac
