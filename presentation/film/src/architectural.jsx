@@ -153,9 +153,9 @@ const samples=data.events.slice(0,26).map(([time,power,ok])=>{
  }
  return {start:b,power,ok};
 });
-// Reframe the entire floor together, keeping the chart and scale stationary.
-// The final link position doubles as the rule under the title.
-const floorOffset=t=>14*ease(t,10,12)+37*ease(t,12.2,18.6);
+// Complete the camera move before the first transmission. Both radios and
+// the distance scale stay fixed in screen coordinates throughout the trace.
+const floorOffset=t=>34*ease(t,9.15,10.94);
 function Link({t}){
  const on=ease(t,10.25,11.34),off=1-ease(t,18.95,19.94);
  const loss=samples[18].start,back=samples[22].start;
@@ -216,8 +216,8 @@ function Link({t}){
    <text x="120" y="329">TX</text><text x="840" y="329">RX</text>
   </g>
   <g opacity={ease(t,11.35,12.12)*(1-ease(t,18.5,19.25))}>
-   <path d="M120 470v12m0 -6H434M526 476H840m0 -6v12" stroke="#818c9b"/>
-   <text x="480" y="482" fill={ink} textAnchor="middle" fontFamily={mono} fontSize="17">10 m</text>
+   <path d="M120 489v12m0 -6H434M526 495H840m0 -6v12" stroke="#818c9b"/>
+   <text x="480" y="501" fill={ink} textAnchor="middle" fontFamily={mono} fontSize="17">10 m</text>
   </g>
  </g>;
 }
@@ -241,7 +241,7 @@ function Model(){
 }
 function Title(){
  const t=useSeconds(),p=ease(t,19.12,20.48),q=ease(t,20.22,21.42);
- const y=270+floorOffset(t),byline=ease(t,20.94,21.97);
+ const y=270+floorOffset(t)+17*ease(t,20,20.94),byline=ease(t,20.94,21.97);
  return <Sheet>
  <rect width="960" height="540" fill={paper} opacity={p}/>
  <path d={`M150 ${y}H810`} opacity={ease(t,18.97,19.52)} stroke={blue} strokeWidth="1.5"/>
@@ -254,7 +254,7 @@ function Title(){
  <text x="480" y="266" textAnchor="middle" fontSize="111" fontWeight="610" letterSpacing="-7" fill={ink}>AMR<tspan fill={blue}>Net</tspan>Sim</text>
  </g>
  <text x="480" y={392-9*q} opacity={q} textAnchor="middle" fontSize="22" letterSpacing="-.6" fill={ink}>Dynamic obstruction in warehouse wireless networks</text>
- <text x="480" y={456-10*byline} opacity={byline} fontWeight="540" fontSize="20" letterSpacing=".25" fill={ink} textAnchor="middle">Zhenghao Kong</text>
+ <text x="480" y={456-10*byline} opacity={byline} fontWeight="540" fontSize="20" letterSpacing=".25" fill={ink} textAnchor="middle"><tspan fontWeight="420" fill="#576170">Created by </tspan>Zhenghao Kong</text>
  </Sheet>;
 }
 function Architectural(){
