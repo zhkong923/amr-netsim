@@ -21,7 +21,7 @@ setImmediate(async()=>{
  const initial=$("dsl").value;
  $("map").listeners.pointerdown({clientX:400,clientY:280,pointerId:1});
  assert.equal($("dsl").value,initial);
- assert.match($("view-note").textContent,/立体高度仅为示意/);
+ assert.match($("view-note").textContent,/立体高度与车体图标仅为示意/);
  $("view-flat").onclick();
  assert.match($("view-note").textContent,/拖动机器人/);
  $("view-iso").onclick();
@@ -49,7 +49,7 @@ setImmediate(async()=>{
  $("source").value="3";$("destination").value="0";$("first").value="0";$("period").value="0.1";$("count").value="2";$("bytes").value="256";$("add-traffic").onclick();
  assert.match($("dsl").value,/traffic 3 0 0 0.1 2 256/);
  const pending=$("run").onclick();assert.equal($("factor").disabled,true);assert.equal($("access").disabled,true);
- await pending;assert.equal($("factor").disabled,false);assert.equal(submitted,$("dsl").value);assert.match($("run-state").textContent,/运行成功/);assert.equal($("replay").src,"/runs/mock/replay.html");
+ await pending;assert.equal($("factor").disabled,false);assert.equal(submitted,$("dsl").value);assert.match($("run-state").textContent,/运行成功/);assert.equal($("replay").src,"/runs/mock/replay.html");assert.equal($("present").href,"/runs/mock/replay.html?present=1");
  assert.equal($("result").hidden,false);
  assert.match($("numbers").textContent,/50 → 20/);
  $("factor").value="-60";$("factor").onchange();
