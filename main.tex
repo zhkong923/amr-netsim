@@ -32,9 +32,11 @@
 \newcommand{\repo}{\url{https://github.com/zhkong923/amr-netsim}}
 \emergencystretch=1em
 \newcommand{\reviewlabel}[2]{\href{https://github.com/zhkong923/amr-netsim/blob/81f14878a41151692724a4840f335b26eff3981b/#1}{\nolinkurl{#2}}}
+\newcommand{\reviewtext}[2]{\href{https://github.com/zhkong923/amr-netsim/blob/81f14878a41151692724a4840f335b26eff3981b/#1}{#2}}
 \newcommand{\reviewlink}[1]{\href{https://github.com/zhkong923/amr-netsim/blob/81f14878a41151692724a4840f335b26eff3981b/#1}{\nolinkurl{#1}}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \begin{document}
+\hypersetup{pageanchor=false}
 \begin{titlepage}
 \thispagestyle{empty}
 \centering
@@ -64,6 +66,7 @@ for Autonomous Mobile Robots with Dynamic Obstructions\par}
 {\color{accent}\rule{0.85\textwidth}{0.8pt}\par}
 \end{titlepage}
 \pagenumbering{roman}
+\hypersetup{pageanchor=true}
 \begingroup\small\linespread{1.08}\selectfont
 \section*{摘\quad 要}
 \addcontentsline{toc}{section}{摘要}
@@ -299,12 +302,12 @@ a/.style={->,thick,draw=accent}]
 \caption{单个障碍组的保守查询流程，静态组与移动组分别执行。}
 \label{fig:algo}
 \end{figure}
-无向端点键使用规范化编号，缓存最多分配1,048,576槽；当键碰撞时丢弃旧记录，而不是复用另一条链路的状态。该上限只约束证书表，并不代表整个仿真进程内存被固定。移动BVH在确实需要遍历时才重拟合，证书命中或见证成功可跳过该组遍历。
+无向端点键使用规范化编号，证书表默认最多分配1,048,576槽，上限可配置；当键碰撞时丢弃旧记录，而不是复用另一条链路的状态。该上限只约束证书表，并不代表整个仿真进程内存被固定。移动BVH在确实需要遍历时才重拟合，证书命中或见证成功可跳过该组遍历。
 
 \subsection{正确性与完整组合的边界}
 相同轨迹和查询时间下，基线与优化方法均使用相同精确相交谓词；有效证书给出与完整几何查询相同的布尔状态，失效时由精确谓词或BVH回退。因而对二值损耗模式，当前距离与两组布尔标志相同便得到同样的接收功率。若无其他调度或随机数调用差异，按事件序列归纳，同一事件的输入状态和接收结果应保持一致。本项目以直接事件比较、逻辑计数与有序指纹测试这一实现性质，而非将有限回归测试当作形式证明。
 
-累计损耗不同：即使阻挡状态不变，当前交长及阻挡对象集合仍可能变化，因此不能把阻挡见证直接用作总损耗，也不能沿用过期接收功率。累计模式的候选集合可在保守包围范围内复用，但逐对象正交长与损耗需按当前几何、原有顺序重算。完整优化配置另外组合移动扫掠包围盒、快速几何路径、共享功率求和及二值相同输入功率缓存（累计模式使用候选集复用）。这些属于附加工程优化，不能将其增益全部归因于独立证书或见证重验证。
+累计损耗不同：即使阻挡状态不变，当前交长及阻挡对象集合仍可能变化，因此不能把阻挡见证直接用作总损耗，也不能沿用过期接收功率。累计模式的候选集合可在保守包围范围内复用，但逐对象正交长与损耗需按当前几何、原有顺序重算。完整优化配置另外组合10 ms移动扫掠包围盒、快速几何路径、共享功率求和及二值相同输入功率缓存（累计模式关闭功率缓存，改为250 ms候选集复用）。这些属于附加工程优化，不能将其增益全部归因于独立证书或见证重验证。
 
 \section{软件实现与功能}
 \subsection{模块划分与实现职责}
@@ -346,7 +349,7 @@ warehouse & 12 & 7920 & 4390 & 55.43\% & 多节点广播竞争与遮挡\\\bottom
 \end{tabularx}
 \end{table}
 
-以warehouse为例，3530个失败副本可分解为468个弱信号、2590个干扰及472个半双工冲突，未发生队列丢弃或未完成副本。由此可看出，在这一特定负载中干扰问题比单独的灵敏度不足更突出。但这不意味着仓库普遍有同样的失败比例；结果与场景输入及MAC配置绑定。回归测试与四个预设场景的命令行验证均已通过。
+以warehouse为例，3530个失败副本可分解为468个弱信号、2590个干扰及472个半双工冲突，未发生队列丢弃或未完成副本。由此可看出，在这一特定负载中干扰问题比单独的灵敏度不足更突出。但这不意味着仓库普遍有同样的失败比例；结果与场景输入及MAC配置绑定。四个预设的命令行验证及包含HTTP、页面逻辑测试的回归均已通过；完整真实浏览器交互验收不属于本次实验结论。
 
 \section{实验设计与评价指标}
 \subsection{研究问题、对照和控制变量}
@@ -370,7 +373,7 @@ warehouse & 12 & 7920 & 4390 & 55.43\% & 多节点广播竞争与遮挡\\\bottom
 
 主实验测试环境为Ubuntu 24.04.3 LTS、Intel Core i7-13650HX、15 GiB物理内存（系统报告）、GCC 13.3，采用Release构建。为避免不同硬件影响对照结果，各方法均在同一环境中进行配对测试。
 
-200节点二值损耗主实验中，固定机器人速度1 m/s、更新频率4 Hz、应用负载256 B、链路速率6 Mbps，使用legacy接入。模拟5 s，生成窗口$[1,4)$ s，近邻需求半径6 m，及时门限300 ms。业务为广播、面向近邻的单播以及带ACK和有限重传的近邻可靠单播（最多四次尝试）。三种策略乘以三种计算配置、三个随机种子42/43/44和每种子两次重复，共54次独立进程，所有性能测量串行执行。同一机器内配对，先算每个匹配样本的比值再计算中位数。实验原始记录和配对统计分别见\reviewlabel{docs/author-final-20261224_010211_LhYQIc/binary_200/capacity.csv}{capacity.csv}和\reviewlabel{docs/author-final-20261224_010211_LhYQIc/summary.csv}{summary.csv}。
+200节点二值损耗主实验固定机器人速度1 m/s、更新频率4 Hz、负载256 B、链路速率6 Mbps及legacy接入。模拟5 s，近邻指标计分生成窗口为$[1,4)$ s，需求半径6 m，及时门限300 ms。业务为广播、近邻单播和带ACK的近邻可靠单播（最多四次尝试）。三种策略、三种计算配置、三个随机种子42/43/44及每种子两次重复，共54次独立进程，串行执行。原始记录与统计见\reviewtext{docs/author-final-20261224_010211_LhYQIc/binary_200/capacity.csv}{实验数据}及\reviewtext{docs/author-final-20261224_010211_LhYQIc/summary.csv}{汇总表}。
 
 \subsection{指标与统计口径}
 记$\mathcal{R}$为预期有向接收副本集合、$\mathcal{D}$为成功递交集合，完成运行的全场景交付率为
@@ -444,7 +447,7 @@ nodes near coords,nodes near coords style={font=\scriptsize,yshift=1pt,/pgf/numb
 同一实验中，对于可靠单播，核心方法相对index的配对BVH盒测试减少比例中位数约88.60\%，而完整组合相对核心方法的盒测试略有增加，仍改善总时间。这提示几何工作量与核心运行时间并非同一指标：后者也受重拟合、无线功率求和及程序实现影响。不能仅用几何计数之比作为加速比。
 
 \subsection{机制消融与独立CI复现}
-独立CI性能实验在Ubuntu 24.04环境中以独立进程和固定资源预算执行。整个矩阵516次尝试中503次通过、13次超时，完成记录中未观察到同负载逻辑不一致；超时保留，统计不将不同comparison记录重复计入。
+独立CI性能实验在Ubuntu 24.04环境中以独立进程和固定资源预算执行。整个矩阵516次尝试中503次通过、13次超时，完成记录中未观察到同负载逻辑不一致；超时保留，统计不将不同comparison记录重复计入。各实验块的结果见\reviewtext{docs/final-study-50856279423/summary.csv}{CI性能汇总表}。
 
 在50节点二值可靠单播消融块（Xeon 6975P-C）内，index相对于split的配对中位耗时比为2.31倍，split相对于witness为1.10倍。前者说明独立清晰/阻挡证书覆盖是主要收益来源，后者支持过期见证复用带来的额外收益。证书有效期还受到相对速度和几何余量约束，因此不应将这一消融结果外推为所有运动、密度及业务条件下均可获得相同收益。
 
@@ -471,7 +474,7 @@ nodes near coords,nodes near coords style={font=\scriptsize,yshift=1pt,/pgf/numb
 \subsection{应用分析：近邻通信、可靠性与新鲜度}
 200节点主实验使用同一近邻需求集合。在种子42时三类策略均面对12258项近邻接收需求，普通近邻单播成功11858项，可靠单播成功12257项，体现本负载下确认与重传对递交可靠性的改善；成功近邻副本均在300 ms内递交，故近邻及时率与PDR相同。广播以一次数据帧发送服务多个接收端，可靠单播则针对目标接收端引入ACK及重试开销。大量远处节点不可达时，全体副本PDR与应用关注的近邻质量不同。各策略的取舍需要结合通信对象、共享信道开销及消息时效，不能仅凭单项PDR判断。
 
-在12节点移动仓库的独立CI MAC研究中，80组index/witness逐包和调度一致。表\ref{tab:app}采用每设置10个种子（42--51）的均值，此处为全场景副本及有向链路时间，含预热/排空，与前述200节点主实验的近邻生成窗口区分。
+在12节点移动仓库的独立CI MAC研究中，80组index/witness逐包和调度一致。表\ref{tab:app}采用每设置10个种子（42--51）的均值，此处为全场景副本及有向链路时间，含预热/排空，与前述200节点主实验的近邻生成窗口区分。原始统计见\reviewtext{docs/mac-study-run-51301242873/warehouse.csv}{仓库业务记录}。
 
 \begin{table}[htbp]
 \centering\small
@@ -512,7 +515,7 @@ nodes near coords,nodes near coords style={font=\scriptsize,yshift=1pt,/pgf/numb
 \subsection{与ns-3的外部参照}
 我们从三个维度建立外部参照，而非将功能不同的仿真器作为运行速度的直接竞争者。共同域传播对照使用实际链接的ns-3.41 LogDistancePropagationLossModel，对$d>1$ m的样本施加指定的附加损耗，67个组合功率结果在导出精度下无误差；额外遮挡由本实验给定，不相当于ns-3复现了我们的几何算法。独立CI还比较高裕量孤立Wi-Fi链路，在360个接收决定中双方一致。这只覆盖所测控制条件，并不证明边界SNR或真实PHY行为相同。
 
-竞争对照采用440组配对条件，统一双方的短帧尝试上限为7次。在一致的受控配置下，两者仍存在表\ref{tab:ns3}所示的交付率与时延差异。数值来自独立CI实验。
+竞争研究共440组配对试验，包含原生配置参照及4次、7次尝试上限等受控配置。为减少重传上限不同造成的混杂，表\ref{tab:ns3}仅选用双方短帧尝试上限均为7次的可选DCF可靠单播子集；匹配该上限并不意味着其他协议细节也相同。两者仍存在交付率与时延差异，数据见\reviewtext{docs/mac-study-run-51301242873/comparison.csv}{竞争对照记录}。
 
 \begin{table}[htbp]
 \centering\small
@@ -553,13 +556,13 @@ nodes near coords,nodes near coords style={font=\scriptsize,yshift=1pt,/pgf/numb
 \phantomsection\addcontentsline{toc}{section}{参考文献}
 \begin{thebibliography}{99}
 \small
-\bibitem{zhou2022} X. Zhou, X. Wen, Z. Wang, et al. Swarm of micro flying robots in the wild. \emph{Science Robotics}, 7, 2022. \url{https://zhepeiwang.github.io/pubs/sr_2022_swarm.pdf}.
+\bibitem{zhou2022} X. Zhou, X. Wen, Z. Wang, et al. Swarm of micro flying robots in the wild. \emph{Science Robotics}, 7(66):eabm5954, 2022. \url{https://doi.org/10.1126/scirobotics.abm5954}.
 \bibitem{nist2017} R. Candell, C. A. Remley, J. T. Quimby, et al. Industrial Wireless Systems: Radio Propagation Measurements. NIST Technical Note 1951, 2017. \url{https://doi.org/10.6028/NIST.TN.1951}.
-\bibitem{ns3events} ns-3 Project. Events and Simulator. ns-3 Manual. \url{https://www.nsnam.org/docs/manual/html/events.html}.
+\bibitem{ns3events} ns-3 Project. Events and Simulator. ns-3 Manual. \url{https://www2.nsnam.org/docs/manual/html/events.html}.
 \bibitem{ns3prop} ns-3 Project. Propagation: LogDistancePropagationLossModel. ns-3 Model Library. \url{https://www2.nsnam.org/docs/models/html/propagation.html}.
-\bibitem{itu1238} ITU-R. Propagation data and prediction methods for the planning of indoor radiocommunication systems and radio local area networks in the frequency range from 300 MHz to 450 GHz. Recommendation P.1238-13, 2025. \url{https://www.itu.int/rec/R-REC-P.1238/en}.
-\bibitem{itu2040} ITU-R. Effects of building materials and structures on radiowave propagation in the range of 1 MHz to 450 GHz. Recommendation P.2040-4, 2025. \url{https://www.itu.int/rec/R-REC-P.2040/en}.
-\bibitem{sommer2011} C. Sommer, D. Eckhoff, R. German, and F. Dressler. A Computationally Inexpensive Empirical Model of IEEE 802.11p Radio Shadowing in Urban Environments. \emph{IEEE WONS}, 2011. \url{https://www.ccs-labs.org/bib/sommer2011computationally/sommer2011computationally.pdf}.
+\bibitem{itu1238} ITU-R. Propagation data and prediction methods for the planning of indoor radiocommunication systems and radio local area networks in the frequency range from 300 MHz to 450 GHz. Recommendation P.1238-13, 2025. \url{https://www.itu.int/rec/R-REC-P.1238-13-202509-I/en}.
+\bibitem{itu2040} ITU-R. Effects of building materials and structures on radiowave propagation in the range of 1 MHz to 450 GHz. Recommendation P.2040-4, 2025. \url{https://www.itu.int/rec/R-REC-P.2040-4-202509-I/en}.
+\bibitem{sommer2011} C. Sommer, D. Eckhoff, R. German, and F. Dressler. A Computationally Inexpensive Empirical Model of IEEE 802.11p Radio Shadowing in Urban Environments. \emph{IEEE/IFIP WONS}, pp.~84--90, 2011. \url{https://doi.org/10.1109/WONS.2011.5720204}.
 \bibitem{boban2014} M. Boban, J. Barros, and O. K. Tonguz. Geometry-Based Vehicle-to-Vehicle Channel Modeling for Large-Scale Simulation. \emph{IEEE Transactions on Vehicular Technology}, 63(9):4146--4164, 2014. \url{https://doi.org/10.1109/TVT.2014.2317803}.
 \end{thebibliography}
 \end{document}
