@@ -1,0 +1,37 @@
+# 实拍与三维开场样片
+
+[22 秒独立样片](../preview/Opening.mp4)供确认美术与镜头节奏。原版 90 秒视频不变。点击本地分镜页的「看新版开场」可逐帧审阅。两版都是英文无声画面。
+
+| 时间 | 画面与依据 |
+|---|---|
+| 00–03 s | 多车环境，外部工业实拍。无线通信是本项目的研究问题，实拍不提供信号测量或设备协议证据。 |
+| 03–06 s | 三个竖幅画面展示堆垛、载货、转向，分别取自下表中的原片。 |
+| 06–10 s | 斜向擦除转入原创仓库，低机位跟随机器人 02。货架、纸箱、底盘和相机运动均为示意，未对实拍场地做几何重建。 |
+| 10–18 s | 三维画面映射[二维场景](../../scenarios/crossing.amr)的轨迹和单排货架，图形模型外观不参与仿真。读数取自[原始逐包记录](../../docs/server-regression-f661b95/crossing-deliveries.csv)。时间变速，在 #18 发送时刻 1.800144 s 停留。条带按包编号保留 18–21 的四次弱信号。光点只指示传输方向。 |
+| 18–22 s | 项目标题及外部素材署名。 |
+
+## 素材及许可
+
+| 来源 | 使用区间及修改 |
+|---|---|
+| [Automated Warehouse with Robotics in Action](https://www.pexels.com/video/automated-warehouse-with-robotics-in-action-32386624/)，Usman AbdulrasheedGambo，[Pexels 许可](https://www.pexels.com/license/) | 0 s 起截取全景，缩放、调色、转码并叠加字幕，下载文件命名为 pexels-32386624.mp4。 |
+| [Jungheinrich EAE 212a autonomous mobile robot](https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm)，Marc Auledas Noguera (Auledas)，Wikimedia Commons，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 35 s 和 60 s 起各取一段，修正显示比例，裁切、调色、合成。 |
+| [Jungheinrich ERC 213a 217a Automated Guided Vehicle stacking pallet](https://commons.wikimedia.org/wiki/File:Jungheinrich_ERC_213a_217a_Automated_Guided_Vehicle_stacking_pallet.webm)，Marc Auledas Noguera (Auledas)，Wikimedia Commons，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 9 s 起截取，去除黑边、调色、合成。 |
+
+全部外部片段仅用画面。作者与厂商未为本项目背书。转用时保留署名、来源、许可和修改说明。外部原片和转码中间文件不纳入 Git。
+
+## 复现
+
+仅重制样片需要原片，播放不需要安装工具。以来源页的原始下载文件为准，两个 WebM 保留原始文件名。使用 Node 22、npm、Python 3 和带 libx264 的 FFmpeg。首次安装及渲染需要联网。渲染在独立入口进行，不重跑研究实验。
+
+```bash
+cd presentation/film
+npm ci
+npm run data
+bash prepare-opening.sh /path/to/originals
+npm run opening
+```
+
+输入核对见 [SHA-256 清单](opening.sha256)，在原片目录用 `sha256sum -c /path/to/opening.sha256` 校验。输出为 film/out/Opening.mp4，1920×1080、30 fps。代码见 [时间线](src/opening.jsx) 和 [仓库建模](src/warehouse.js)。
+
+服务器已核验三份输入校验和及 660 帧完整解码。Chromium 离线验证了新旧两版的播放、切换、章节定位、逐帧前进和时间点显示。作者电脑与教室投影试播尚未执行。样片 SHA-256 为 `61e1c7be1d524ed59d6d5fb9e3b598c0af9ebf5678742df048008bace67c7989`。

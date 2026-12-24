@@ -1,5 +1,7 @@
 # AMRNetSim 研究短片
 
+[新版开场样片 · 22 秒](preview/Opening.mp4) · [实拍来源与三维镜头](film/opening.md) · 本地分镜页可切换两版。
+
 [成片 MP4](preview/AMRNetSim.mp4) · [离线分镜页](preview/index.html) · [Remotion 源码](film/src/index.jsx) · [数据提取](film/evidence.py)
 
 90 秒英文无声版，适合现场讲解。1920 × 1080，24 fps，H.264，yuv420p。直接播放只需要 MP4。审阅时将整个 preview 目录放到 Ubuntu 或 Windows 本机，双击 index.html。GitHub 的 HTML 源码页面不能代替本地播放。

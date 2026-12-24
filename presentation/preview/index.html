@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AMRNetSim · 90 秒分镜审阅</title>
+<title>AMRNetSim · 分镜审阅</title>
 <style>
 *{box-sizing:border-box}
 body{background:#081520;color:#eaf4ff;font:16px system-ui,sans-serif;margin:auto;max-width:1500px;padding:2vw}
@@ -18,13 +18,25 @@ time{font:15px monospace;margin-right:12px}
 footer,p{color:#abc1d1}p{line-height:1.6}
 @media(max-width:900px){main{display:block}nav{grid-template-columns:1fr 1fr;margin-top:12px}button{font-size:14px;padding:6px}}
 </style>
-<header><h1>AMRNetSim · 分镜审阅</h1><output id="clock">00:00.00</output><button id="copy">复制反馈时间点</button><a href="AMRNetSim.mp4" download>保存 MP4</a></header>
-<main><video controls muted playsinline preload="auto" poster="frames/5.png" src="AMRNetSim.mp4"></video><nav aria-label="跳转分镜"></nav></main>
+<header><h1>AMRNetSim · 分镜审阅</h1><a id="switch" href="?cut=opening">看新版开场</a><output id="clock">00:00.00</output><button id="copy">复制反馈时间点</button><a href="AMRNetSim.mp4" download>保存 MP4</a></header>
+<main><video controls muted playsinline preload="auto" ></video><nav aria-label="跳转分镜"></nav></main>
 <footer><span id="hint">点击章节跳转并暂停。按左右方向键逐帧查看，空格播放或暂停。</span></footer>
-<p>英文无声版 · 1920 × 1080 · 24 fps · 90 秒。若浏览器不支持 H.264，可直接用系统播放器打开同目录 MP4。<a id="still" href="frames/5.png">查看本章静帧</a></p>
+<p>英文无声版 · 1920 × 1080 · <span id="spec">24 fps · 90 秒</span>。若浏览器不支持 H.264，可直接用系统播放器打开同目录 MP4。<a id="still" href="frames/5.png">查看本章静帧</a></p>
 <script>
 const video=document.querySelector("video"),nav=document.querySelector("nav");
-const chapters=[[0,"仓库场景",5],[8,"动态遮挡",14],[22,"证书有效期",30],[33,"见证重验",42],[44,"逐包一致性",52],[54,"性能对照",64],[67,"规模边界",76],[78,"ns-3 对照",87]];
+const opening=new URLSearchParams(location.search).get("cut")==="opening";
+const fps=opening?30:24, total=opening?22:90;
+const movie=opening?"Opening.mp4":"AMRNetSim.mp4";
+video.src=movie;
+document.querySelector("a[download]").href=movie;
+if(opening){
+ document.querySelector("h1").textContent="AMRNetSim · 新版开场";
+ document.querySelector("#spec").textContent="30 fps · 22 秒";
+ document.querySelector("#switch").href="?cut=original";
+ document.querySelector("#switch").textContent="看原版全片";
+ document.querySelector("#still").hidden=true;
+}else video.poster="frames/5.png";
+const chapters=opening?[[0,"实拍全景"],[3,"作业近景"],[6,"三维跟拍"],[10,"链路与轨迹"],[13,"首个失败包"],[16,"恢复接收"],[18,"片名与来源"]]:[[0,"仓库场景",5],[8,"动态遮挡",14],[22,"证书有效期",30],[33,"见证重验",42],[44,"逐包一致性",52],[54,"性能对照",64],[67,"规模边界",76],[78,"ns-3 对照",87]];
 const pad=n=>String(n).padStart(2,"0");
 const stamp=t=>pad(Math.floor(t/60))+":"+pad(Math.floor(t%60));
 let current=0;
@@ -33,9 +45,9 @@ function draw(){
  current=chapters.filter(([s])=>s<=t).length-1;
  document.querySelector("#clock").textContent=stamp(t)+"."+pad(Math.floor(t*100)%100);
  [...nav.children].forEach((b,i)=>b.setAttribute("aria-current",i===current));
- document.querySelector("#still").href="frames/"+chapters[current][2]+".png";
+ if(!opening) document.querySelector("#still").href="frames/"+chapters[current][2]+".png";
 }
-function seek(t){video.pause();video.currentTime=Math.max(0,Math.min(90,t));draw()}
+function seek(t){video.pause();video.currentTime=Math.max(0,Math.min(total,t));draw()}
 for(const [t,label] of chapters){
  const b=document.createElement("button");
  b.innerHTML="<time>"+stamp(t)+"</time>"+label;
@@ -47,11 +59,11 @@ document.onkeydown=e=>{
  if(!["ArrowLeft","ArrowRight"," "].includes(e.key))return;
  e.preventDefault();
  if(e.key===" ")video.paused?video.play():video.pause();
- else seek((Math.round(video.currentTime*24)+(e.key==="ArrowRight"?1:-1))/24);
+ else seek((Math.round(video.currentTime*fps)+(e.key==="ArrowRight"?1:-1))/fps);
 };
 document.querySelector("#copy").onclick=async()=>{
  video.pause();draw();
- const text=document.querySelector("#clock").textContent+" · "+chapters[current][1];
+ const text=(opening?"开场 ":"原版 ")+document.querySelector("#clock").textContent+" · "+chapters[current][1];
  const hint=document.querySelector("#hint");
  hint.textContent="反馈时间点 "+text;
  try{await navigator.clipboard.writeText(text);hint.textContent="已复制 "+text}
