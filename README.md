@@ -7,7 +7,7 @@
 - vi/sjtu-vi-sjtuphoto.jpg：SJTUBeamer v3.2.1 原版校园照片（保留资源，当前居中封面不使用）。
 - figures/、figure-src/：已有报告独立矢量图及源码，保留供参考。
 - vi/、*.sty：主题资源，本地随项目携带，无须自行安装主题。
-- 中文优先使用 Noto Sans CJK SC，英文优先使用 TeX Gyre Heros，缺失时回退至原模板字体。
+- 中文优先使用 Source Han Serif SC（思源宋体），回退至同源 Noto Serif CJK SC 或 FandolSong；西文字体优先 TeX Gyre Termes，回退至 Liberation Serif。正文统一起始线，使用对齐的小标记、标题分隔线和红色标题栏区块组织内容。
 
 建议 10 分钟安排：1–3 页约 1分10秒；4–6 页约 1分30秒；7–10 页约 2分钟；11–14 页约 2分钟；15 页约 30秒；16 页及现场演示约 1分40秒；17–18 页约 30秒，余下约 40 秒机动。演示操作应事先启动本地工作台。
 

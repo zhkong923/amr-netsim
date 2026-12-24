@@ -5,13 +5,14 @@
 \usetheme[min,red,dark,miniframes,zh]{sjtubeamer}
 \usepackage{graphicx,tikz,pgfplots}
 \usetikzlibrary{arrows.meta,positioning,calc,backgrounds}
-\pgfplotsset{compat=1.18}
-\IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{}
-\IfFontExistsTF{TeX Gyre Heros}{\setsansfont{TeX Gyre Heros}}{}
+\pgfplotsset{compat=1.18,legend image code/.code={\draw[#1] (0cm,-.075cm) rectangle (.23cm,.075cm);}}
+\IfFontExistsTF{Source Han Serif SC}{\setCJKmainfont{Source Han Serif SC}\setCJKsansfont{Source Han Serif SC}}{%
+  \IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont{Noto Serif CJK SC}\setCJKsansfont{Noto Serif CJK SC}}{\setCJKsansfont[Extension=.otf,BoldFont=FandolSong-Bold]{FandolSong-Regular}}}
+\IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}\setsansfont{TeX Gyre Termes}}{\IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}\setsansfont{Liberation Serif}}{}}
 \renewcommand{\familydefault}{\sfdefault}
 \definecolor{maroon}{HTML}{A72038}
-\definecolor{ink}{HTML}{263441}
-\definecolor{muted}{HTML}{596572}
+\definecolor{ink}{HTML}{252628}
+\definecolor{muted}{HTML}{54575B}
 \definecolor{linegray}{HTML}{C8D0D6}
 \definecolor{pale}{HTML}{F3F5F6}
 \definecolor{rose}{HTML}{F8ECEE}
@@ -39,9 +40,12 @@
 \author[孔正浩]{孔正浩\quad 524031910347}
 \date{计算机网络（强化）课程项目答辩}
 % Fixed grid. Coordinates in cm, origin at body top left, y points down.
-\newenvironment{gridbody}{\begin{tikzpicture}[x=1cm,y=-1cm,font=\small,inner sep=0pt,outer sep=0pt]\path[use as bounding box] (0,0) rectangle (14.4,5.65);}{\end{tikzpicture}}
+\newenvironment{gridbody}{\par\vspace*{.32cm}\noindent\begin{tikzpicture}[x=1cm,y=-1cm,font=\small,inner sep=0pt,outer sep=0pt]\path[use as bounding box] (0,0) rectangle (14.4,5.65);}{\end{tikzpicture}}
 \newcommand{\txt}[4]{\pgfmathsetlengthmacro{\textw}{(#3)*1cm}\node[anchor=north west,text width=\textw,align=left] at (#1,#2) {#4};}
-\newcommand{\heading}[4]{\txt{#1}{#2}{#3}{\bfseries\color{ink}#4}\draw[linegray,line width=.5pt] (#1,{#2+.53})--({#1+#3},{#2+.53});}
+\newcommand{\heading}[4]{%
+\fill[maroon] (#1,{#2+.035}) rectangle ({#1+.09},{#2+.35});%
+\txt{#1+.23}{#2}{#3-.23}{\bfseries\color{ink}#4}%
+\draw[linegray,line width=.45pt] (#1,{#2+.53})--({#1+#3},{#2+.53});}
 \newcommand{\sidenote}[2]{\txt{0}{#1}{14.4}{\footnotesize\color{muted}#2}}
 \newcommand{\keynum}[1]{{\color{maroon}\bfseries\normalsize #1}}
 \newcommand{\academicblock}[6]{%
@@ -52,9 +56,11 @@
   \end{scope}
   \draw[maroon,line width=.35pt,rounded corners=2.5mm] (#1,#2) rectangle ({#1+#3},{#2+#4});
   \txt{#1+.25}{#2+.13}{#3-.5}{\color{white}\bfseries #5}
-  \txt{#1+.25}{#2+.90}{#3-.5}{#6}
+  \txt{#1+.30}{#2+.88}{#3-.60}{#6}
 }
-\newcommand{\point}[5]{\txt{#1}{#2}{#3}{\textbf{#4}\par\vspace{1mm}#5}}
+\newcommand{\point}[5]{%
+\fill[maroon] ({#1+.07},{#2+.19}) circle(.055);%
+\txt{#1+.30}{#2}{#3-.30}{\textbf{#4}\par\vspace{1mm}#5}}
 \newcommand{\robotglyph}[3]{\draw[fill=#3!12,draw=#3,line width=.6pt,rounded corners=1pt] (#1-.28,#2-.22) rectangle (#1+.28,#2+.22);\fill[#3] (#1,#2) circle (.065);\draw[#3] (#1-.19,#2-.27)--(#1-.19,#2+.27) (#1+.19,#2-.27)--(#1+.19,#2+.27);}
 \newcommand{\arrowline}[4]{\draw[-{Latex[length=2.3mm]},line width=.8pt,muted] (#1,#2)--(#3,#4);}
 \newcommand{\metricbar}[5]{\fill[linegray!45] (#1,#2) rectangle ({#1+#3},{#2+.30});\fill[#5] (#1,#2) rectangle ({#1+#3*#4},{#2+.30});}
@@ -96,16 +102,10 @@
 
 \begin{frame}[t]{项目定位：专用网络仿真器}
 \begin{gridbody}
-\heading{0}{.18}{6.75}{ns-3}
-\heading{7.65}{.18}{6.75}{AMRNetSim}
-\txt{0}{1.00}{6.75}{\large\bfseries 通用网络仿真器}
-\txt{0}{1.82}{6.75}{广泛的网络拓扑、协议与信道模型}
-\txt{0}{2.82}{6.75}{\textbf{作为外部参照}\par 验证共同传播模型及受控通信行为}
-\txt{7.65}{1.00}{6.75}{\large\bfseries 仓储机器人无线通信}
-\txt{7.65}{1.82}{6.75}{二维运动、单跳网络、动态金属遮挡}
-\txt{7.65}{2.82}{6.75}{\textbf{独立 C++ 仿真器}\par 研究几何查询加速、结果一致性和容量}
-\draw[linegray] (7.20,.70)--(7.20,3.73);
-\academicblock{0}{4.08}{14.4}{1.55}{研究边界}{独立运行，不依赖 ns-3 执行。聚焦物理层与链路层抽象，未实现完整 Wi-Fi 协议栈。}
+\academicblock{0}{.15}{6.95}{3.35}{ns-3：通用网络仿真器}{\textbf{仿真范围}\par 广泛的网络拓扑、协议与信道模型\par\vspace{3mm}\textbf{本项目中的作用}\par 验证共同传播模型及受控通信行为}
+\academicblock{7.45}{.15}{6.95}{3.35}{AMRNetSim：专用网络仿真器}{\textbf{应用场景}\par 二维运动、单跳网络、动态金属遮挡\par\vspace{3mm}\textbf{研究重点}\par 几何查询加速、结果一致性与容量}
+\heading{0}{3.84}{14.4}{研究边界}
+\txt{0}{4.53}{14.4}{独立 C++ 实现，不依赖 ns-3；聚焦物理层与链路层抽象，未实现完整 Wi-Fi 协议栈。}
 \end{gridbody}
 \end{frame}
 
@@ -205,10 +205,7 @@
 \node[anchor=west,teal,font=\large] at (4.36,3.04) {$m$};
 \node[anchor=west,muted] at (5.05,1.84) {障碍物};
 
-\heading{9.25}{.15}{5.15}{证书条件}
-\txt{9.25}{.98}{5.15}{\textbf{几何余量}\par $m$ 是分离间隙的保守下界}
-\txt{9.25}{2.12}{5.15}{\textbf{速度上界}\par 限制链路与障碍的相对位移}
-\txt{9.25}{3.44}{5.15}{\color{maroon}相对位移不跨越间隙，原来的无遮挡结论保持成立。}
+\academicblock{9.25}{.15}{5.15}{4.65}{证书条件}{\textbf{几何余量}\par $m$ 是分离间隙的保守下界\par\vspace{3mm}\textbf{速度上界}\par 限制链路与障碍的相对位移\par\vspace{3mm}\color{maroon}相对位移不跨越间隙，原来的无遮挡结论保持成立。}
 \end{gridbody}
 \end{frame}
 
@@ -226,11 +223,8 @@
 \node[teal,anchor=west,font=\large] at (4.48,3.36) {$m$};
 \node[maroon,anchor=west] at (5.75,1.9) {阻挡物};
 
-\heading{9.25}{.15}{5.15}{证书条件}
-\txt{9.25}{.98}{5.15}{\textbf{内部见证点}\par $q_\lambda$ 位于通信线段与障碍物内}
-\txt{9.25}{2.12}{5.15}{\textbf{保守内距}\par $m$ 限制见证点离开障碍物}
-\txt{9.25}{3.44}{5.15}{\color{maroon}见证点仍在障碍物内，则链路依然存在阻挡。}
-\sidenote{4.90}{静态障碍组与移动障碍组分别维护证书，避免相互失效。}
+\academicblock{9.25}{.15}{5.15}{4.65}{证书条件}{\textbf{内部见证点}\par $q_\lambda$ 位于通信线段与障碍物内\par\vspace{3mm}\textbf{保守内距}\par $m$ 限制见证点离开障碍物\par\vspace{3mm}\color{maroon}见证点仍在障碍物内，链路依然存在阻挡。}
+\sidenote{5.08}{静态障碍组与移动障碍组分别维护证书，避免相互失效。}
 \end{gridbody}
 \end{frame}
 
@@ -269,16 +263,10 @@
 \section{实验验证}
 \begin{frame}[t]{正确性：同一模型下的逐包结果一致}
 \begin{gridbody}
-\heading{0}{.15}{7.0}{回归与主实验}
-\txt{0}{.96}{7.0}{回归测试全部通过（\keynum{31/31}）。}
-\txt{0}{1.70}{7.0}{200节点主实验完成\keynum{54/54}次运行。}
-\txt{0}{2.44}{7.0}{\keynum{18/18}配对条件结果一致，逻辑计数与有序事件指纹均一致。}
-\heading{7.55}{.15}{6.85}{同一仿真模型与调度规则}
-\point{7.55}{.96}{6.85}{index：同 BVH 基线}{相同几何谓词与 BVH}
-\point{7.55}{2.04}{6.85}{witness：核心算法}{增加保守证书与见证重验}
-\point{7.55}{3.12}{6.85}{full：完整组合}{叠加其他优化}
-\sidenote{4.45}{200节点主实验：3类业务、3种方法、3个种子、2次重复。}
-\txt{0}{4.97}{14.4}{\textbf{结论：}在已测试的配对条件下，未观察到优化改变逐包结果。}
+\academicblock{0}{.15}{6.95}{3.95}{回归与主实验}{回归测试全部通过（\keynum{31/31}）。\par\vspace{4mm}200节点主实验完成\keynum{54/54}次运行。\par\vspace{4mm}\keynum{18/18}配对条件结果一致，逻辑计数与有序事件指纹均一致。}
+\academicblock{7.45}{.15}{6.95}{3.95}{同模型与调度规则}{\textbf{index：同 BVH 基线}\par 相同几何谓词与 BVH\par\vspace{2mm}\textbf{witness：核心算法}\par 增加保守证书与见证重验\par\vspace{2mm}\textbf{full：完整组合}\par 叠加其他优化}
+\sidenote{4.34}{200节点主实验：3类业务、3种方法、3个种子、2次重复。}
+\txt{0}{4.88}{14.4}{\textbf{结论：}在已测试的配对条件下，未观察到优化改变逐包结果。}
 \end{gridbody}
 \end{frame}
 
@@ -387,14 +375,14 @@ ymin=0,ymax=112,ytick={0,25,50,75,100},ymajorgrids,grid style={linegray!55},axis
 \begin{frame}[t]{总结：系统、算法与验证结果}
 \begin{gridbody}
 \heading{0}{.15}{14.4}{主要成果}
-\txt{0}{1.06}{3.3}{\bfseries 仿真器}
-\txt{3.28}{1.06}{11.12}{独立 C++ 仿真核心，支持动态遮挡、MAC、周期业务与逐包诊断。}
-\txt{0}{1.94}{3.3}{\bfseries 核心算法}
+\foreach \y in {1.86,2.78,3.70}{\draw[linegray,line width=.45pt] (0,\y)--(14.4,\y);}
+\txt{.18}{1.02}{3.1}{\color{maroon}\bfseries 仿真器}
+\txt{3.28}{1.02}{11.12}{独立 C++ 仿真核心，支持动态遮挡、MAC、周期业务与逐包诊断。}
+\txt{.18}{1.94}{3.1}{\color{maroon}\bfseries 核心算法}
 \txt{3.28}{1.94}{11.12}{时间证书与见证重验：同 BVH 基线下可靠近邻单播核心加速\keynum{3.09倍}。}
-\txt{0}{2.82}{3.3}{\bfseries 验证与规模}
-\txt{3.28}{2.82}{11.12}{内部逐包一致性、受控 ns-3 对照，二值模式验证至\keynum{500节点}。}
-\heading{0}{3.92}{14.4}{研究局限}
-\txt{0}{4.68}{14.4}{二维单跳、等效传播模型尚无实地射频标定；累计材料模式500节点可靠单播测试仍然超时。}
+\txt{.18}{2.86}{3.1}{\color{maroon}\bfseries 验证与规模}
+\txt{3.28}{2.86}{11.12}{内部逐包一致性、受控 ns-3 对照，二值模式验证至\keynum{500节点}。}
+\academicblock{0}{3.97}{14.4}{1.63}{研究局限}{二维单跳、等效传播模型未实测标定；累计材料模式500节点可靠单播测试超时。}
 \end{gridbody}
 \end{frame}
 
