@@ -3,8 +3,8 @@
 18 页、16:9，主文件 main.tex，使用 XeLaTeX 编译两次（Overleaf 选择 XeLaTeX）。
 
 使用 [SJTUG/SJTUBeamer](https://github.com/sjtug/SJTUBeamer) v3.2.1 的 min/red/dark/miniframes/zh 主题，包含上游主题源码及 VI 资源；SJTUBeamer-LICENSE 为上游许可证。SJTU VI 标识用于本校课程学术汇报，不代表官方模板或校方背书。
-- main.tex：正文采用统一网格，可编辑 TikZ 算法图、网络机制图、PGFPlots 实验图及演示场景图。
-- vi/sjtu-vi-sjtuphoto.jpg：SJTUBeamer v3.2.1 原版校园照片。
+- main.tex：正文采用顶部单色导航、统一网格与留白，仅核心解释使用红色标题栏式区块，数字在句内强调；包含可编辑 TikZ 算法图、网络机制图、PGFPlots 实验图及演示场景图。
+- vi/sjtu-vi-sjtuphoto.jpg：SJTUBeamer v3.2.1 原版校园照片（保留资源，当前居中封面不使用）。
 - figures/、figure-src/：已有报告独立矢量图及源码，保留供参考。
 - vi/、*.sty：主题资源，本地随项目携带，无须自行安装主题。
 - 中文优先使用 Noto Sans CJK SC，英文优先使用 TeX Gyre Heros，缺失时回退至原模板字体。
