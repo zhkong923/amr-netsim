@@ -6,6 +6,7 @@
     "data": "python3 evidence.py",
     "studio": "remotion studio src/index.jsx",
     "render": "remotion render src/index.jsx AMRNetSim out/AMRNetSim.mp4 --concurrency=6 --crf=17 --muted",
+    "research": "remotion render src/research.jsx Research out/Research.mp4 --concurrency=6 --crf=16 --muted",
     "stills": "node stills.cjs",
     "architectural": "remotion render src/architectural.jsx Architectural out/Outline.mp4 --concurrency=6 --crf=16 --muted --timeout=90000",
     "opening": "remotion render src/opening.jsx Opening out/Opening.mp4 --gl=swangle --concurrency=4 --timeout=150000 --crf=16 --muted"

@@ -1,5 +1,7 @@
 # AMRNetSim 研究短片
 
+推荐按顺序播放 [Outline 开场](preview/Outline.mp4) 和 [Research 正片](https://zhkong923.github.io/amr-netsim/?cut=research)，共 98 秒。见[十分钟现场讲稿与证据](defense.md)。[本地正片](preview/Research.mp4)为 1080p60 无声视频，点击正片章节会停在淡入后 0.5 秒。下方 90 秒版保留作历史参考。
+
 [在线审阅页（Pages 发布后）](https://zhkong923.github.io/amr-netsim/) · [新版 Outline · 24 秒](preview/Outline.mp4) · [Signal · 24 秒](preview/Architectural.mp4) · [上一版开场 · 22 秒](preview/Opening.mp4) · [实拍来源与三维镜头](film/opening.md)
 
 [成片 MP4](preview/AMRNetSim.mp4) · [离线分镜页](preview/index.html) · [Remotion 源码](film/src/index.jsx) · [数据提取](film/evidence.py)

@@ -27,13 +27,13 @@ function certificate(){
   layer('clearance',rect(462,200,36,84,hot)+repeat(10,i=>rect(462,200+i*8.4,36,1,bg)))+
   layer('vehicle',bot+layer('leader',line('M561 368H620L644 344H678',ink)+dot(561,368,3,ink))+
     layer('speed',text(690,348,20,'2 m/s','num')))+
-  layer('contact',dot(480,200,7,hot))+layer('pulse',ring(480,200,7,hot))+
-  layer('reuse',text(480,160,24,'Clear until 100 ms','signal','middle'))+
-  layer('check',text(480,160,24,'Recheck the link','accent','middle'))+
+  layer('remaining',text(518,228,17,'0.2 m remaining','num signal'))+
+  layer('reuse',text(480,160,24,'Reuse while valid','signal','middle'))+
+  layer('check',text(480,160,24,'Expired · recheck the mobile group','accent','middle'))+
   line('M62 484H898',wall,2)+layer('track',line('M62 484H898',link,3))+
   repeat(51,i=>rect(62+i*16.72,484,1,i%5?5:10,ink))+
   layer('marker',dot(62,484,6,link))+text(62,518,15,'0 ms','num')+
-  layer('formula',text(480,518,16,'0.4 m ÷ 2 m/s = 100 ms','num','middle'))+
+  layer('formula',text(480,518,16,'½ × 0.4 m ÷ (2 m/s) ≈ 100 ms','num','middle'))+
   text(898,518,15,'100 ms','num','end');
 }
 
@@ -102,18 +102,16 @@ function bindMotion(svg,isCertificate){
   const beam=ease(ms,-1150,610), expiry=ms-5000;
   set('beam',beam,`translate(${140*(1-beam)} 0) scale(${beam} 1)`);
   rise('gap',ease(ms,-880,510));
-  set('clearance',ease(ms,-800,480),`translate(0 ${200*t}) scale(1 ${1-t})`);
+  set('clearance',ease(ms,-800,480),`translate(0 ${100*t}) scale(1 ${1-t/2})`);
   const appear=ease(ms,-1150,460);
-  set('vehicle',appear,`translate(0 ${(1-appear)*10-84*t})`);
+  set('vehicle',appear,`translate(0 ${(1-appear)*10-42*t})`);
   set('leader',ease(ms,-790,370));
   rise('speed',ease(ms,-660,430));
   rise('formula',ease(ms,-590,520));
   const away=ease(expiry,-240,330);
   set('reuse',ease(ms,-490,490)*(1-away),`translate(0 ${-8*away})`);
   rise('check',ease(expiry,0,450),10);
-  const hit=ease(expiry,0,250), pulse=ease(expiry,0,780);
-  set('contact',hit);
-  set('pulse',Math.sin(pulse*Math.PI),`translate(480 200) scale(${1+4*pulse}) translate(-480 -200)`);
+  rise('remaining',ease(expiry,0,450));
   set('track',1,`translate(${62*(1-t)} 0) scale(${t} 1)`);
   set('marker',beam,`translate(${836*t} 0)`);
  };
