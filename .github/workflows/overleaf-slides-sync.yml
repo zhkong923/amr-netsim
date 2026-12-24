@@ -1,0 +1,110 @@
+name: Overleaf slides sync
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Slides update signal']
+    types: [completed]
+    branches: [slides]
+  schedule:
+    - cron: '4-59/5 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/overleaf-slides-sync.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: overleaf-slides-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: >-
+      github.repository == 'zhkong923/amr-netsim' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'slides' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'))
+    environment: overleaf
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Synchronize slides and Overleaf (fast-forward only)
+        shell: bash
+        env:
+          GH_SYNC_TOKEN: ${{ github.token }}
+          OVERLEAF_GIT_TOKEN: ${{ secrets.OVERLEAF_GIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${GH_SYNC_TOKEN:?GitHub token missing}"
+          : "${OVERLEAF_GIT_TOKEN:?Overleaf environment secret missing}"
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          umask 077
+          cat > "$work/askpass" <<'ASKPASS'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' "$SYNC_USERNAME" ;;
+            *Password*) printf '%s\n' "$SYNC_PASSWORD" ;;
+            *) exit 1 ;;
+          esac
+          ASKPASS
+          chmod 700 "$work/askpass"
+          export GIT_ASKPASS="$work/askpass"
+          git init --bare --quiet "$work/repo.git"
+          cd "$work/repo.git"
+          git remote add github https://x-access-token@github.com/zhkong923/amr-netsim.git
+          git remote add overleaf https://git@latexpro.sjtu.edu.cn/git/6b2d131ff4095083fc29ca28
+
+          gh_git() {
+            SYNC_USERNAME=x-access-token SYNC_PASSWORD="$GH_SYNC_TOKEN" git -c credential.helper= -c http.followRedirects=false "$@"
+          }
+          ol_git() {
+            SYNC_USERNAME=git SYNC_PASSWORD="$OVERLEAF_GIT_TOKEN" git -c credential.helper= -c http.followRedirects=false "$@"
+          }
+
+          # Bootstrap only a new, single-file Overleaf project; preserve its initial history.
+          # Never check out or execute repository contents.
+          ol_git fetch --no-tags overleaf refs/heads/main:refs/remotes/overleaf/main
+          o=$(git rev-parse refs/remotes/overleaf/main)
+          remote_slides=$(gh_git ls-remote --heads github refs/heads/slides)
+          if [ -z "$remote_slides" ]; then
+            [ "$(git ls-tree -r --name-only "$o")" = main.tex ] || { echo '::error::Bootstrap requires a new Overleaf project containing only main.tex.'; exit 1; }
+            [ "$(git cat-file -s "$o:main.tex")" -le 4096 ] || { echo '::error::Existing main.tex is not a small initial template; bootstrap stopped.'; exit 1; }
+            gh_git fetch --no-tags github refs/heads/slides-seed:refs/remotes/github/slides-seed
+            seed=aff183674056d8db7c0f8bba25cf98b04c763376
+            [ "$(git rev-parse refs/remotes/github/slides-seed)" = "$seed" ] || { echo '::error::Seed changed; bootstrap stopped.'; exit 1; }
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            g=$(git commit-tree "$seed^{tree}" -p "$o" -m 'Initialize AMRNetSim Beamer slides from verified seed')
+            gh_git push github "$g:refs/heads/slides"
+          fi
+          gh_git fetch --no-tags github refs/heads/slides:refs/remotes/github/slides
+          g=$(git rev-parse refs/remotes/github/slides)
+          printf 'GitHub slides: %s\nOverleaf main: %s\n' "$g" "$o"
+
+          if [ "$g" = "$o" ]; then
+            echo "Already synchronized."
+          elif git merge-base --is-ancestor "$o" "$g"; then
+            echo "Fast-forwarding Overleaf."
+            ol_git push overleaf "$g:refs/heads/main"
+          elif git merge-base --is-ancestor "$g" "$o"; then
+            echo "Fast-forwarding GitHub."
+            gh_git push github "$o:refs/heads/slides"
+          else
+            echo "::error::Slides histories diverged. No writes performed. Reconcile manually."
+            exit 1
+          fi
+
+          # Re-read both remote heads; detect edits arriving during the run.
+          gh_head=$(gh_git ls-remote --exit-code github refs/heads/slides | cut -f1)
+          ol_head=$(ol_git ls-remote --exit-code overleaf refs/heads/main | cut -f1)
+          printf 'Verified GitHub: %s\nVerified Overleaf: %s\n' "$gh_head" "$ol_head"
+          if [ "$gh_head" != "$ol_head" ]; then
+            echo "::error::Remote changed during sync. Next run will recheck; no force push."
+            exit 1
+          fi
+          echo "Slides synchronization verified."
