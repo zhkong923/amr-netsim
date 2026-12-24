@@ -15,7 +15,7 @@ concurrency:
 jobs:
   sync:
     if: github.repository == 'zhkong923/amr-netsim' && github.ref == 'refs/heads/main'
-    environment: overleaf-sync
+    environment: overleaf
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
