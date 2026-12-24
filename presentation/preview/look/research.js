@@ -92,7 +92,7 @@ function ease(ms,start,duration){
  const x=Math.max(0,Math.min(1,(ms-start)/duration));
  return x*x*x*(10+x*(6*x-15));
 }
-function bindMotion(svg,isCertificate){
+function bindMotion(svg,isCertificate,rate=1){
  const parts=Object.fromEntries([...svg.querySelectorAll('[data-part]')].map(g=>[g.dataset.part,g]));
  function set(name,opacity,transform=''){
   const g=parts[name];
@@ -130,20 +130,20 @@ function bindMotion(svg,isCertificate){
   const elapsed=t*9000;
   const stamp=(elapsed/1000).toFixed(2)+' s';
   if(clock.textContent!==stamp)clock.textContent=stamp;
-  set('clock',ease(ms,-500,460));
-  set('cursor',ease(ms,-320,320)*(1-ease(ms,8900,360)),`translate(${elapsed*.073} 0)`);
+  set('clock',ease(ms,-500*rate,460*rate));
+  set('cursor',ease(ms,-320*rate,320*rate)*(1-ease(ms,8900,360*rate)),`translate(${elapsed*.073} 0)`);
   times.forEach((runs,i)=>{
-   rise('label'+i,ease(ms,-720+105*i,500));
+   rise('label'+i,ease(ms,(-720+105*i)*rate,500*rate));
    runs.forEach((stop,k)=>{
     const fraction=Math.min(1,elapsed/stop);
     set('lane'+i+k,1,`translate(${66*(1-fraction)} 0) scale(${fraction} 1)`);
-    const v=ease(ms,stop,260);
+    const v=ease(ms,stop,260*rate);
     set('point'+i+k,v);
     parts['point'+i+k].firstChild.setAttribute('r',3.3*v);
    });
    const finish=Math.max(...runs);
-   rise('median'+i,ease(ms,finish+55,440));
-   rise('ratio'+i,ease(ms,finish+195,570),12);
+   rise('median'+i,ease(ms,finish+55*rate,rate===1?440:760*rate));
+   rise('ratio'+i,ease(ms,finish+195*rate,rate===1?570:960*rate),16);
   });
  };
 }

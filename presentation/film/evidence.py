@@ -45,7 +45,14 @@ assert [r['timeouts'] for r in material] == ['0', '3']
 external = select(read('mac-study-run-51301242873/comparison.csv'),
                   model='dcf_matched7', case='hidden_sync', unicast='1')
 assert external['seeds'] == '10' and external['attempt_cap'] == '7'
-data = dict(events=events, times=times,
+warehouse_log = (DOC / 'server-regression-f661b95/warehouse.log').read_text()
+assert 'delivery_mismatches=0,same_schedule=1' in warehouse_log
+warehouse_rows = list(csv.DictReader(warehouse_log.splitlines()[1:4]))
+counts = ['received_copies', 'interference_copies', 'half_duplex_copies', 'weak_copies']
+warehouse = [int(warehouse_rows[0][key]) for key in counts]
+assert warehouse == [int(warehouse_rows[1][key]) for key in counts]
+assert sum(warehouse) == 720 * 11 == int(warehouse_rows[0]['intended_copies'])
+data = dict(events=events, times=times, warehouse=warehouse,
             completion=[r['passes'] + '/' + r['attempts'] for r in [binary, *material]],
             binary=[float(binary['median_local_' + k]) for k in ['pdr', 'timely']],
             paired=[[float(external[m + '_' + k]) for m in ['amr', 'ns3']] for k in ['pdr', 'timely']])

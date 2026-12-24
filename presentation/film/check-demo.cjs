@@ -6,6 +6,23 @@ const path=require('node:path');
 const art=require('../preview/look/research.js');
 const base=pathToFileURL(path.resolve(__dirname,'../preview')+'/');
 const preview=name=>new URL(name,base).href;
+// Speeding up the measured time axis must preserve a gradual label reveal.
+const parts={};
+const svg={querySelectorAll:()=>Object.keys(parts).map(k=>parts[k])};
+for(const key of art.timing().matchAll(/data-part="([^"]+)"/g)){
+ const part=key[1];
+ parts[part]={dataset:{part},setAttribute(){},firstChild:{setAttribute(){}}};
+}
+const draw=art.bindMotion(svg,false,4);
+for(const [i,row] of art.times.entries()){
+ const finish=Math.max(...row);
+ for(const fraction of [0,.25,.5,.75,1]){
+  const ms=finish+4*(195+960*fraction);
+  draw(ms,Math.min(1,ms/9000));
+  const opacity=parts['ratio'+i].opacityValue;
+  assert(Math.abs(opacity-(fraction**3)*(10+fraction*(6*fraction-15)))<1e-6);
+ }
+}
 const expected=require('./src/data.json').times;
 const median=a=>{const v=a.slice().sort((x,y)=>x-y);return (v[2]+v[3])/2};
 art.times.forEach((row,i)=>{
@@ -30,17 +47,21 @@ art.times.forEach((row,i)=>{
   for(const width of [390,1440]){
    await page.setViewportSize({width,height:900});
    await page.goto(preview('index.html?cut=demo'));
-   await page.waitForFunction(()=>document.querySelector('video').duration===54);
+   await page.waitForFunction(()=>document.querySelector('video').duration===81.2);
    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
    await page.locator('video').evaluate(v=>v.play());
    await page.waitForFunction(()=>document.querySelector('video').currentTime>.06);
-   for(const [i,t] of [.75,4.75,8.3,11.7,13.75,18.75,24.75,30.75,36.75,42.75,46.75,50.75].entries()){
+   for(const [i,t] of [.75,4.75,8.3,11.7,14.75,19.75,24.75,29.75,33.75,38.75,45.75,52.75,59.75,64.75,69.75,75.75].entries()){
     await page.locator('nav button').nth(i).click();
     await page.waitForFunction(t=>{const v=document.querySelector('video');return v.paused&&!v.seeking&&Math.abs(v.currentTime-t)<.02},t);
    }
    await page.click('#latest');
    await page.waitForFunction(()=>document.querySelector('video').duration===24);
    console.log(width,'PASS');
+  }
+  for(const time of [24,29,68.9,74.2]){
+   await page.goto(preview('index.html?cut=demo&t='+time));
+   await page.waitForFunction(t=>{const v=document.querySelector('video');return v.duration===81.2&&!v.seeking&&Math.abs(v.currentTime-t)<.02},time);
   }
   for(const time of [63.5,72.5]){
    await page.goto(preview('index.html?cut=research&t='+time));
