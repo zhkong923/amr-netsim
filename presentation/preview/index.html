@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AMRNetSim · Wireless networks for warehouse robots</title>
-<meta name="description" content="A discrete-event simulator for wireless communication and moving obstructions in robot warehouses. Watch the 117-second project film by Zhenghao Kong.">
+<meta name="description" content="A discrete-event simulator for wireless communication and moving obstructions in robot warehouses. Watch the 131-second project film by Zhenghao Kong.">
 <meta property="og:image" content="https://zhkong923.github.io/amr-netsim/warehouse.jpg">
 <script>
 const params=new URLSearchParams(location.search);
@@ -34,7 +34,7 @@ button{cursor:pointer;border:none;font:inherit}
 .watch{position:absolute;bottom:6%;left:3%;right:3%;font-size:clamp(16px,1.55vw,24px);letter-spacing:-.025em}
 .time,.eyebrow{font:13px/1.5 ui-monospace,monospace;letter-spacing:.05em}
 .watch .time{font-size:16px}
-.chapters{display:grid;grid-template-columns:repeat(4,1fr);margin-top:22px;gap:18px}
+.chapters{display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr .85fr;margin-top:22px;gap:18px}
 .chapters button{background:none;border-top:1px solid #bbc2c9;padding:12px 0;text-align:left;color:inherit;font-size:clamp(15px,1.3vw,19px)}
 .chapters span{color:#174ac5;margin-right:12px}
 .chapters button:hover{border-color:#174ac5;color:#174ac5}
@@ -59,18 +59,19 @@ summary{cursor:pointer}details{max-width:75%}details p{margin:12px 0}
 <div class="byline">Zhenghao Kong<br><span>Computer Networks · 2026</span></div>
 </div>
 <div id="stage">
-<video playsinline muted controls preload="metadata" poster="warehouse.jpg" src="Presentation.mp4?v=aligned" aria-label="AMRNetSim project film"></video>
+<video playsinline muted controls preload="metadata" poster="warehouse.jpg" src="Presentation.mp4?v=wb9e47" aria-label="AMRNetSim project film"></video>
 <div id="cover">
 <button id="play" aria-label="Play full film in fullscreen"><svg width="40%" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3 30 16 8 29Z" fill="currentColor"/></svg></button>
-<div class="watch"><span>Play full film ↗</span><span class="time">01:57</span></div>
+<div class="watch"><span>Play full film ↗</span><span class="time">02:11</span></div>
 </div>
 </div>
-<p id="fallback" hidden>Playback unavailable. <a href="Presentation.mp4?v=aligned">Open the MP4 file</a></p>
+<p id="fallback" hidden>Playback unavailable. <a href="Presentation.mp4?v=wb9e47">Open the MP4 file</a></p>
 <div class="chapters" aria-label="Film chapters">
 <button data-time="24"><span class="time">00:24</span>Signal loss</button>
 <button data-time="51.4"><span class="time">00:51</span>Broadcast</button>
-<button data-time="75"><span class="time">01:15</span>Obstruction algorithm</button>
-<button data-time="104.25"><span class="time">01:44</span>Speedup</button>
+<button data-time="67.1"><span class="time">01:07</span>Workbench</button>
+<button data-time="89"><span class="time">01:29</span>Obstruction algorithm</button>
+<button data-time="118.25"><span class="time">01:58</span>Speedup</button>
 </div>
 <article>
 <div><div class="eyebrow">Research question</div>
@@ -82,7 +83,7 @@ summary{cursor:pointer}details{max-width:75%}details p{margin:12px 0}
 </article>
 </main>
 <footer>
-<details class="credits"><summary>Footage credits and project evidence</summary><p>Warehouse footage: Usman AbdulrasheedGambo, <a href="https://www.pexels.com/video/automated-warehouse-with-robotics-in-action-32386624/">Pexels video 32386624</a>, used under the <a href="https://www.pexels.com/license/">Pexels License</a>.</p><p>Robot footage: Marc Auledas Noguera (Auledas), <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm">Jungheinrich EAE 212a</a> and <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_ERC_213a_217a_Automated_Guided_Vehicle_stacking_pallet.webm">Jungheinrich ERC 213a/217a</a>, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Edits: excerpts, crop, grade, and composite.</p><p>Cologne depot sequence · © Raimond Spekking / <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (via <a href="https://commons.wikimedia.org/wiki/File%3AFahrerloses_Transportsystem_Deichsel_Hochhubwagen%2C_Jungheinrich_ERC_215a%2C_im_ICE-Instandhaltungswerk_K%C3%B6ln-Nippes.webm">Wikimedia Commons</a>). The adapted ERC 215a sequence is available under the same license. Edits include crop, color, silent excerpt, titles, freeze and transition.</p><p>Project, models, and results: <a href="https://github.com/zhkong923/amr-netsim">AMRNetSim source repository</a>. The full film presents archived simulation evidence; its claims and limitations are documented in the repository.</p></details><a href="Presentation.mp4?v=aligned" download>MP4 ↓</a>
+<details class="credits"><summary>Footage credits and project evidence</summary><p>Warehouse footage: Usman AbdulrasheedGambo, <a href="https://www.pexels.com/video/automated-warehouse-with-robotics-in-action-32386624/">Pexels video 32386624</a>, used under the <a href="https://www.pexels.com/license/">Pexels License</a>.</p><p>Robot footage: Marc Auledas Noguera (Auledas), <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm">Jungheinrich EAE 212a</a> and <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_ERC_213a_217a_Automated_Guided_Vehicle_stacking_pallet.webm">Jungheinrich ERC 213a/217a</a>, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Edits: excerpts, crop, grade, and composite.</p><p>Cologne depot sequence · © Raimond Spekking / <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (via <a href="https://commons.wikimedia.org/wiki/File%3AFahrerloses_Transportsystem_Deichsel_Hochhubwagen%2C_Jungheinrich_ERC_215a%2C_im_ICE-Instandhaltungswerk_K%C3%B6ln-Nippes.webm">Wikimedia Commons</a>). The adapted ERC 215a sequence is available under the same license. Edits include crop, color, silent excerpt, titles, freeze and transition.</p><p><a href="https://github.com/zhkong923/amr-netsim/tree/9e4703800b098b12d9af661647356cb7ce058bde">Workbench recording</a> · Warehouse, seed 42. Packet 371 is shown at two receivers. Screen actions are edited for time.</p><p>Project, models, and results: <a href="https://github.com/zhkong923/amr-netsim">AMRNetSim source repository</a>. The full film presents archived simulation evidence; its claims and limitations are documented in the repository.</p></details><a href="Presentation.mp4?v=wb9e47" download>MP4 ↓</a>
 </footer>
 <script>
 const video=document.querySelector('video'),stage=document.querySelector('#stage');
@@ -103,6 +104,6 @@ document.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>{
  play(Number(b.dataset.time),false);stage.scrollIntoView({block:'center'});
 });
 const t=Number(params.get('t'));
-if(t>0&&t<117){show();video.currentTime=t}
+if(t>0&&t<131){show();video.currentTime=t}
 </script>
 </html>

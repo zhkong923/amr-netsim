@@ -51,7 +51,7 @@ npm run architectural
 | [Jungheinrich EAE 212a autonomous mobile robot](https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm)，Marc Auledas Noguera (Auledas)，Wikimedia Commons，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 35 s 和 60 s 起各取一段（正片只用第一段），修正显示比例，裁切、调色、合成。 |
 | [Jungheinrich ERC 213a 217a Automated Guided Vehicle stacking pallet](https://commons.wikimedia.org/wiki/File:Jungheinrich_ERC_213a_217a_Automated_Guided_Vehicle_stacking_pallet.webm)，Marc Auledas Noguera (Auledas)，Wikimedia Commons，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 9 s 起取一段用于早期样片，去除黑边、调色、合成。 |
 
-117 秒合片与 93 秒正片另需[检修库实拍及制作说明](../defense.md#复现合片与独立正片)，此文件由 --depot 参数单独校验。全部外部片段仅用画面。作者与厂商未为本项目背书。转用时保留署名、来源、许可和修改说明。外部原片和转码中间文件不纳入 Git。
+131 秒合片与 107 秒正片另需[检修库实拍及制作说明](../defense.md#复现合片与独立正片)，此文件由 --depot 参数单独校验。全部外部片段仅用画面。作者与厂商未为本项目背书。转用时保留署名、来源、许可和修改说明。外部原片和转码中间文件不纳入 Git。
 
 ## 复现
 

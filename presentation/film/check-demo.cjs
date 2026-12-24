@@ -40,7 +40,7 @@ art.times.forEach((row,i)=>{
   for(const width of [390,1366]){
    await page.setViewportSize({width,height:width===390?844:768});
    await page.goto(preview('index.html?cut=presentation'));
-   await page.waitForFunction(()=>document.querySelector('video').duration===117);
+   await page.waitForFunction(()=>document.querySelector('video').duration===131);
    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
    assert(await page.locator('#play').isVisible());
    if(width===390)await page.evaluate(()=>{document.querySelector('video').requestFullscreen=()=>Promise.reject()});
@@ -50,7 +50,7 @@ art.times.forEach((row,i)=>{
     await page.waitForFunction(()=>!!document.fullscreenElement);
     await page.evaluate(()=>document.exitFullscreen());
    }
-   for(const t of [24,51.4,75,104.25]){
+   for(const t of [24,51.4,67.1,89,118.25]){
     await page.click('[data-time="'+t+'"]');
     await page.waitForFunction(t=>{const v=document.querySelector('video');return !v.paused&&!v.seeking&&v.currentTime>=t&&v.currentTime<t+2},t);
    }
@@ -66,23 +66,23 @@ art.times.forEach((row,i)=>{
   for(const width of [390,1440]){
    await page.setViewportSize({width,height:900});
    await page.goto(preview('review.html'));
-   await page.waitForFunction(()=>document.querySelector('video').duration===117);
-   assert.equal(await page.locator('nav button').count(),24);
+   await page.waitForFunction(()=>document.querySelector('video').duration===131);
+   assert.equal(await page.locator('nav button').count(),26);
    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
    await page.locator('video').evaluate(v=>{v.currentTime=23.5;return v.play()});
    await page.waitForFunction(()=>document.querySelector('video').currentTime>24.5);
-   for(const [i,t] of [0,2,5,7,11,15,18,21,24.75,28.75,33.3,37,39.75,47,52.5,57.5,62,67.75,75.75,84.25,92.75,98.75,105.5,110.75].entries()){
+   for(const [i,t] of [0,2,5,7,11,15,18,21,24.75,28.75,33.3,37,39.75,47,52.5,57.5,62,67.75,76.6,81.75,89.75,98.25,106.75,112.75,119.5,124.75].entries()){
     await page.locator('nav button').nth(i).click();
     await page.waitForFunction(t=>{const v=document.querySelector('video');return v.paused&&!v.seeking&&Math.abs(v.currentTime-t)<.02},t);
    }
    await page.click('#demo');
-   await page.waitForFunction(()=>document.querySelector('video').duration===93);
+   await page.waitForFunction(()=>document.querySelector('video').duration===107);
    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(246, 246, 242)');
    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#demo')).backgroundColor==='rgb(23, 74, 197)');
    await page.locator('video').evaluate(v=>v.play());
    await page.waitForFunction(()=>document.querySelector('video').currentTime>.06);
-   for(const [i,t] of [0.75,4.75,9.3,13,15.75,23,28.5,33.5,38,43.75,51.75,60.25,68.75,74.75,81.5,86.75].entries()){
+   for(const [i,t] of [0.75,4.75,9.3,13,15.75,23,28.5,33.5,38,43.75,52.6,57.75,65.75,74.25,82.75,88.75,95.5,100.75].entries()){
     await page.locator('nav button').nth(i).click();
     await page.waitForFunction(t=>{const v=document.querySelector('video');return v.paused&&!v.seeking&&Math.abs(v.currentTime-t)<.02},t);
    }
@@ -90,9 +90,9 @@ art.times.forEach((row,i)=>{
    await page.waitForFunction(()=>document.querySelector('video').duration===24);
    console.log(width,'PASS');
   }
-  for(const time of [27.4,29,32.1,32.8,33.5,37,80.5,86.5,91]){
+  for(const time of [27.4,29,32.1,32.8,33.5,37,43.8,49.5,52.6,55,57.4,94.5,100.5,105]){
    await page.goto(preview('index.html?cut=demo&t='+time));
-   await page.waitForFunction(t=>{const v=document.querySelector('video');return v.duration===93&&!v.seeking&&Math.abs(v.currentTime-t)<.02},time);
+   await page.waitForFunction(t=>{const v=document.querySelector('video');return v.duration===107&&!v.seeking&&Math.abs(v.currentTime-t)<.02},time);
   }
   for(const time of [63.5,72.5]){
    await page.goto(preview('index.html?cut=research&t='+time));

@@ -1,4 +1,5 @@
 import React from 'react';
+import {Workbench} from './workbench';
 import {AbsoluteFill,Composition,Sequence,OffthreadVideo,Freeze,staticFile,registerRoot,useCurrentFrame,useVideoConfig} from 'remotion';
 import '@fontsource-variable/inter';
 import '@fontsource/ibm-plex-mono/latin-500.css';
@@ -320,13 +321,14 @@ function Research(){
  <Sequence name="From the aisle to packet 18" durationInFrames={920}><Aisle/></Sequence>
  <Sequence name="From overlap to deadlines" from={920} durationInFrames={813}><Air/></Sequence>
  <Sequence name="A shared warehouse" from={1642} durationInFrames={990}><Warehouse/></Sequence>
- <Sequence name="Scale" from={2582} durationInFrames={529}><Flow span={529/60} pace={400/480}><Plate title="500 robots. Which runs finish?" note="Independent CI hosts   /   30 s process limit   /   256 MiB RSS budget   /   Median core time" draw={Fleet}/></Flow></Sequence>
- <Sequence name="07 · Certificates" from={3062} durationInFrames={552}><Flow span={552/60} pace={420/504}><Board type={0}/></Flow></Sequence>
- <Sequence name="Witness" from={3566} durationInFrames={540}><Flow span={540/60} pace={408/492}><Plate title="Revalidate the last blocking robot" note="Binary loss   /   Test the previous witness at its current position" draw={Witness}/></Flow></Sequence>
- <Sequence name="Direct check" from={4058} durationInFrames={426}><Flow span={426/60} pace={318/378}><Plate title="Did we change a single delivery?" note="Crossing   /   One archived sequence shown twice after direct comparison" draw={Equality}/></Flow></Sequence>
- <Sequence name="Bundle" from={4436} durationInFrames={426}><Flow span={426/60} pace={318/378}><Plate title="What else can we reuse?" note="Binary loss   /   Reuse power only for matching inputs" draw={Sweep}/></Flow></Sequence>
- <Sequence name="08 · Six matched runs" from={4814} durationInFrames={414}><Flow span={414/60} pace={1}><Board type={1}/></Flow></Sequence>
- <Sequence name="Closing signature" from={5160}><Signoff/></Sequence>
+ <Sequence name="Workbench · broadcast 371" from={2582} durationInFrames={889}><Flow span={889/60}><Workbench/></Flow></Sequence>
+ <Sequence name="Scale" from={3422} durationInFrames={529}><Flow span={529/60} pace={400/480}><Plate title="500 robots. Which runs finish?" note="Independent CI hosts   /   30 s process limit   /   256 MiB RSS budget   /   Median core time" draw={Fleet}/></Flow></Sequence>
+ <Sequence name="07 · Certificates" from={3902} durationInFrames={552}><Flow span={552/60} pace={420/504}><Board type={0}/></Flow></Sequence>
+ <Sequence name="Witness" from={4406} durationInFrames={540}><Flow span={540/60} pace={408/492}><Plate title="Revalidate the last blocking robot" note="Binary loss   /   Test the previous witness at its current position" draw={Witness}/></Flow></Sequence>
+ <Sequence name="Direct check" from={4898} durationInFrames={426}><Flow span={426/60} pace={318/378}><Plate title="Did we change a single delivery?" note="Crossing   /   One archived sequence shown twice after direct comparison" draw={Equality}/></Flow></Sequence>
+ <Sequence name="Bundle" from={5276} durationInFrames={426}><Flow span={426/60} pace={318/378}><Plate title="What else can we reuse?" note="Binary loss   /   Reuse power only for matching inputs" draw={Sweep}/></Flow></Sequence>
+ <Sequence name="08 · Six matched runs" from={5654} durationInFrames={414}><Flow span={414/60} pace={1}><Board type={1}/></Flow></Sequence>
+ <Sequence name="Closing signature" from={6000}><Signoff/></Sequence>
  </AbsoluteFill>;
 }
 function OpeningCut(){
@@ -343,6 +345,6 @@ function Presentation(){
  </AbsoluteFill>;
 }
 registerRoot(()=><>
- <Composition id="Research" component={Research} width={1920} height={1080} fps={60} durationInFrames={5580}/>
- <Composition id="Presentation" component={Presentation} width={1920} height={1080} fps={60} durationInFrames={7020}/>
+ <Composition id="Research" component={Research} width={1920} height={1080} fps={60} durationInFrames={6420}/>
+ <Composition id="Presentation" component={Presentation} width={1920} height={1080} fps={60} durationInFrames={7860}/>
 </>);
