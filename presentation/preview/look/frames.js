@@ -14,15 +14,6 @@ const shots = [
  ['算法原理','固定端点示例。间隙 0.4 m，移动速度上界 2 m/s。忽略数值余量，保守系数为 ½，约 100 ms 到期时仍有 0.2 m 间隙，下一次查询需重验。'],
  ['性能对照','作者 i7-13650HX，Release，200 台，二值损耗，近邻可靠单播，仿真 5 s。种子 42–44 各两次。每条线显示一次实测核心耗时，数字为六次中位数，倍率为六对基线耗时除以对应方法耗时的中位数。']
 ];
-const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-const rect=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" rx="${r}"/>`;
-const path=(d,fill,stroke='none',width=1)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
-const line=(d,c,w=1)=>path(d,'none',c,w);
-const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
-const text=(x,y,size,s,cls='',anchor='start')=>`<text x="${x}" y="${y}" font-size="${size}" class="${cls}" text-anchor="${anchor}">${s}</text>`;
-const group=(x,y,s,content)=>`<g transform="translate(${x} ${y}) scale(${s})">${content}</g>`;
-const hot='var(--hot)',link='var(--link)',ink='var(--ink)',bad='var(--bad)',bg='var(--bg)',wall='var(--wall)';
-
 // Manual perspective landmarks on the Pexels frame, including the chassis and ceiling beam.
 function factory(){
  const bay=rect(0,0,109,67,'#85929e')+rect(3,13,103,52,'#263340')+rect(7,24,95,4,'#a9b4bc')+

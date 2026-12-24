@@ -1,6 +1,21 @@
+const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const rect=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" rx="${r}"/>`;
+const path=(d,fill,stroke='none',width=1)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
+const line=(d,c,w=1)=>path(d,'none',c,w);
+const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const text=(x,y,size,s,cls='',anchor='start')=>`<text x="${x}" y="${y}" font-size="${size}" class="${cls}" text-anchor="${anchor}">${s}</text>`;
+const group=(x,y,s,content)=>`<g transform="translate(${x} ${y}) scale(${s})">${content}</g>`;
+const hot='var(--hot)',link='var(--link)',ink='var(--ink)',bad='var(--bad)',bg='var(--bg)',wall='var(--wall)';
+
 // Close-up, fixed radios. One metre spans 210 px. The robot moves at the bound.
 function layer(name,content){
  return `<g data-part="${name}">${content}</g>`;
+}
+function vehicle(id){
+ return rect(-65,-33,130,66,ink,8)+rect(-58,-58,116,116,ink,22)+
+   rect(-55,-55,110,110,hot,19)+rect(-31,-56,62,12,ink,5)+
+   rect(-18,-53,36,3,bg,1)+repeat(2,i=>dot(i?36:-36,38,3,ink))+
+   rect(-34,36,68,4,ink,2)+text(0,12,37,id,'num','middle');
 }
 function certificate(){
  const y=368;
@@ -11,12 +26,7 @@ function certificate(){
  const radio=(x,label)=>group(x,200,1,
    ring(0,0,37,wall)+ring(0,0,30,wall)+dot(0,0,19,link)+dot(0,0,6,bg)+
    text(0,-54,16,label,'num','middle'));
- const bot=group(480,y,1,
-   dot(0,0,84,bg)+ring(0,0,84,hot,'4 4')+
-   rect(-65,-33,130,66,ink,8)+rect(-58,-58,116,116,ink,22)+
-   rect(-55,-55,110,110,hot,19)+rect(-31,-56,62,12,ink,5)+
-   rect(-18,-53,36,3,bg,1)+repeat(2,i=>dot(i?36:-36,38,3,ink))+
-   rect(-34,36,68,4,ink,2)+text(0,12,37,'02','num','middle'));
+ const bot=group(480,y,1,dot(0,0,84,bg)+ring(0,0,84,hot,'4 4')+vehicle("02"));
  return plan+text(480,51,23,'Motion certificate','','middle')+
   line('M480 200V461',wall)+layer('beam',line('M140 200H820',link,3))+
   radio(140,'TX')+radio(820,'RX')+
@@ -137,3 +147,6 @@ function bindMotion(svg,isCertificate){
   });
  };
 }
+
+// Remotion and the palette preview use exactly the same SVG and motion clock.
+if (typeof module !== 'undefined') module.exports={vehicle,certificate,timing,bindMotion,motionSpecs,times};

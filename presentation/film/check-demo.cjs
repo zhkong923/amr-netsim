@@ -1,0 +1,52 @@
+// Run from presentation/film using the same Chromium settings as capture.cjs.
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const path=require('node:path');
+const art=require('../preview/look/research.js');
+const base=pathToFileURL(path.resolve(__dirname,'../preview')+'/');
+const preview=name=>new URL(name,base).href;
+const expected=require('./src/data.json').times;
+const median=a=>{const v=a.slice().sort((x,y)=>x-y);return (v[2]+v[3])/2};
+art.times.forEach((row,i)=>{
+ const speed=median(row.map((x,j)=>art.times[0][j]/x));
+ assert(Math.abs(speed-expected[i][1])<1e-6);
+ assert(Math.abs(median(row)/1000-expected[i][0])<1e-6);
+});
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME});
+ try{
+  const page=await browser.newPage();
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(7000);
+  for(const shot of [7,8]){
+   await page.goto(preview('style.html?style=B&shot='+shot));
+   const svg=page.locator('#art svg');
+   assert.match(await svg.textContent(),shot===7?/0.2 m remaining/:/6.11×/);
+   await page.click('#play');
+   await page.waitForFunction(()=>Number(document.querySelector('#scrub').value)<900);
+  }
+  for(const width of [390,1440]){
+   await page.setViewportSize({width,height:900});
+   await page.goto(preview('index.html?cut=demo'));
+   await page.waitForFunction(()=>document.querySelector('video').duration===56);
+   assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+   await page.locator('video').evaluate(v=>v.play());
+   await page.waitForFunction(()=>document.querySelector('video').currentTime>.06);
+   for(const [i,t] of [.75,4.75,8.7,11.5,16.75,21.75,26.75,32.75,38.75,42.75,50.75].entries()){
+    await page.locator('nav button').nth(i).click();
+    await page.waitForFunction(t=>{const v=document.querySelector('video');return v.paused&&!v.seeking&&Math.abs(v.currentTime-t)<.02},t);
+   }
+   await page.click('#latest');
+   await page.waitForFunction(()=>document.querySelector('video').duration===24);
+   console.log(width,'PASS');
+  }
+  for(const time of [63.5,72.5]){
+   await page.goto(preview('index.html?cut=research&t='+time));
+   await page.waitForFunction(t=>{const v=document.querySelector('video');return v.duration===74&&!v.seeking&&Math.abs(v.currentTime-t)<.02},time);
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Palette, timing and evidence PASS');
+ }finally{await browser.close()}
+})();
