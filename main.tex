@@ -46,7 +46,6 @@
 \fill[maroon] (#1,{#2+.035}) rectangle ({#1+.09},{#2+.35});%
 \txt{#1+.23}{#2}{#3-.23}{\bfseries\color{ink}#4}%
 \draw[linegray,line width=.45pt] (#1,{#2+.53})--({#1+#3},{#2+.53});}
-\newcommand{\sidenote}[2]{\txt{0}{#1}{14.4}{\footnotesize\color{muted}#2}}
 \newcommand{\keynum}[1]{{\color{maroon}\bfseries\normalsize #1}}
 \newcommand{\academicblock}[6]{%
   \begin{scope}
@@ -67,13 +66,12 @@
 \begin{document}
 \begin{frame}[plain]
 \begin{tikzpicture}[remember picture,overlay]
-\node[text=maroon] at ([yshift=3.12cm]current page.center) {\resizebox{!}{1.02cm}{\zhlogo}};
-\node[font=\bfseries\fontsize{31}{34}\selectfont,text=maroon] at ([yshift=1.49cm]current page.center) {AMRNetSim};
-\node[text=ink,align=center,text width=13cm,font=\Large\bfseries] at ([yshift=.30cm]current page.center) {面向工业仓储移动机器人集群的\\[1mm]动态金属遮挡无线网络仿真器};
-\draw[maroon,line width=.65pt] ([xshift=-2cm,yshift=-.83cm]current page.center)--([xshift=2cm,yshift=-.83cm]current page.center);
-\node[align=center,text=ink,font=\large] at ([yshift=-1.55cm]current page.center) {孔正浩\qquad 524031910347};
-\node[align=center,text=muted] at ([yshift=-2.28cm]current page.center) {计算机网络（强化）课程项目答辩};
-\node[align=center,text=muted,font=\small] at ([yshift=-2.92cm]current page.center) {计算机学院（网络空间安全学院、密码学院）};
+\node[text=maroon] at ([yshift=3.30cm]current page.center) {\resizebox{!}{1.02cm}{\zhlogo}};
+\node[font=\bfseries\fontsize{43}{46}\selectfont,text=maroon] at ([yshift=1.81cm]current page.center) {AMRNetSim};
+\node[text=ink,align=center,text width=15cm,font=\bfseries\fontsize{20}{28}\selectfont] at ([yshift=.02cm]current page.center) {面向工业仓储移动机器人集群的\\动态金属遮挡无线网络仿真器};
+\draw[maroon,line width=.65pt] ([xshift=-4.2cm,yshift=-1.37cm]current page.center)--([xshift=4.2cm,yshift=-1.37cm]current page.center);
+\node[align=center,text=ink,font=\large] at ([yshift=-2.12cm]current page.center) {孔正浩\qquad 524031910347};
+\node[align=center,text=ink,font=\normalsize] at ([yshift=-3.12cm]current page.center) {计算机网络（强化）课程项目答辩};
 \end{tikzpicture}
 \end{frame}
 
@@ -85,7 +83,7 @@
 \foreach \x/\y in {1/1.15,5.5/1.15,1/3.88,5.5/3.88}{\fill[linegray] (\x,\y) rectangle ({\x+2.4},{\y+.55});\node[font=\scriptsize,muted] at ({\x+1.2},{\y+.275}) {金属货架};}
 \draw[teal,line width=1.2pt] (1,2.85)--(8,2.85);
 \robotglyph{1}{2.85}{baseblue}\robotglyph{8}{2.85}{baseblue}
-\node[below=2mm] at (1,2.85) {A};\node[below=2mm] at (8,2.85) {B};
+\node[below=3.5mm] at (1,2.85) {A};\node[below=3.5mm] at (8,2.85) {B};
 \robotglyph{4.5}{2.85}{maroon}
 \draw[maroon,dashed,-{Latex[length=2mm]},line width=.8pt] (4.5,3.85)--(4.5,1.95);
 \node[maroon,anchor=west] at (4.8,3.45) {移动机器人 C};
@@ -126,7 +124,7 @@
 \heading{7.65}{3.12}{6.2}{数据链路层抽象}
 \txt{.55}{3.88}{6.2}{距离衰减、金属遮挡、接收功率与 SINR}
 \txt{7.65}{3.88}{6.2}{载波感知、竞争退避、确认重传与半双工}
-\sidenote{4.94}{输出指标：PDR、时延、有效吞吐量、及时率、信息新鲜度及失败原因。}
+\txt{.55}{4.82}{13.30}{\textbf{评价指标}\quad PDR、时延、吞吐量、及时率与信息新鲜度，也可定位逐包失败原因。}
 \end{gridbody}
 \end{frame}
 
@@ -136,7 +134,7 @@
 \foreach \y/\co/\cy/\lab in {1.95/teal/1.20/无遮挡,3.95/maroon/3.95/有遮挡}{
 \draw[\co,line width=1.2pt] (.65,\y)--(7.8,\y);
 \robotglyph{.65}{\y}{baseblue}\robotglyph{7.8}{\y}{baseblue}
-\node[below=2mm] at (.65,\y) {A};\node[below=2mm] at (7.8,\y) {B};
+\node[below=3.5mm] at (.65,\y) {A};\node[below=3.5mm] at (7.8,\y) {B};
 \draw[fill=linegray!55,draw=muted] (4.0,\cy) circle(.40);
 \node[anchor=west,\co,font=\bfseries\small] at (4.65,{\y-.42}) {\lab};
 }
@@ -144,7 +142,7 @@
 \heading{8.95}{.15}{5.45}{接收功率模型（dBm）}
 \txt{8.95}{1.0}{5.45}{\large $P_r=P_t-L_d-L_s-L_m$}
 \txt{8.95}{2.30}{5.45}{\textbf{$L_d$}\quad 距离损耗\par\vspace{2mm}\textbf{$L_s$}\quad 静态障碍损耗\par\vspace{2mm}\textbf{$L_m$}\quad 移动障碍损耗}
-\sidenote{4.80}{累计材料模式还计算穿越障碍物的长度。衰减为可配置等效参数，未经实地标定。}
+\txt{0}{4.82}{14.4}{\textbf{遮挡模型：}二值模式设置固定附加损耗，累计材料模式按穿越长度计算损耗。}
 \end{gridbody}
 \end{frame}
 
@@ -198,7 +196,7 @@
 
 \draw[teal,line width=1.1pt] (.6,3.58)--(8.15,3.58);
 \robotglyph{.6}{3.58}{baseblue}\robotglyph{8.15}{3.58}{baseblue}
-\node[below=2mm] at (.6,3.58) {A};\node[below=2mm] at (8.15,3.58) {B};
+\node[below=3.5mm] at (.6,3.58) {A};\node[below=3.5mm] at (8.15,3.58) {B};
 \draw[fill=linegray!65,draw=muted,line width=.8pt] (4.2,1.84) circle(.69);
 \draw[muted,dashed] (1.1,2.53)--(7.6,2.53);
 \draw[teal,{Latex[length=2mm]}-{Latex[length=2mm]},line width=1pt] (4.2,2.53)--(4.2,3.58);
@@ -216,21 +214,21 @@
 \draw[fill=rose,draw=maroon,line width=.8pt] (4.32,2.76) circle(1.15);
 \draw[maroon,line width=1.1pt] (.65,2.76)--(8.15,2.76);
 \robotglyph{.65}{2.76}{baseblue}\robotglyph{8.15}{2.76}{baseblue}
-\node[below=2mm] at (.65,2.76) {A};\node[below=2mm] at (8.15,2.76) {B};
+\node[below=3.5mm] at (.65,2.76) {A};\node[below=3.5mm] at (8.15,2.76) {B};
 \fill[teal] (4.32,2.76) circle(.075);
 \node[teal,anchor=south east] at (4.2,2.69) {$q_\lambda$};
 \draw[teal,{Latex[length=2mm]}-{Latex[length=2mm]},line width=1pt] (4.32,2.87)--(4.32,3.86);
 \node[teal,anchor=west,font=\large] at (4.48,3.36) {$m$};
 \node[maroon,anchor=west] at (5.75,1.9) {阻挡物};
 
-\academicblock{9.25}{.15}{5.15}{4.65}{证书条件}{\textbf{内部见证点}\par $q_\lambda$ 位于通信线段与障碍物内\par\vspace{3mm}\textbf{保守内距}\par $m$ 限制见证点离开障碍物\par\vspace{3mm}\color{maroon}见证点仍在障碍物内，链路依然存在阻挡。}
-\sidenote{5.08}{静态障碍组与移动障碍组分别维护证书，避免相互失效。}
+\academicblock{9.25}{.15}{5.15}{4.65}{证书条件}{\textbf{内部见证点}\par $q_\lambda$ 位于通信线段与障碍物内\par\vspace{3mm}\textbf{保守内距}\par $m$ 为见证点内距下界\par\vspace{3mm}\color{maroon}见证点仍在障碍物内，链路依然存在阻挡。}
+
 \end{gridbody}
 \end{frame}
 
 \begin{frame}[t]{见证重验与精确回退}
 \begin{gridbody}
-\heading{0}{.15}{9.25}{按障碍组执行一次查询}
+\heading{0}{.15}{9.25}{静态、移动障碍组分别查询}
 \node[align=center,font=\bfseries] at (1.88,1.00) {查询端点对及障碍组};
 \node[align=center] at (1.88,2.08) {证书仍然有效？};
 \node[align=center] at (1.88,3.15) {旧阻挡见证可用？};
@@ -256,25 +254,29 @@
 \point{9.75}{.98}{4.65}{BVH}{空间筛选，跳过无关障碍}
 \point{9.75}{2.12}{4.65}{证书及见证}{利用时间连续性}
 \point{9.75}{3.26}{4.65}{安全回退}{无法证明时执行精确查询}
-\sidenote{4.91}{功率仍实时计算，累计材料损耗重新计算穿越长度。}
+\txt{0}{4.91}{14.4}{仅复用遮挡布尔结论。接收功率和累计材料损耗仍按当前几何计算。}
 \end{gridbody}
 \end{frame}
 
 \section{实验验证}
-\begin{frame}[t]{正确性：同一模型下的逐包结果一致}
+\begin{frame}[t]{优化后，已测通信结果保持一致}
 \begin{gridbody}
-\academicblock{0}{.15}{6.95}{3.95}{回归与主实验}{回归测试全部通过（\keynum{31/31}）。\par\vspace{4mm}200节点主实验完成\keynum{54/54}次运行。\par\vspace{4mm}\keynum{18/18}配对条件结果一致，逻辑计数与有序事件指纹均一致。}
-\academicblock{7.45}{.15}{6.95}{3.95}{同模型与调度规则}{\textbf{index：同 BVH 基线}\par 相同几何谓词与 BVH\par\vspace{2mm}\textbf{witness：核心算法}\par 增加保守证书与见证重验\par\vspace{2mm}\textbf{full：完整组合}\par 叠加其他优化}
-\sidenote{4.34}{200节点主实验：3类业务、3种方法、3个种子、2次重复。}
-\txt{0}{4.88}{14.4}{\textbf{结论：}在已测试的配对条件下，未观察到优化改变逐包结果。}
+\heading{0}{.15}{6.95}{对照方法}
+\point{0}{.92}{6.95}{index：同 BVH 基线}{相同几何谓词与空间索引}
+\point{0}{2.03}{6.95}{witness：核心算法}{增加时间证书与见证重验}
+\point{0}{3.14}{6.95}{full：完整优化}{在核心算法上叠加其他优化}
+\heading{7.45}{.15}{6.95}{一致性结果}
+\txt{7.45}{.92}{6.95}{\textbf{受控小场景}\par 逐包接收结果和发送调度一致。}
+\txt{7.45}{2.28}{6.95}{\textbf{200节点、三类业务}\par 逻辑计数、近邻需求及有序事件指纹一致。}
+\academicblock{0}{4.25}{14.4}{1.40}{结论}{加速来自减少重复计算，而非降低遮挡判定或网络模型的精度。}
 \end{gridbody}
 \end{frame}
 
-\begin{frame}[t]{ns-3 对照：共同域一致，竞争时延存在差异}
+\begin{frame}[t]{ns-3 对照：受控行为一致，竞争时延存在差异}
 \begin{gridbody}
-\heading{0}{.15}{5.4}{共同域验证}
-\txt{0}{1.02}{5.4}{传播功率：共同距离域\keynum{67/67}一致。}
-\txt{0}{2.23}{5.4}{高裕量孤立链路：\par 接收决定\keynum{360/360}一致。}
+\heading{0}{.15}{5.4}{共同模型与孤立链路}
+\point{0}{.95}{5.4}{传播功率}{共同距离域计算结果一致}
+\point{0}{2.13}{5.4}{高裕量孤立链路}{接收决定一致}
 \heading{5.85}{.15}{8.55}{隐藏终端同步可靠单播}
 \txt{5.85}{.90}{8.55}{\textbf{5 ms 内及时交付率}}
 \txt{5.85}{1.50}{2.6}{AMRNetSim}
@@ -285,90 +287,91 @@
 \txt{12.78}{2.17}{1.62}{99.20\%}
 \txt{5.85}{3.07}{8.55}{\textbf{成功包 P95 时延}}
 \txt{5.85}{3.67}{8.55}{AMRNetSim \keynum{11.53 ms}\qquad ns-3.41 3.23 ms}
-\sidenote{4.52}{该场景 PDR：98.65\% / 100.00\%。未证明完整 MAC 等价，不比较运行速度。}
-\sidenote{5.01}{ns-3 是外部行为参照，不能替代真实金属环境射频标定。}
+\txt{0}{4.76}{14.4}{\textbf{结论：}ns-3 是外部行为参照，部分行为一致并不代表完整 MAC 等价。}
 \end{gridbody}
 \end{frame}
 
 \begin{frame}[t]{核心算法的运行时间对比}
 \begin{gridbody}
-\heading{0}{.15}{9.25}{200节点核心耗时（s）}
-\node[anchor=north west] at (0,.90) {\begin{tikzpicture}
+\heading{0}{.15}{9.25}{200节点、5 s 仿真：核心耗时中位数（s）}
+\foreach \x/\co/\lab in {1.15/baseblue/同 BVH 基线,4.04/teal/核心算法,6.61/maroon/完整组合}{\fill[\co] (\x,1.04) rectangle ({\x+.23},1.27);\node[anchor=west,font=\scriptsize,text=ink] at ({\x+.30},1.15) {\lab};}
+\node[anchor=north west] at (0,1.32) {\begin{tikzpicture}
 \begin{axis}[width=9.05cm,height=4.1cm,ybar,bar width=13pt,symbolic x coords={广播,近邻单播,可靠近邻单播},xtick=data,
 ymin=0,ymax=10,ytick={0,2,4,6,8,10},ymajorgrids,grid style={linegray!55},axis line style={muted},tick style={muted},tick label style={font=\footnotesize,text=ink},legend style={font=\scriptsize,at={(.5,1.02)},anchor=south,legend columns=3,draw=none,text=ink},enlarge x limits=.18]
 \addplot[fill=baseblue,draw=none] coordinates {(广播,.884)(近邻单播,4.202)(可靠近邻单播,8.783)};
 \addplot[fill=teal,draw=none] coordinates {(广播,.533)(近邻单播,1.314)(可靠近邻单播,2.830)};
 \addplot[fill=maroon,draw=none] coordinates {(广播,.318)(近邻单播,.696)(可靠近邻单播,1.435)};
-\legend{同 BVH 基线,核心算法,完整组合}
+
 \end{axis}\end{tikzpicture}};
 
 \heading{9.75}{.15}{4.65}{可靠近邻单播}
 \txt{9.75}{1.01}{4.65}{核心算法相对同 BVH 基线的配对中位加速比为\keynum{3.09倍}。}
 \txt{9.75}{2.43}{4.65}{完整优化组合的配对中位加速比为\keynum{6.11倍}。}
-\txt{9.75}{3.85}{4.65}{\footnotesize 核心耗时（s）：\par 8.783 / 2.830 / 1.435}
-\sidenote{4.92}{4 Hz、256 B、5 s 模拟，3种子×2重复。柱高为核心耗时中位数，倍率为配对比值中位数。}
+\txt{9.75}{3.85}{4.65}{\textbf{核心耗时（s）}\par 8.78、2.83、1.44}
+\txt{0}{5.02}{9.25}{4 Hz、256 B 周期业务，同一仿真器内比较。}
 \end{gridbody}
 \end{frame}
 
-\begin{frame}[t]{规模边界：二值模式验证至 500 节点}
+\begin{frame}[t]{规模边界：二值模式支持已测 500 节点负载}
 \begin{gridbody}
-\heading{0}{.15}{14.4}{独立 CI：完整优化配置，可靠近邻单播，5 s 模拟}
+\heading{0}{.15}{14.4}{独立 CI，可靠近邻单播，模拟 5 s，单次预算 30 s / 256 MiB}
 \txt{.18}{1.08}{3.7}{\textbf{损耗模式}}
 \txt{4.14}{1.08}{4.5}{\textbf{200节点}}
 \txt{9.25}{1.08}{5.0}{\textbf{500节点}}
 \draw[muted,line width=.6pt] (0,1.67)--(14.4,1.67);
 \txt{.18}{1.92}{3.7}{二值损耗}
-\txt{4.14}{1.92}{4.5}{6/6 完成，2.24 s}
-\txt{9.25}{1.92}{5.0}{6/6 完成，16.05 s}
+\txt{4.14}{1.92}{4.5}{2.24 s（完成）}
+\txt{9.25}{1.92}{5.0}{\keynum{16.05 s}（完成）}
 \draw[linegray] (0,2.65)--(14.4,2.65);
 \txt{.18}{2.92}{3.7}{累计材料损耗}
-\txt{4.14}{2.92}{4.5}{6/6 完成，11.21 s}
-\txt{9.25}{2.92}{5.0}{\keynum{0/3 完成}，超时}
+\txt{4.14}{2.92}{4.5}{11.21 s（完成）}
+\txt{9.25}{2.92}{5.0}{\keynum{超出 30 s 预算}}
 \draw[muted,line width=.6pt] (0,3.63)--(14.4,3.63);
-\txt{0}{4.02}{14.4}{二值模式下\keynum{500节点}完成仿真，但尚不满足实时运行。累计材料模式仍是瓶颈。}
-\sidenote{4.81}{耗时为核心耗时中位数。单次预算30 s / 256 MiB；不同CI块使用不同主机，不作跨机速度比较。}
+\txt{0}{3.98}{14.4}{500节点二值模式尚非实时，近邻 PDR 为\keynum{96.92\%}，300 ms 及时率为\keynum{82.83\%}。}
+\txt{0}{4.83}{14.4}{表中为核心耗时中位数。不同模式的测试主机不同，不比较跨主机速度。}
 \end{gridbody}
 \end{frame}
 
 \section{应用与总结}
-\begin{frame}[t]{应用：状态更新时序会改变网络表现}
+\begin{frame}[t]{应用：错峰更新可缓解共享信道竞争}
 \begin{gridbody}
 \heading{0}{.15}{8.95}{12节点移动仓库：全场景 PDR（\%）}
-\node[anchor=north west] at (0,.88) {\begin{tikzpicture}
+\foreach \x/\co/\lab in {2.45/baseblue/legacy,4.74/maroon/可选 DCF}{\fill[\co] (\x,1.04) rectangle ({\x+.23},1.27);\node[anchor=west,font=\scriptsize,text=ink] at ({\x+.30},1.15) {\lab};}
+\node[anchor=north west] at (0,1.32) {\begin{tikzpicture}
 \begin{axis}[width=8.85cm,height=3.8cm,ybar,bar width=12pt,symbolic x coords={4Hz错峰,4Hz同步,20Hz错峰,20Hz同步},xtick=data,
 ymin=0,ymax=112,ytick={0,25,50,75,100},ymajorgrids,grid style={linegray!55},axis line style={muted},tick label style={font=\scriptsize,text=ink},legend style={font=\scriptsize,at={(.5,1.02)},anchor=south,legend columns=2,draw=none,text=ink},enlarge x limits=.16]
 \addplot[fill=baseblue,draw=none] coordinates {(4Hz错峰,97.4)(4Hz同步,57.09)(20Hz错峰,96.38)(20Hz同步,56.10)};
 \addplot[fill=maroon,draw=none] coordinates {(4Hz错峰,97.4)(4Hz同步,0)(20Hz错峰,96.62)(20Hz同步,0)};
-\legend{legacy,可选 DCF}
+
 \end{axis}\end{tikzpicture}};
 \heading{9.40}{.15}{5.0}{业务更新时序示意}
 \txt{9.40}{.87}{5.0}{\textbf{错峰：}分散发送时刻}
 \foreach \y/\x in {1.52/9.75,1.92/10.75,2.32/11.75}{\draw[linegray] (9.45,\y)--(14.15,\y);\fill[teal] (\x,{\y-.12}) rectangle ({\x+.68},{\y+.12});}
-\txt{9.40}{2.80}{5.0}{\textbf{同步：}同时产生业务}
+\txt{9.40}{2.80}{5.0}{\textbf{完美同步（压力测试）}}
 \foreach \y in {3.47,3.87,4.27}{\draw[linegray] (9.45,\y)--(14.15,\y);\fill[maroon] (10.55,{\y-.12}) rectangle (11.23,{\y+.12});}
 \draw[maroon,dashed] (10.55,3.29)--(10.55,4.43);
 
-\txt{9.40}{4.50}{5.0}{同步时 DCF 的 PDR 为\keynum{0\%}。}
-\sidenote{5.18}{每设置10个种子均值。完美同步是特意设计的压力条件，并非实际仓库失联预测。}
+\txt{9.40}{4.51}{5.0}{可选 DCF 的 PDR 降至\keynum{0\%}，非实际失联预测。}
+\txt{0}{4.85}{8.95}{错峰 PDR 约\keynum{97\%}，20 Hz 较 4 Hz 的信息新鲜度由 79.00\% 提升至 83.31\%。}
 \end{gridbody}
 \end{frame}
 
 \begin{frame}[t]{现场演示：场景配置、运行与回放}
 \begin{gridbody}
-\heading{0}{.15}{8.2}{仓库模拟场景}
+\heading{0}{.15}{8.2}{仓库场景示意（30 m $\times$ 20 m）}
 \fill[pale] (1.25,.80) rectangle (6.85,4.53);
 \draw[linegray] (1.25,.80) rectangle (6.85,4.53);
 \foreach \x in {4,18}{\foreach \ya/\yb in {4/6,10/12,15.5/16.5}{\fill[linegray!90] ({1.25+.1867*\x},{.80+.1867*(20-\ya)}) rectangle ({1.25+.1867*(\x+8)},{.80+.1867*(20-\yb)});}}
 \fill[linegray] (1.343,3.32)--(1.53,3.51)--(1.717,3.32)--(1.53,3.13)--cycle;
 \fill[linegray] ({1.25+.1867*28.5},{.80+.1867*10}) circle (.13);
 \foreach \x in {3,12,21}{\foreach \y in {2,8,14,18}{\draw[fill=baseblue,draw=white,line width=.6pt] ({1.25+.1867*\x},{.80+.1867*(20-\y)}) circle (.105);}}
-\txt{1.25}{4.62}{7.4}{\footnotesize\color{muted}30 m × 20 m；蓝色：12个机器人，灰色：障碍物。}
+\fill[baseblue] (1.34,4.93) circle(.095);\txt{1.56}{4.76}{3.3}{12个机器人}\fill[linegray] (4.48,4.83) rectangle (4.74,5.03);\txt{4.91}{4.76}{2.7}{障碍物}
 
 \heading{8.7}{.15}{5.7}{现场操作}
 \point{8.7}{.99}{5.7}{1. 配置场景}{轨迹、材料损耗与业务频率}
 \point{8.7}{2.20}{5.7}{2. 运行仿真}{同一输入运行基线与优化算法}
 \point{8.7}{3.41}{5.7}{3. 查看结果}{链路回放、失败分类、PDR 与耗时}
-\sidenote{5.21}{左图按实际场景文件绘制，不是软件截图。}
+
 \end{gridbody}
 \end{frame}
 
@@ -380,18 +383,19 @@ ymin=0,ymax=112,ytick={0,25,50,75,100},ymajorgrids,grid style={linegray!55},axis
 \txt{3.28}{1.02}{11.12}{独立 C++ 仿真核心，支持动态遮挡、MAC、周期业务与逐包诊断。}
 \txt{.18}{1.94}{3.1}{\color{maroon}\bfseries 核心算法}
 \txt{3.28}{1.94}{11.12}{时间证书与见证重验：同 BVH 基线下可靠近邻单播核心加速\keynum{3.09倍}。}
-\txt{.18}{2.86}{3.1}{\color{maroon}\bfseries 验证与规模}
-\txt{3.28}{2.86}{11.12}{内部逐包一致性、受控 ns-3 对照，二值模式验证至\keynum{500节点}。}
-\academicblock{0}{3.97}{14.4}{1.63}{研究局限}{二维单跳、等效传播模型未实测标定；累计材料模式500节点可靠单播测试超时。}
+\txt{.18}{2.86}{3.1}{\color{maroon}\bfseries 应用与规模}
+\txt{3.28}{2.86}{11.12}{支持通信布局与更新策略对比，二值模式完成已测\keynum{500节点}负载。}
+\academicblock{0}{3.97}{14.4}{1.63}{研究局限}{二维单跳模型，未进行真实射频环境标定。累计材料模式500节点可靠单播超时。}
 \end{gridbody}
 \end{frame}
 
 \begin{frame}[plain]
 \begin{tikzpicture}[remember picture,overlay]
-\node[text=maroon] at ([yshift=1.85cm]current page.center) {\resizebox{!}{1.15cm}{\zhlogo}};
-\node[font=\huge\bfseries,text=maroon] at ([yshift=.3cm]current page.center) {感谢聆听};
-\node[font=\Large,text=ink] at ([yshift=-.65cm]current page.center) {敬请各位老师批评指正};
-\node[text=muted] at ([yshift=-2.35cm]current page.center) {AMRNetSim\qquad 孔正浩};
+\node[text=maroon] at ([yshift=3.15cm]current page.center) {\resizebox{!}{1.10cm}{\zhlogo}};
+\node[font=\bfseries\fontsize{41}{46}\selectfont,text=maroon] at ([yshift=1.20cm]current page.center) {感谢聆听};
+\node[font=\fontsize{18}{24}\selectfont,text=ink] at ([yshift=-.36cm]current page.center) {敬请各位老师批评指正};
+\draw[maroon,line width=.65pt] ([xshift=-4.2cm,yshift=-1.72cm]current page.center)--([xshift=4.2cm,yshift=-1.72cm]current page.center);
+\node[text=ink,font=\large] at ([yshift=-2.74cm]current page.center) {AMRNetSim\qquad 孔正浩};
 \end{tikzpicture}
 \end{frame}
 \end{document}
