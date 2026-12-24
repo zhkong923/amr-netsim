@@ -40,7 +40,7 @@
 \author[孔正浩]{孔正浩\quad 524031910347}
 \date{计算机网络（强化）课程项目答辩}
 % Fixed grid. Coordinates in cm, origin at body top left, y points down.
-\newenvironment{gridbody}{\par\vspace*{.32cm}\noindent\begin{tikzpicture}[x=1cm,y=-1cm,font=\small,inner sep=0pt,outer sep=0pt]\path[use as bounding box] (0,0) rectangle (14.4,5.65);}{\end{tikzpicture}}
+\newenvironment{gridbody}{\par\vspace*{.24cm}\noindent\begin{tikzpicture}[x=1cm,y=-1.10cm,font=\small,inner sep=0pt,outer sep=0pt]\path[use as bounding box] (0,0) rectangle (14.4,5.65);}{\end{tikzpicture}}
 \newcommand{\txt}[4]{\pgfmathsetlengthmacro{\textw}{(#3)*1cm}\node[anchor=north west,text width=\textw,align=left] at (#1,#2) {#4};}
 \newcommand{\heading}[4]{%
 \fill[maroon] (#1,{#2+.035}) rectangle ({#1+.09},{#2+.35});%
@@ -66,12 +66,12 @@
 \begin{document}
 \begin{frame}[plain]
 \begin{tikzpicture}[remember picture,overlay]
-\node[text=maroon] at ([yshift=3.30cm]current page.center) {\resizebox{!}{1.02cm}{\zhlogo}};
-\node[font=\bfseries\fontsize{43}{46}\selectfont,text=maroon] at ([yshift=1.81cm]current page.center) {AMRNetSim};
-\node[text=ink,align=center,text width=15cm,font=\bfseries\fontsize{20}{28}\selectfont] at ([yshift=.02cm]current page.center) {面向工业仓储移动机器人集群的\\动态金属遮挡无线网络仿真器};
-\draw[maroon,line width=.65pt] ([xshift=-4.2cm,yshift=-1.37cm]current page.center)--([xshift=4.2cm,yshift=-1.37cm]current page.center);
-\node[align=center,text=ink,font=\large] at ([yshift=-2.12cm]current page.center) {孔正浩\qquad 524031910347};
-\node[align=center,text=ink,font=\normalsize] at ([yshift=-3.12cm]current page.center) {计算机网络（强化）课程项目答辩};
+\node[text=maroon] at ([yshift=3.53cm]current page.center) {\resizebox{!}{1.02cm}{\zhlogo}};
+\node[font=\bfseries\fontsize{43}{46}\selectfont,text=maroon] at ([yshift=1.85cm]current page.center) {AMRNetSim};
+\node[text=ink,align=center,text width=15cm,font=\bfseries\fontsize{20}{28}\selectfont] at ([yshift=-.15cm]current page.center) {面向工业仓储移动机器人集群的\\动态金属遮挡无线网络仿真器};
+\draw[maroon,line width=.65pt] ([xshift=-4.2cm,yshift=-1.55cm]current page.center)--([xshift=4.2cm,yshift=-1.55cm]current page.center);
+\node[align=center,text=ink,font=\large] at ([yshift=-2.40cm]current page.center) {孔正浩\qquad 524031910347};
+\node[align=center,text=ink,font=\normalsize] at ([yshift=-3.48cm]current page.center) {计算机网络（强化）课程项目答辩};
 \end{tikzpicture}
 \end{frame}
 
@@ -100,10 +100,10 @@
 
 \begin{frame}[t]{项目定位：专用网络仿真器}
 \begin{gridbody}
-\academicblock{0}{.15}{6.95}{3.35}{ns-3：通用网络仿真器}{\textbf{仿真范围}\par 广泛的网络拓扑、协议与信道模型\par\vspace{3mm}\textbf{本项目中的作用}\par 验证共同传播模型及受控通信行为}
-\academicblock{7.45}{.15}{6.95}{3.35}{AMRNetSim：专用网络仿真器}{\textbf{应用场景}\par 二维运动、单跳网络、动态金属遮挡\par\vspace{3mm}\textbf{研究重点}\par 几何查询加速、结果一致性与容量}
-\heading{0}{3.84}{14.4}{研究边界}
-\txt{0}{4.53}{14.4}{独立 C++ 实现，不依赖 ns-3；聚焦物理层与链路层抽象，未实现完整 Wi-Fi 协议栈。}
+\academicblock{0}{.15}{6.95}{3.50}{ns-3：通用网络仿真器}{\textbf{仿真范围}\par 广泛的网络拓扑、协议与信道模型\par\vspace{3mm}\textbf{本项目中的作用}\par 验证共同传播模型及受控通信行为}
+\academicblock{7.45}{.15}{6.95}{3.50}{AMRNetSim：专用网络仿真器}{\textbf{应用场景}\par 二维运动、单跳网络、动态金属遮挡\par\vspace{3mm}\textbf{研究重点}\par 几何查询加速、结果一致性与容量}
+\heading{0}{4.02}{14.4}{研究边界}
+\txt{0}{4.80}{14.4}{独立 C++ 实现，不依赖 ns-3；聚焦物理层与链路层抽象，未实现完整 Wi-Fi 协议栈。}
 \end{gridbody}
 \end{frame}
 
@@ -203,7 +203,7 @@
 \node[anchor=west,teal,font=\large] at (4.36,3.04) {$m$};
 \node[anchor=west,muted] at (5.05,1.84) {障碍物};
 
-\academicblock{9.25}{.15}{5.15}{4.65}{证书条件}{\textbf{几何余量}\par $m$ 是分离间隙的保守下界\par\vspace{3mm}\textbf{速度上界}\par 限制链路与障碍的相对位移\par\vspace{3mm}\color{maroon}相对位移不跨越间隙，原来的无遮挡结论保持成立。}
+\academicblock{9.25}{.15}{5.15}{5.05}{证书条件}{\textbf{几何余量}\par $m$ 是分离间隙的保守下界\par\vspace{4mm}\textbf{速度上界}\par 限制链路与障碍的相对位移\par\vspace{4mm}\color{maroon}相对位移不跨越间隙，原来的无遮挡结论保持成立。}
 \end{gridbody}
 \end{frame}
 
@@ -221,7 +221,7 @@
 \node[teal,anchor=west,font=\large] at (4.48,3.36) {$m$};
 \node[maroon,anchor=west] at (5.75,1.9) {阻挡物};
 
-\academicblock{9.25}{.15}{5.15}{4.65}{证书条件}{\textbf{内部见证点}\par $q_\lambda$ 位于通信线段与障碍物内\par\vspace{3mm}\textbf{保守内距}\par $m$ 为见证点内距下界\par\vspace{3mm}\color{maroon}见证点仍在障碍物内，链路依然存在阻挡。}
+\academicblock{9.25}{.15}{5.15}{5.05}{证书条件}{\textbf{内部见证点}\par $q_\lambda$ 位于通信线段与障碍物内\par\vspace{4mm}\textbf{保守内距}\par $m$ 为见证点内距下界\par\vspace{4mm}\color{maroon}见证点仍在障碍物内，链路依然存在阻挡。}
 
 \end{gridbody}
 \end{frame}
@@ -356,7 +356,7 @@ ymin=0,ymax=112,ytick={0,25,50,75,100},ymajorgrids,grid style={linegray!55},axis
 \end{gridbody}
 \end{frame}
 
-\begin{frame}[t]{现场演示：场景配置、运行与回放}
+\begin{frame}[t]{可视化仿真平台}
 \begin{gridbody}
 \heading{0}{.15}{8.2}{仓库场景示意（30 m $\times$ 20 m）}
 \fill[pale] (1.25,.80) rectangle (6.85,4.53);
@@ -367,10 +367,10 @@ ymin=0,ymax=112,ytick={0,25,50,75,100},ymajorgrids,grid style={linegray!55},axis
 \foreach \x in {3,12,21}{\foreach \y in {2,8,14,18}{\draw[fill=baseblue,draw=white,line width=.6pt] ({1.25+.1867*\x},{.80+.1867*(20-\y)}) circle (.105);}}
 \fill[baseblue] (1.34,4.93) circle(.095);\txt{1.56}{4.76}{3.3}{12个机器人}\fill[linegray] (4.48,4.83) rectangle (4.74,5.03);\txt{4.91}{4.76}{2.7}{障碍物}
 
-\heading{8.7}{.15}{5.7}{现场操作}
-\point{8.7}{.99}{5.7}{1. 配置场景}{轨迹、材料损耗与业务频率}
-\point{8.7}{2.20}{5.7}{2. 运行仿真}{同一输入运行基线与优化算法}
-\point{8.7}{3.41}{5.7}{3. 查看结果}{链路回放、失败分类、PDR 与耗时}
+\heading{8.7}{.15}{5.7}{浏览器工作台}
+\point{8.7}{1.00}{5.7}{交互式场景编辑}{配置机器人、货架及通信参数}
+\point{8.7}{2.45}{5.7}{仿真与策略对比}{同场景运行基线与优化算法}
+\point{8.7}{3.90}{5.7}{通信回放与诊断}{回放逐包链路并诊断失败原因}
 
 \end{gridbody}
 \end{frame}
@@ -391,11 +391,11 @@ ymin=0,ymax=112,ytick={0,25,50,75,100},ymajorgrids,grid style={linegray!55},axis
 
 \begin{frame}[plain]
 \begin{tikzpicture}[remember picture,overlay]
-\node[text=maroon] at ([yshift=3.15cm]current page.center) {\resizebox{!}{1.10cm}{\zhlogo}};
-\node[font=\bfseries\fontsize{41}{46}\selectfont,text=maroon] at ([yshift=1.20cm]current page.center) {感谢聆听};
-\node[font=\fontsize{18}{24}\selectfont,text=ink] at ([yshift=-.36cm]current page.center) {敬请各位老师批评指正};
-\draw[maroon,line width=.65pt] ([xshift=-4.2cm,yshift=-1.72cm]current page.center)--([xshift=4.2cm,yshift=-1.72cm]current page.center);
-\node[text=ink,font=\large] at ([yshift=-2.74cm]current page.center) {AMRNetSim\qquad 孔正浩};
+\node[text=maroon] at ([yshift=3.44cm]current page.center) {\resizebox{!}{1.10cm}{\zhlogo}};
+\node[font=\bfseries\fontsize{41}{46}\selectfont,text=maroon] at ([yshift=1.32cm]current page.center) {感谢聆听};
+\node[font=\fontsize{18}{24}\selectfont,text=ink] at ([yshift=-.45cm]current page.center) {敬请各位老师批评指正};
+\draw[maroon,line width=.65pt] ([xshift=-4.2cm,yshift=-1.95cm]current page.center)--([xshift=4.2cm,yshift=-1.95cm]current page.center);
+\node[text=ink,font=\large] at ([yshift=-3.25cm]current page.center) {AMRNetSim\qquad 孔正浩};
 \end{tikzpicture}
 \end{frame}
 \end{document}
