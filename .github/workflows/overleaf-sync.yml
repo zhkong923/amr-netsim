@@ -81,42 +81,6 @@ jobs:
           elif git merge-base --is-ancestor "$g" "$o"; then
             echo "Fast-forwarding GitHub."
             gh_git push github "$o:refs/heads/paper"
-          elif [ "$g" = "e7e9070377def4f12d46f65f40a48e750024a46c" ] && [ "$o" = "24e8a745d5e7740fa7b69c55eb3474c656137e99" ]; then
-            # One-time reconciliation authorized for the known student-number edit.
-            # Never print the other side's document contents or execute them.
-            base=bc773d71270398e9c94a76278f2f84b0efbd54c2
-            test "$(git merge-base "$g" "$o")" = "$base"
-            test "$(git rev-parse "$o^")" = "$base"
-            test "$(git diff --name-only "$base" "$o")" = main.tex
-            git show "$base:main.tex" > "$work/base.tex"
-            git show "$o:main.tex" > "$work/overleaf.tex"
-            git show "$g:main.tex" > "$work/github.tex"
-            python3 - "$work" <<'PY'
-          import re, sys
-          from pathlib import Path
-          root = Path(sys.argv[1])
-          base, ol, gh = [(root / name).read_text(encoding='utf-8').splitlines(keepends=True)
-                          for name in ('base.tex', 'overleaf.tex', 'github.tex')]
-          pattern = re.compile(r'^\s*学号：\s*&')
-          def student(lines):
-              matches = [i for i, line in enumerate(lines) if pattern.match(line)]
-              if len(matches) != 1:
-                  raise SystemExit("Unexpected student field; no writes")
-              return matches[0]
-          i, j, k = map(student, (base, ol, gh))
-          if i != j or base[:i] + base[i+1:] != ol[:j] + ol[j+1:]:
-              raise SystemExit("Additional Overleaf changes found; no writes")
-          number = re.findall(r'\b[0-9]{12}\b', gh[k])
-          if len(number) != 1 or re.findall(r'\b[0-9]{12}\b', ol[j]) != number:
-              raise SystemExit("Student fields do not match; no writes")
-          print("Verified: Overleaf edited only the authorized student-number line.")
-          PY
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            merged=$(git commit-tree "$g^{tree}" -p "$g" -p "$o" -m "docs: reconcile cover edit and revised report")
-            echo "Reconciling confirmed histories without force push."
-            ol_git push overleaf "$merged:refs/heads/main"
-            gh_git push github "$merged:refs/heads/paper"
           else
             echo "::error::Paper histories diverged. No writes performed. Reconcile manually."
             exit 1
