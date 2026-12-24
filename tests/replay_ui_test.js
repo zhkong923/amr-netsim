@@ -38,6 +38,15 @@ if(data.ack_enabled || data.neighbor) {
 }
 assert.equal($("nodes").textContent,data.robots.length.toLocaleString("en-US"));
 assert.equal($("resolved").textContent,"0");
+// The final outcome distribution stays independent of playback and filter state.
+const distribution=$("outcome-list").children;
+assert.equal(distribution.length,5);
+for(let i=0;i<5;i++){
+ const n=data.events.filter(e=>e[6]===i).length;
+ assert.equal(distribution[i].children[2].textContent,n.toLocaleString("en-US"));
+ assert.equal(distribution[i].children[1].children[0].style.width,(data.events.length?100*n/data.events.length:0)+"%");
+}
+
 const loss=data.events.find(e=>e[6]!==0);
 if(loss){
  $("first-loss").onclick();flush();
