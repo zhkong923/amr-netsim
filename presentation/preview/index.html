@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMRNetSim · 90 秒分镜审阅</title>
+<style>
+*{box-sizing:border-box}
+body{background:#081520;color:#eaf4ff;font:16px system-ui,sans-serif;margin:auto;max-width:1500px;padding:2vw}
+header,footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:23px;margin:0 auto 0 0}
+a,output{color:#52edca}output{font:18px monospace}
+main{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:18px;margin:20px 0}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+nav{display:grid;gap:6px}
+button{border:1px solid #284359;background:#112536;color:#eaf4ff;border-radius:6px;font:inherit;text-align:left;padding:8px 12px;cursor:pointer}
+button:hover,button[aria-current=true]{color:#52edca;border-color:currentColor}
+time{font:15px monospace;margin-right:12px}
+footer,p{color:#abc1d1}p{line-height:1.6}
+@media(max-width:900px){main{display:block}nav{grid-template-columns:1fr 1fr;margin-top:12px}button{font-size:14px;padding:6px}}
+</style>
+<header><h1>AMRNetSim · 分镜审阅</h1><output id="clock">00:00.00</output><button id="copy">复制反馈时间点</button><a href="AMRNetSim.mp4" download>保存 MP4</a></header>
+<main><video controls muted playsinline preload="auto" poster="frames/5.png" src="AMRNetSim.mp4"></video><nav aria-label="跳转分镜"></nav></main>
+<footer><span id="hint">点击章节跳转并暂停。按左右方向键逐帧查看，空格播放或暂停。</span></footer>
+<p>英文无声版 · 1920 × 1080 · 24 fps · 90 秒。若浏览器不支持 H.264，可直接用系统播放器打开同目录 MP4。<a id="still" href="frames/5.png">查看本章静帧</a></p>
+<script>
+const video=document.querySelector("video"),nav=document.querySelector("nav");
+const chapters=[[0,"仓库场景",5],[8,"动态遮挡",14],[22,"证书有效期",30],[33,"见证重验",42],[44,"逐包一致性",52],[54,"性能对照",64],[67,"规模边界",76],[78,"ns-3 对照",87]];
+const pad=n=>String(n).padStart(2,"0");
+const stamp=t=>pad(Math.floor(t/60))+":"+pad(Math.floor(t%60));
+let current=0;
+function draw(){
+ const t=video.currentTime;
+ current=chapters.filter(([s])=>s<=t).length-1;
+ document.querySelector("#clock").textContent=stamp(t)+"."+pad(Math.floor(t*100)%100);
+ [...nav.children].forEach((b,i)=>b.setAttribute("aria-current",i===current));
+ document.querySelector("#still").href="frames/"+chapters[current][2]+".png";
+}
+function seek(t){video.pause();video.currentTime=Math.max(0,Math.min(90,t));draw()}
+for(const [t,label] of chapters){
+ const b=document.createElement("button");
+ b.innerHTML="<time>"+stamp(t)+"</time>"+label;
+ b.onclick=()=>{seek(t);b.blur()};nav.append(b);
+}
+video.ontimeupdate=draw;video.onseeked=draw;draw();
+document.onkeydown=e=>{
+ if(e.target===video||e.target.tagName==="BUTTON"||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(!["ArrowLeft","ArrowRight"," "].includes(e.key))return;
+ e.preventDefault();
+ if(e.key===" ")video.paused?video.play():video.pause();
+ else seek((Math.round(video.currentTime*24)+(e.key==="ArrowRight"?1:-1))/24);
+};
+document.querySelector("#copy").onclick=async()=>{
+ video.pause();draw();
+ const text=document.querySelector("#clock").textContent+" · "+chapters[current][1];
+ const hint=document.querySelector("#hint");
+ hint.textContent="反馈时间点 "+text;
+ try{await navigator.clipboard.writeText(text);hint.textContent="已复制 "+text}
+ catch{hint.textContent="请手动复制 "+text}
+};
+</script>
+</html>

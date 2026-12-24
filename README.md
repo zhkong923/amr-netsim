@@ -4,7 +4,7 @@
 
 **v2.0 候选版** · 孔正浩 · 计算机网络课程设计 · 作者电脑性能已归档，[服务器 Chromium 验收通过](docs/workbench-rc/README.md)，作者电脑浏览器验收与彩排待完成。
 
-[技术报告](docs/final-report.md) · [演示与离线备用](docs/demo.md) · [实验数据索引](docs/final-evidence.md) · [本机验收](docs/final-local-acceptance.md)
+[技术报告](docs/final-report.md) · [90 秒英文动画与分镜](presentation/README.md) · [演示与离线备用](docs/demo.md) · [实验数据索引](docs/final-evidence.md) · [本机验收](docs/final-local-acceptance.md)
 
 ## 本地运行
 

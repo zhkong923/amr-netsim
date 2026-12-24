@@ -1,0 +1,19 @@
+{
+  "name": "amr-film",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "data": "python3 evidence.py",
+    "studio": "remotion studio src/index.jsx",
+    "render": "remotion render src/index.jsx AMRNetSim out/AMRNetSim.mp4 --concurrency=6 --crf=17 --muted",
+    "stills": "node stills.cjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@remotion/cli": "4.0.551",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "remotion": "4.0.551"
+  }
+}
