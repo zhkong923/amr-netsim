@@ -30,11 +30,11 @@ art.times.forEach((row,i)=>{
   for(const width of [390,1440]){
    await page.setViewportSize({width,height:900});
    await page.goto(preview('index.html?cut=demo'));
-   await page.waitForFunction(()=>document.querySelector('video').duration===56);
+   await page.waitForFunction(()=>document.querySelector('video').duration===54);
    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
    await page.locator('video').evaluate(v=>v.play());
    await page.waitForFunction(()=>document.querySelector('video').currentTime>.06);
-   for(const [i,t] of [.75,4.75,8.7,11.5,16.75,21.75,26.75,32.75,38.75,42.75,50.75].entries()){
+   for(const [i,t] of [.75,4.75,8.3,11.7,13.75,18.75,24.75,30.75,36.75,42.75,46.75,50.75].entries()){
     await page.locator('nav button').nth(i).click();
     await page.waitForFunction(t=>{const v=document.querySelector('video');return v.paused&&!v.seeking&&Math.abs(v.currentTime-t)<.02},t);
    }
