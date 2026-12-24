@@ -18,7 +18,8 @@ function World({t,sim}){
  function project(x,h,z){
   z+=2*lift;
   const depth=x*s+z*c;
-  const k=pixels*distance/(distance-depth*forward-h*up);
+  // Settle into an orthographic plan so roof and wheelbase share one centre.
+  const k=pixels*distance/(distance-(depth*forward+h*up)*(1-plan));
   return [mix(337,480,lift)+(x*c-z*s)*k,
    mix(217,270,lift)+(depth*up+(1.01*forward-h*forward))*k];
  }
@@ -39,6 +40,7 @@ function World({t,sim}){
   const main=id===2, w=mix(.89,.73,lift),d=mix(.76,.64,lift);
   const color=main?'#e54522':'#c3cdd6';
   const [cx,cy]=project(x,0,z);
+  const [roofX,roofY]=project(x,1.025,z);
   return <g>
    <ellipse cx={cx} cy={cy+2} rx={mix(main?88:46,35,lift)} ry={mix(9,26,lift)} fill="url(#shadow)"/>
    {box(x,z,w*.92,d*.95,0,.09,ink,ink,ink)}
@@ -53,7 +55,7 @@ function World({t,sim}){
     {box(x,z+d/2,.15,.02,.12,.175,'#738596','#738596','#738596')}
     {box(x,z,.03,.03,1.025,1.11,red,ink,ink)}
    </g>
-   <text x={cx} y={project(x,1.03,z)[1]+6} fill={main?'white':ink} fontFamily={mono} fontSize="17" textAnchor="middle" opacity={plan}>0{id}</text>
+   <text x={roofX} y={roofY+6} fill={main?'white':ink} fontFamily={mono} fontSize="17" textAnchor="middle" opacity={plan}>0{id}</text>
   </g>;
  }
  const mover=2-4*cut(sim,1,3);

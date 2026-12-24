@@ -333,7 +333,7 @@ function OpeningCut(){
  const t=useSeconds(),leave=ease(t,23.07,.93);
  return <AbsoluteFill style={{opacity:1-leave,transform:`translateY(${-12*leave}px)`}}>
  <OffthreadVideo muted src={media('Outline.mp4')} style={fill}/>
- <Location t={t} label="WAREHOUSE AUTOMATION" start={1.02} end={3.55}/>
+ <Location t={t} label="WAREHOUSE AUTOMATION" start={1.72} end={3.81}/>
  </AbsoluteFill>;
 }
 function Presentation(){

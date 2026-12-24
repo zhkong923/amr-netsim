@@ -19,10 +19,12 @@ function Waves({x,y,t,color}){
 }
 // The drawing and the first moving image share the same source frame.
 function Footage(){
- const f=useCurrentFrame(),{fps}=useVideoConfig(),t=f/fps;
- const exposure=ease(t,.35,1.85),zoom=1+.09*(1-ease(t,0,2.45));
+ const f=useCurrentFrame(),{fps}=useVideoConfig(),seconds=f/fps;
+ // Hold black for 36 frames. Resolve the drawing before the camera moves.
+ const t=1.7*cut(seconds,.6,1.7);
+ const exposure=ease(seconds,.92,2.24),zoom=1+.09*(1-ease(seconds,.6,2.62));
  const plate=<OffthreadVideo muted src={staticFile('reference/approach.mp4')} style={screen}/>;
- return <AbsoluteFill style={{transform:`scale(${zoom})`,transformOrigin:'45% 52%'}}>
+ return <AbsoluteFill style={{opacity:ease(seconds,.6,1.12),transform:`scale(${zoom})`,transformOrigin:'45% 52%'}}>
   <AbsoluteFill style={{opacity:exposure,filter:'saturate(.67) brightness(1.06) contrast(1.08)'}}>
    <Sequence durationInFrames={1.7*fps} name="First pose"><Freeze frame={0}>{plate}</Freeze></Sequence>
    <Sequence from={1.7*fps} name="Approach"><Freeze frame={200} active={f>=1.7*fps+200}>{plate}</Freeze></Sequence>
@@ -167,7 +169,7 @@ function Title(){
 }
 function Architectural(){
  const {fps}=useVideoConfig();
- return <AbsoluteFill style={{background:'#090f1b',fontFamily:'Inter Variable'}}>
+ return <AbsoluteFill style={{background:'#000',fontFamily:'Inter Variable'}}>
   <Sequence name="Live approach" durationInFrames={6.7*fps}><Footage/></Sequence>
   <Sequence name="Projection and crossing" durationInFrames={21*fps}><Model/></Sequence>
   <Title/>
