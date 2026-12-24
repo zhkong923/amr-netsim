@@ -82,30 +82,39 @@ function signalTitle(title){
  text(480,396,21,'Dynamic obstruction in warehouse wireless networks','','middle'):
  text(178,315,14,'TX','num','middle')+text(782,315,14,'RX','num','middle'));
 }
-function research(chart){
- const heading=text(58,62,15,chart?'PERFORMANCE     /     200 ROBOTS':'GEOMETRY     /     FIXED ENDPOINTS','num signal')+
- text(56,132,49,chart?'Same packets. Less computation.':'How long is the link clear?');
- if(chart)return heading+repeat(3,i=>group(60,202+i*89,1,
- text(0,0,20,['BVH baseline','Certificates + witness','Full combination'][i])+
- rect(0,15,584,16,wall)+rect(0,15,584*[8.783,2.830,1.435][i]/8.783,16,[ink,hot,link][i])+
- text(705,30,20,['8.783 s','2.830 s','1.435 s'][i],'num','end')+
- text(840,30,32,['1.00×','3.09×','6.11×'][i],['','accent','signal'][i],'end')))+
- text(60,482,15,'Binary loss  /  Reliable unicast  /  5 s simulation  /  Core i7-13650HX','num')+
- text(60,508,14,'Median core time and median paired speedup  ·  6 pairs per comparison','num');
- return heading+line('M84 231H496',link,3)+dot(84,231,8,link)+dot(496,231,8,link)+
- text(84,207,15,'TX','num','middle')+text(496,207,15,'RX','num','middle')+
- dot(290,391,80,hot)+text(290,397,19,'AMR','num','middle')+
- line('M290 232V311M284 241L290 232L296 241M284 301L290 310L296 301',ink,1.5)+
- text(310,277,17,'0.4 m','num')+line('M245 344V272M237 283L245 272L253 283',hot,3)+
- text(225,322,16,'≤ 2 m/s','num','end')+
- text(560,244,16,'CLEARANCE  /  SPEED BOUND','num')+text(558,299,32,'0.4 m ÷ 2 m/s')+
- text(554,385,78,'100 ms','signal')+text(560,433,19,'Recheck at expiry.');
-}
 const $=s=>document.querySelector(s);
 const params=new URLSearchParams(location.search);
 let shot=Math.min(7,Math.max(0,(Number(params.get('shot'))||5)-1|0));
-let mode=Math.max(0,['A','B','C','all'].indexOf(params.get('style')));
-const slider=$('input');
+let mode=Math.max(0,['A','B','C','all'].indexOf(params.get('style')||'B'));
+const slider=$('#wipe input');
+const scrub=$('#scrub');
+let progress=1,animation=0;
+function paint(){
+ $('#art').innerHTML=mode===3?[0,1,2].map(frame).join(''):frame(mode);
+ scrub.value=Math.round(progress*1000);
+ $('#elapsed').textContent=shot===6?Math.floor(100*progress)+' ms':(9*progress).toFixed(2)+' s';
+}
+function stop(){
+ cancelAnimationFrame(animation);
+ animation=0;
+ $('#play').textContent=progress===1?'重新播放':'播放';
+}
+function play(){
+ if(animation){stop();return}
+ if(progress===1)progress=0;
+ const duration=shot===6?5000:9000;
+ const start=performance.now()-progress*duration;
+ $('#play').textContent='暂停';
+ function tick(now){
+  progress=Math.min(1,Math.max(0,(now-start)/duration));
+  paint();
+  if(progress===1)stop();
+  else animation=requestAnimationFrame(tick);
+ }
+ animation=requestAnimationFrame(tick);
+}
+scrub.oninput=()=>{progress=scrub.value/1000;stop();paint()};
+$('#play').onclick=play;
 slider.value=params.get('real')??44;
 function frame(i){
  const [name,dark,light,accent,sig,loss,grey,a,b,grade]=themes[i];
@@ -116,7 +125,7 @@ function frame(i){
  const width=slider.value*9.6;
  const art=[()=>signalTitle(false),()=>photo,()=>factory()+
  `<clipPath id="wipe${i}"><rect width="${width}" height="540"/></clipPath><g clip-path="url(#wipe${i})">${photo}</g>`+
- rect(width-1,0,2,540,'white'),()=>crossing(false),()=>crossing(true),()=>signalTitle(true),()=>research(false),()=>research(true)][shot]();
+ rect(width-1,0,2,540,'white'),()=>crossing(false),()=>crossing(true),()=>signalTitle(true),()=>certificate(progress),()=>timing(progress)][shot]();
  return `<figure><svg viewBox="0 0 960 540" style="${style}" role="img" aria-label="${name} · ${shots[shot][0]}">
  <defs><pattern id="grid${i}" patternUnits="userSpaceOnUse" width="72" height="72" x="48" y="65">
  <path d="M72 0H0V72" stroke="${ink}" stroke-opacity=".12" fill="none"/></pattern>
@@ -126,9 +135,12 @@ function frame(i){
 }
 function draw(){
  $('#art').classList.toggle('multi',mode===3);
- $('#art').innerHTML=mode===3?[0,1,2].map(frame).join(''):frame(mode);
+ $('#motion').hidden=shot<6;
+ progress=1;
+ stop();
+ paint();
  $('#wipe').hidden=shot!==2;
- $('#note').textContent=shots[shot][1];
+ $('#note').textContent=shots[shot][1]+(shot===7?' 每组六条线按种子及重复号排列，端点对应实测耗时。播放用同一时钟重现耗时，不推算仿真内部进度。':shot===6?' 以速度上界匀速接近，放慢 50 倍展示。':'');
  $('#pos').textContent='0'+(shot+1)+' / 08　'+shots[shot][0];
  $('#copy').textContent='复制当前视图链接';
  for(const [sel,n] of [['aside',shot],['nav',mode]]){
@@ -153,7 +165,7 @@ $('#copy').onclick=async()=>{
  catch{window.prompt('复制链接',location.href)}
 };
 document.onkeydown=e=>{
- if(e.altKey||e.ctrlKey||e.metaKey||e.target===slider)return;
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches("input"))return;
  if(['ArrowRight','ArrowLeft'].includes(e.key))shot=(shot+(e.key==='ArrowRight'?1:7))%8;
  else if(['a','b','c'].includes(e.key.toLowerCase()))mode='abc'.indexOf(e.key.toLowerCase());
  else if(e.key===' '&&!e.target.matches('button,a'))mode=mode===3?0:3;
