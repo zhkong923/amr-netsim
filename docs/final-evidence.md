@@ -17,13 +17,13 @@ cmp "$CHECK/contention.csv" docs/contention-run-51295239744/summary.csv
 
 ## 作者电脑归档复核
 
-[作者原始记录](author-final-20261224_010211_LhYQIc/README.md)收录于 `640b1e6370df7c2b8ecaf8f4e8059e8a2bb290e0`。按报告第 6 节区分原构建和采集脚本版本。以下只复算已提交结果，包含两次提交的差异清单和跨主机逻辑字段核对。
+[作者原始记录](author-final-20261224_010211_LhYQIc/README.md)收录于 `ba13fded91472c65e1dc84b432b2bc565bdf9d33`。按报告第 6 节区分原构建和采集脚本版本。以下只复算已提交结果，包含两次提交的差异清单和跨主机逻辑字段核对。
 
 ```bash
 set -eo pipefail
 REC=docs/author-final-20261224_010211_LhYQIc
 CHECK=$(mktemp -d)
-git diff --name-only 6b2dabb a26a41e
+git diff --name-only 54c5070 0986df5
 bash scripts/check_ctest.sh "$REC/ctest.log"
 python3 scripts/summarize_final_study.py --root "$REC" --blocks binary_200 --out "$CHECK/author.csv"
 cmp "$REC/summary.csv" "$CHECK/author.csv"
@@ -74,3 +74,21 @@ PY
 | 优化过程 | [组合测试](consolidation-v2.0.md)、[材料索引](material-index-v2.0.md)、[时间复用](temporal-index-v2.0.md)、[无线计算](radio-hotspots-v2.0.md) |
 | 最终受控实验 | [算法和容量](final-study-v2.0.md)、[传播敏感性和孤立控制](external-evidence-v2.0.md)、[竞争](contention-validation-v2.0.md)、[匹配重试上限](mac-sensitivity-v2.0.md) |
 | 交付验证 | [服务器回归实录](server-regression-f661b95/README.md)、[作者电脑收集及独立复核](author-review.md) |
+
+## 采集标识与当前提交
+
+提交署名更正后，以下各对提交的 Git 文件树逐一核对相同。原始环境记录、归档目录名与日志保留采集时的标识。复核命令使用右列提交。
+
+| 采集时标识 | 当前等价提交 |
+|---|---|
+| `beabd8a` | `c7beef550aae974dae3adb6a0d56f34576dbcef7` |
+| `f661b95` | `e6d82f7b588916b8c306641dfc99fc8cc894ab2d` |
+| `6b2dabb` | `54c5070da3761022cc9a6b8f0f9b05b2305f3ede` |
+| `a26a41e` | `0986df5eed2c1ecd46e8dd6b0016c98a0a70d9fa` |
+| `640b1e6` | `ba13fded91472c65e1dc84b432b2bc565bdf9d33` |
+| `81f1487` | `36eab9ac97082bf2554cee0cb6ca10cdce62d652` |
+| `bae1102` | `e204429f013324a2b670f50d76714aabc93bb8e8` |
+| `e99a7f0` | `61c14de5c24e110bf3897f5e0c63c07a450040a0` |
+| `63881c5` | `373c893eaf4d44510e91d385dbefa1e275f1b6dd` |
+| `96b7ab7` | `2afe7d6616da8dbc11f1843c27a444d465d45c1e` |
+| `6a35fd9` | `4c133b0b38ba94002c3dd587e17bdcd91e8d62de` |
