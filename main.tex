@@ -162,24 +162,29 @@ arr/.style={->,thick,draw=accent}]
 
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[font=\small,>=Latex,scale=0.90]
+\begin{tikzpicture}[font=\small,>=Latex,scale=0.98]
 \fill[pale] (0,0) rectangle (12,5.5);
-\draw[step=0.5cm,gray!22,very thin] (0,0) grid (12,5.5);
+\draw[step=0.5cm,gray!18,very thin] (0,0) grid (12,5.5);
 \draw[ink] (0,0) rectangle (12,5.5);
-\foreach \x in {2,7}{\foreach \y in {0.8,3.9}{\filldraw[fill=gray!42,draw=gray] (\x,\y) rectangle ++(3,0.65);}}
-\node[gray!80!black] at (3.5,1.125){货架};
-\node[gray!80!black] at (8.5,4.225){货架};
-\draw[accent,very thick] (1,2.55)--(11,2.55);
-\draw[accent,thick,dashed,->] (6,0.5)--(6,4.9);
-\filldraw[fill=blue!22,draw=ink,thick] (1,2.55) circle(0.35) node[above=1mm] {A};
-\filldraw[fill=blue!22,draw=ink,thick] (11,2.55) circle(0.35) node[above=1mm] {B};
-\filldraw[fill=warm!55,draw=warm,thick] (6,2.55) circle (0.48);
-\node[ink,anchor=west] at (6.55,3.1) {移动遮挡体C};
-\draw[accent,very thick,dashed] (5.52,2.55)--(6.48,2.55);
-\node[accent,anchor=east] at (5.3,2.83) {直达路径};
-\node[align=center,anchor=west] at (0,-0.45){示意图：几何位置变化可能造成遮挡与恢复；不代表真实仓库测量。};
+\foreach \x in {2,7}{\foreach \y in {0.8,3.9}{\filldraw[fill=gray!29,draw=gray!70] (\x,\y) rectangle ++(3,0.65);}}
+\foreach \x in {3.5,8.5}{\foreach \y in {1.125,4.225}{\node[font=\scriptsize,text=ink] at (\x,\y){金属货架};}}
+% A--B denotes the geometric direct path, not a successful reception.
+\draw[accent,very thick] (1.35,2.55)--(5.52,2.55);
+\draw[accent,very thick] (6.48,2.55)--(10.65,2.55);
+\filldraw[fill=blue!12,draw=ink,thick] (1,2.55) circle(0.35);
+\node[ink,above=1mm] at (1,2.9) {$A$};
+\filldraw[fill=blue!12,draw=ink,thick] (11,2.55) circle(0.35);
+\node[ink,above=1mm] at (11,2.9) {$B$};
+\filldraw[fill=warm!22,draw=warm,thick] (6,2.55) circle (0.48);
+\draw[warm,very thick,dashed] (5.52,2.55)--(6.48,2.55);
+\node[ink,anchor=north] at (6,2.00) {移动机器人 $C$};
+\node[accent,anchor=south] at (3.5,2.64) {$A$--$B$ 直达路径};
+\node[warm,anchor=south] at (8.5,2.64) {遮挡引入附加损耗};
+\draw[accent,thick,dashed,->] (6,3.07)--(6,3.74);
+\draw[accent,thick,dashed] (6,4.25) circle (0.48);
+\node[accent,anchor=south] at (6,4.79) {移出链路后恢复分离};
 \end{tikzpicture}
-\caption{机器人既是通信端点，也可能阻挡其他节点的直达路径。}
+\caption{仓储场景中的动态遮挡示意。机器人既是通信端点，也可能遮挡其他节点的直达路径；虚线圆表示移动后的几何位置，并非真实测量结果。}
 \label{fig:warehouse}
 \end{figure}
 
@@ -249,31 +254,37 @@ T=\frac{\max(0,m-\varepsilon)}{2(V+U)},
 对一组障碍，若线段与所有障碍分离，计算组内最小分离距离的保守下界$m$。BVH剪枝的子树也须贡献相应的分离下界，不能只记录已访问候选。只要所有潜在相对位移小于该下界，原来清晰的组不可能出现阻挡。
 
 \paragraph{阻挡证书。}
-阻挡是存在性条件，只需证明一个障碍仍与线段相交。对于圆盘，若半径为$r$，圆心至线段的最小距离为$d_c$，则$m=\max(0,r-d_c)$；可将最近线段点作为内部见证。对凸多边形，线段裁剪到内部区间后取中点，以该点到各边支持线的最小保守内距作为$m$。固定比例点随端点移动，其位移同样满足式\eqref{eq:horizon}。实现对浮点与边界情况加入数值保护；该推导是实数模型下的保守性论证，实际浮点实现仍需测试，不是机器验证的精确算术证明。
+阻挡是存在性条件，只需证明一个障碍仍与线段相交。对于圆盘，若半径为$r$，圆心至线段的最小距离为$d_c$，则$m=\max(0,r-d_c)$；可将最近线段点作为内部见证。对凸多边形，线段裁剪到内部区间后取中点，以该点到各边支持线的最小保守内距作为$m$。固定比例见证点随端点移动，其相对位移仍受上述运动界约束。实现对浮点与边界情况加入数值保护；该推导是实数模型下的保守性论证，实际浮点实现仍需测试，不是机器验证的精确算术证明。
 
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[font=\small,>=Latex]
 \begin{scope}
 \node[font=\bfseries,anchor=west] at (0,3.3){(a) 清晰状态};
-\draw[ink,very thick] (0,0.8)--(5.7,0.8);
-\fill[ink] (0,.8) circle(2pt) node[below]{A};\fill[ink](5.7,.8)circle(2pt)node[below]{B};
-\filldraw[fill=gray!20,draw=ink] (2.85,2.1) circle(.65);
-\draw[accent,<->,thick] (2.85,.8)--(2.85,1.45) node[midway,right]{$m$};
-\draw[gray,dashed] (0,1.05)--(5.7,1.05);
-\node[anchor=west] at (0,0.05){相对位移不足以跨越间隙};
+\draw[ink,thick] (0,0.8)--(5.7,0.8);
+\fill[ink] (0,.8) circle(2pt) node[below=1mm]{$A$};
+\fill[ink] (5.7,.8) circle(2pt) node[below=1mm]{$B$};
+\filldraw[fill=gray!15,draw=ink] (2.85,2.1) circle(.65);
+\node[ink] at (2.85,2.1){障碍物};
+\draw[accent,<->,thick] (2.85,.8)--(2.85,1.45)
+  node[midway,right=2mm,fill=white,inner sep=1pt]{$m$};
+\fill[accent] (2.85,.8) circle(1.5pt);
+\node[anchor=north,align=center] at (2.85,0.15){线段与障碍物的最小间隙};
 \end{scope}
 \begin{scope}[xshift=7cm]
 \node[font=\bfseries,anchor=west] at (0,3.3){(b) 阻挡状态};
-\filldraw[fill=warm!20,draw=warm,thick] (2.8,1.2) circle(.95);
-\draw[ink,very thick] (0,1.05)--(5.7,1.05);
-\fill[ink] (0,1.05) circle(2pt) node[below]{A};\fill[ink](5.7,1.05)circle(2pt)node[below]{B};
-\fill[accent] (2.8,1.05) circle(2pt) node[left=1mm]{$q_\lambda$};
-\draw[accent,<->,thick] (2.8,.25)--(2.8,1.05) node[midway,right]{$m$};
-\node[anchor=west] at (0,0.05){内部见证未离开物体};
+\filldraw[fill=warm!15,draw=warm,thick] (2.8,1.4) circle(.95);
+\draw[ink,thick] (0,1.15)--(5.7,1.15);
+\fill[ink] (0,1.15) circle(2pt) node[below=1mm]{$A$};
+\fill[ink] (5.7,1.15) circle(2pt) node[below=1mm]{$B$};
+\fill[accent] (2.8,1.15) circle(2.5pt);
+\node[anchor=south east,text=accent,inner sep=1pt] at (2.76,1.27){$q_\lambda$};
+\draw[accent,<->,thick] (2.8,.45)--(2.8,1.15)
+  node[midway,right=2mm,inner sep=1pt]{$m$};
+\node[anchor=north,align=center] at (2.85,0.15){内部见证点到边界的内距};
 \end{scope}
 \end{tikzpicture}
-\caption{保守时间证书的几何原理。清晰证书保护分离，阻挡证书保护一个内部见证点。}
+\caption{保守时间证书的几何原理。清晰状态下，$m$表示分离间隙的保守下界；阻挡状态下，$m$表示见证点$q_\lambda$到物体边界的保守内距。}
 \label{fig:certificate}
 \end{figure}
 
@@ -425,20 +436,21 @@ $S$是配对比值的中位数，而非任意两台电脑独立中位耗时的�
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-width=0.96\textwidth,height=7.1cm,ybar,bar width=13pt,
+width=0.96\textwidth,height=7.1cm,ybar=7pt,bar width=19pt,
 ylabel={核心耗时（s）},ymin=0,ymax=10,
 symbolic x coords={广播,近邻单播,近邻可靠单播},xtick=data,
-ytick={0,2,4,6,8,10},grid=major,grid style={gray!20},
-legend style={at={(0.5,1.03)},anchor=south,legend columns=3,draw=none,font=\small},
-enlarge x limits=0.22,tick label style={font=\small},
-nodes near coords, nodes near coords style={font=\scriptsize,/pgf/number format/fixed,/pgf/number format/precision=2}]
+ytick={0,2,4,6,8,10},ymajorgrids=true,grid style={gray!20},
+legend style={at={(0.5,1.04)},anchor=south,legend columns=3,draw=none,font=\small,/tikz/every even column/.append style={column sep=7pt}},
+legend image code/.code={\draw[#1] (0cm,-0.08cm) rectangle (0.34cm,0.08cm);},
+enlarge x limits=0.24,tick label style={font=\small},
+nodes near coords,nodes near coords style={font=\scriptsize,yshift=1pt,/pgf/number format/fixed,/pgf/number format/precision=2,/pgf/number format/fixed zerofill}]
 \addplot[fill=ink!85,draw=ink] coordinates {(广播,0.884) (近邻单播,4.202) (近邻可靠单播,8.783)};
 \addplot[fill=accent!70,draw=accent] coordinates {(广播,0.533) (近邻单播,1.314) (近邻可靠单播,2.830)};
 \addplot[fill=warm!60,draw=warm] coordinates {(广播,0.318) (近邻单播,0.696) (近邻可靠单播,1.435)};
-\legend{index（同BVH基线）,witness（核心）,full（完整组合）}
+\legend{index（基线）,witness（核心）,full（完整组合）}
 \end{axis}
 \end{tikzpicture}
-\caption{200节点核心运行时间。同一业务内比较；每柱为6次运行中位数。}
+\caption{200节点核心运行时间。同一业务内比较，每柱为6次运行中位数；图中保留两位小数，更高精度见表\ref{tab:binary200}。}
 \label{fig:binary200}
 \end{figure}
 
@@ -493,19 +505,20 @@ CI性能归档在提交\code{10499d2}、Ubuntu 24.04、独立进程及固定预�
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}
-\begin{axis}[width=0.96\textwidth,height=6.3cm,ybar,bar width=12pt,
+\begin{axis}[width=0.96\textwidth,height=6.6cm,ybar=8pt,bar width=20pt,
 symbolic x coords={4 Hz错峰,4 Hz同步,20 Hz错峰,20 Hz同步},xtick=data,
-ymin=0,ymax=105,ylabel={全场景PDR（\%）},ytick={0,25,50,75,100},
-grid=major,grid style={gray!20},enlarge x limits=.17,
-legend style={at={(.5,1.02)},anchor=south,legend columns=2,draw=none,font=\small},
+ymin=0,ymax=112,ylabel={全场景PDR（\%）},ytick={0,25,50,75,100},
+ymajorgrids=true,grid style={gray!20},enlarge x limits=.17,
+legend style={at={(.5,1.04)},anchor=south,legend columns=2,draw=none,font=\small,/tikz/every even column/.append style={column sep=10pt}},
+legend image code/.code={\draw[#1] (0cm,-0.08cm) rectangle (0.34cm,0.08cm);},
 tick label style={font=\small},
-nodes near coords,nodes near coords style={font=\scriptsize,/pgf/number format/fixed,/pgf/number format/precision=1}]
+nodes near coords,nodes near coords style={font=\scriptsize,yshift=1pt,/pgf/number format/fixed,/pgf/number format/precision=2,/pgf/number format/fixed zerofill}]
 \addplot[fill=ink!80,draw=ink] coordinates {(4 Hz错峰,97.40) (4 Hz同步,57.09) (20 Hz错峰,96.38) (20 Hz同步,56.10)};
 \addplot[fill=accent!70,draw=accent] coordinates {(4 Hz错峰,97.40) (4 Hz同步,0) (20 Hz错峰,96.62) (20 Hz同步,0)};
 \legend{legacy,可选DCF}
 \end{axis}
 \end{tikzpicture}
-\caption{更新相位与接入机制的耦合影响；完美同步是特意设计的压力条件，并非实际仓库失联预测。}
+\caption{更新相位与接入机制对数据包交付率的影响（10个种子均值）。完美同步是特意设计的压力条件，并非实际仓库失联预测。}
 \label{fig:app}
 \end{figure}
 
