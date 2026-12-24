@@ -1,0 +1,29 @@
+% !TeX program = xelatex
+% Derived from AMRNetSim report main.tex, paper commit 1c1ad0ab8884968fffa7c5c0516b4f36243f89bd.
+% Values and mathematical geometry match the final report; layout adjusted for slides.
+\documentclass[12pt,border=6pt]{standalone}
+\usepackage{fontspec,amsmath,amssymb}
+\setmainfont{Noto Sans CJK SC}
+\setsansfont{Noto Sans CJK SC}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{20334B}
+\definecolor{accent}{HTML}{126D72}
+\definecolor{warm}{HTML}{B55C38}
+\definecolor{pale}{HTML}{F0F5F5}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,>=Latex,
+box/.style={draw=ink,rounded corners=2pt,align=center,minimum height=13mm,fill=pale,text width=41mm},
+arr/.style={->,thick,draw=accent}]
+\node[box,text width=62mm] (scene) {场景输入与轨迹\\地图、障碍、业务、无线参数};
+\node[box,below=9mm of scene,text width=62mm] (app) {应用业务与离散事件队列\\生成、调度、超时};
+\node[box,below left=13mm and 7mm of app] (mac) {链路层抽象\\CCA / 退避 / ACK};
+\node[box,below right=13mm and 7mm of app] (geo) {物理信道抽象\\BVH / 证书 / 损耗};
+\node[box,below=32mm of app,text width=62mm] (rx) {接收判定\\灵敏度、SINR、半双工};
+\node[box,below=8mm of rx,text width=62mm] (out) {指标、逐包记录与回放\\PDR、时延、近邻及时率};
+\draw[arr] (scene)--(app); \draw[arr] (app)--(mac); \draw[arr] (app)--(geo);
+\draw[arr,<->] (mac)--(geo);
+\draw[arr] (mac)--(rx); \draw[arr] (geo)--(rx); \draw[arr] (rx)--(out);
+\end{tikzpicture}
+\end{document}

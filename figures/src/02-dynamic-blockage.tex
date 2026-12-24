@@ -1,0 +1,38 @@
+% !TeX program = xelatex
+% Derived from AMRNetSim report main.tex, paper commit 1c1ad0ab8884968fffa7c5c0516b4f36243f89bd.
+% Values and mathematical geometry match the final report; layout adjusted for slides.
+\documentclass[12pt,border=6pt]{standalone}
+\usepackage{fontspec,amsmath,amssymb}
+\setmainfont{Noto Sans CJK SC}
+\setsansfont{Noto Sans CJK SC}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{20334B}
+\definecolor{accent}{HTML}{126D72}
+\definecolor{warm}{HTML}{B55C38}
+\definecolor{pale}{HTML}{F0F5F5}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,>=Latex,scale=1.12]
+\fill[pale] (0,0) rectangle (12,5.5);
+\draw[step=0.5cm,gray!18,very thin] (0,0) grid (12,5.5);
+\draw[ink] (0,0) rectangle (12,5.5);
+\foreach \x in {2,7}{\foreach \y in {0.8,3.9}{\filldraw[fill=gray!29,draw=gray!70] (\x,\y) rectangle ++(3,0.65);}}
+\foreach \x in {3.5,8.5}{\foreach \y in {1.125,4.225}{\node[font=\small,text=ink] at (\x,\y){金属货架};}}
+% A--B denotes the geometric direct path, not a successful reception.
+\draw[accent,very thick] (1.35,2.55)--(5.52,2.55);
+\draw[accent,very thick] (6.48,2.55)--(10.65,2.55);
+\filldraw[fill=blue!12,draw=ink,thick] (1,2.55) circle(0.35);
+\node[ink,above=1mm] at (1,2.9) {$A$};
+\filldraw[fill=blue!12,draw=ink,thick] (11,2.55) circle(0.35);
+\node[ink,above=1mm] at (11,2.9) {$B$};
+\filldraw[fill=warm!22,draw=warm,thick] (6,2.55) circle (0.48);
+\draw[warm,very thick,dashed] (5.52,2.55)--(6.48,2.55);
+\node[ink,anchor=north] at (6,2.00) {移动机器人 $C$};
+\node[accent,anchor=south] at (3.5,2.64) {$A$--$B$ 直达路径};
+\node[warm,anchor=south] at (8.5,2.64) {遮挡引入附加损耗};
+\draw[accent,thick,dashed,->] (6,3.07)--(6,3.74);
+\draw[accent,thick,dashed] (6,4.25) circle (0.48);
+\node[accent,anchor=south] at (6,4.79) {移出链路后解除遮挡};
+\end{tikzpicture}
+\end{document}

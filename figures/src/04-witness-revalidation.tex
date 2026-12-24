@@ -1,0 +1,34 @@
+% !TeX program = xelatex
+% Derived from AMRNetSim report main.tex, paper commit 1c1ad0ab8884968fffa7c5c0516b4f36243f89bd.
+% Values and mathematical geometry match the final report; layout adjusted for slides.
+\documentclass[12pt,border=6pt]{standalone}
+\usepackage{fontspec,amsmath,amssymb}
+\setmainfont{Noto Sans CJK SC}
+\setsansfont{Noto Sans CJK SC}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{20334B}
+\definecolor{accent}{HTML}{126D72}
+\definecolor{warm}{HTML}{B55C38}
+\definecolor{pale}{HTML}{F0F5F5}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,>=Latex,
+b/.style={draw=ink,rounded corners=2pt,fill=pale,align=center,text width=52mm,minimum height=11mm},
+a/.style={->,thick,draw=accent}]
+\node[b] (q) {输入端点对、组、时刻};
+\node[b,below=9mm of q] (v) {键匹配且证书有效？};
+\node[b,right=23mm of v] (hit) {复用布尔结论};
+\node[b,below=9mm of v] (old) {过期阻挡见证存在？};
+\node[b,right=23mm of old] (test) {用精确谓词重验};
+\node[b,below=9mm of old] (bvh) {完整BVH查询};
+\node[b,right=23mm of bvh] (new) {建立新证书并返回};
+\draw[a] (q)--(v);\draw[a] (v)--node[above]{是}(hit);
+\draw[a] (v)--node[left]{否}(old);
+\draw[a] (old)--node[above]{是}(test);
+\draw[a] (old)--node[left]{否}(bvh);
+\draw[a] (test)--node[right]{仍阻挡}(new);
+\draw[a,draw=warm] (test.south west)--node[above left,font=\small]{失败}(bvh.north east);
+\draw[a] (bvh)--(new);
+\end{tikzpicture}
+\end{document}
