@@ -47,23 +47,23 @@ art.times.forEach((row,i)=>{
   for(const width of [390,1440]){
    await page.setViewportSize({width,height:900});
    await page.goto(preview('index.html'));
-   await page.waitForFunction(()=>document.querySelector('video').duration===105.2);
+   await page.waitForFunction(()=>document.querySelector('video').duration===117);
    assert.equal(await page.locator('nav button').count(),24);
    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
    await page.locator('video').evaluate(v=>{v.currentTime=23.5;return v.play()});
    await page.waitForFunction(()=>document.querySelector('video').currentTime>24.5);
-   for(const [i,t] of [0,2,5,7,11,15,18,21,24.75,28.75,32.3,35.7,38.75,43.75,48.75,53.75,57.75,62.75,69.75,76.75,83.75,88.75,93.75,99.75].entries()){
+   for(const [i,t] of [0,2,5,7,11,15,18,21,24.75,28.75,33.3,37,39.75,47,52.5,57.5,62,67.75,75.75,84.25,92.75,98.75,105.5,110.75].entries()){
     await page.locator('nav button').nth(i).click();
     await page.waitForFunction(t=>{const v=document.querySelector('video');return v.paused&&!v.seeking&&Math.abs(v.currentTime-t)<.02},t);
    }
    await page.click('#demo');
-   await page.waitForFunction(()=>document.querySelector('video').duration===81.2);
+   await page.waitForFunction(()=>document.querySelector('video').duration===93);
    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(246, 246, 242)');
    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#demo')).backgroundColor==='rgb(23, 74, 197)');
    await page.locator('video').evaluate(v=>v.play());
    await page.waitForFunction(()=>document.querySelector('video').currentTime>.06);
-   for(const [i,t] of [.75,4.75,8.3,11.7,14.75,19.75,24.75,29.75,33.75,38.75,45.75,52.75,59.75,64.75,69.75,75.75].entries()){
+   for(const [i,t] of [0.75,4.75,9.3,13,15.75,23,28.5,33.5,38,43.75,51.75,60.25,68.75,74.75,81.5,86.75].entries()){
     await page.locator('nav button').nth(i).click();
     await page.waitForFunction(t=>{const v=document.querySelector('video');return v.paused&&!v.seeking&&Math.abs(v.currentTime-t)<.02},t);
    }
@@ -71,9 +71,9 @@ art.times.forEach((row,i)=>{
    await page.waitForFunction(()=>document.querySelector('video').duration===24);
    console.log(width,'PASS');
   }
-  for(const time of [24,26.6,29,31.8,36,68.9,74.2,79]){
+  for(const time of [27.4,29,32.1,32.8,33.5,37,80.5,86.5,91]){
    await page.goto(preview('index.html?cut=demo&t='+time));
-   await page.waitForFunction(t=>{const v=document.querySelector('video');return v.duration===81.2&&!v.seeking&&Math.abs(v.currentTime-t)<.02},time);
+   await page.waitForFunction(t=>{const v=document.querySelector('video');return v.duration===93&&!v.seeking&&Math.abs(v.currentTime-t)<.02},time);
   }
   for(const time of [63.5,72.5]){
    await page.goto(preview('index.html?cut=research&t='+time));

@@ -51,13 +51,24 @@ function Equality(t){
 }
 const media=name=>staticFile('reference/'+name);
 const fill={width:'100%',height:'100%',objectFit:'cover'};
-const useSeconds=()=>useCurrentFrame()/useVideoConfig().fps;
+const Pace=React.createContext(1);
+const useSeconds=()=>useCurrentFrame()/useVideoConfig().fps*React.useContext(Pace);
+// Only slow diagram time after the live camera has settled.
+const after=(t,start,rate)=>Math.min(t,start)+Math.max(0,t-start)*rate;
+function Location({t,label,start,end}){
+ const show=ease(t,start,.63)*(1-ease(t,end,.58));
+ return <Canvas><g opacity={show} transform={`translate(54 ${49+5*(1-show)})`}>
+ <path d="M0 0H18" stroke="#ff8545" strokeWidth="2.5"/>
+ <text x="28" y="4" fill="white" fontSize="12" letterSpacing="1.5" fontFamily="IBM Plex Mono"
+ style={{textShadow:'0 1px 4px #101820,0 0 14px #101820'}}>{label}</text>
+ </g></Canvas>;
+}
 const Canvas=({children})=><svg viewBox="0 0 960 540" style={{width:'100%',height:'100%',position:'absolute'}}>{children}</svg>;
 
 // Overlay paths refer to the rack and the load in the held 3.6 s frame.
 // The diagram has its own metre scale. No RF values are inferred from video.
 function Aisle(){
- const t=useSeconds(),far=ease(t,1.3,1.6),rack=ease(t,3.7)*(1-ease(t,6.1)),mobile=ease(t,6.44,.44);
+ const t=after(useSeconds(),3.6,602/704),far=ease(t,1.3,1.6),rack=ease(t,3.7)*(1-ease(t,6.1)),mobile=ease(t,6.44,.44);
  const control=ease(t,10.3,.74),expand=ease(t,8.8,1.35);
  const left=390-304*expand,right=616+256*far,mid=(left+right)/2;
  const level=20+20*Math.log10(5+far*5);
@@ -220,31 +231,29 @@ function Model({t}){
  </g>;
 }
 function Warehouse(){
- const t=useSeconds(),w=data.warehouse,breakdown=ease(t,8.12,.57);
+ const t=after(useSeconds(),6.8,442/532),w=data.warehouse,breakdown=ease(t,8.12,.57);
  const held=Math.min(useCurrentFrame(),288);
- const light=ease(t,4.89,1.47),pull=ease(t,4.86,2.12);
- // The truck is centred at (660,360) in the held frame. In the diagram
- // the highlighted transmitter starts at project(12,14) = (203,241).
- const x=660+(588-660)*pull,y=360+(260-360)*pull;
- const scale=1.29-.32*pull;
+ const light=ease(t,4.89,1.47),pull=ease(t,5.27,1.92);
+ // The near wheel is at (593,432). Keep the transmitter over the chassis
+ // until the photograph dissolves, then pull the whole floor into view.
+ const x=593-5*pull,y=428-168*pull;
+ const scale=1.32-.35*pull;
  const heading=col=><>
  {rise(ease(t,.67),txt(54,185,38,'One broadcast.',col||ink))}
  {rise(ease(t,1.52,.82),txt(54,235,38,'Eleven receivers.',col||blue))}
  {rise(ease(t,2.48),txt(55,302,19,'12-robot warehouse simulation',col||fade))}
  </>;
  return <AbsoluteFill style={{background:paper,opacity:ease(t,.37,.9)}}>
- <Sequence durationInFrames={387} name="Full-frame warehouse aisle">
+ <Sequence durationInFrames={387} name="ERC 215a at the maintenance depot">
  <AbsoluteFill style={{opacity:1-light}}>
- <Freeze frame={held}><OffthreadVideo muted src={media('hall.mp4')} style={{...fill,filter:'saturate(.85)'}}/></Freeze>
+ <Freeze frame={held}><OffthreadVideo muted src={media('Turn4.mp4')} style={{...fill,filter:'saturate(.85)'}}/></Freeze>
  <AbsoluteFill style={{background:'linear-gradient(90deg,rgba(10,18,30,.86),rgba(10,18,30,.64) 34%,transparent 67%)'}}/>
  <Canvas>{heading('#fff')}</Canvas>
+ <Location t={t} label="AUTOMATED TRANSPORT  /  COLOGNE DEPOT" start={.75} end={4.43}/>
  </AbsoluteFill>
  </Sequence>
  <Canvas>
  <g transform={`translate(${x} ${y}) scale(${scale}) translate(-203 -241)`}><Model t={t-4.63}/></g>
- <g opacity={ease(t,4.65,.59)*(1-ease(t,5.96,.82))}>
- <ellipse cx={x} cy={y} rx={96-68*pull} ry={32-18*pull} fill="none" stroke="#ff742f" strokeWidth="2.4"/>
- </g>
  <g opacity={1-ease(t,13.55,.94)}>
  <g opacity={(1-breakdown)*ease(t,5.19,.99)}>
  {heading()}
@@ -276,7 +285,7 @@ function Signoff(){
  </Canvas></AbsoluteFill>
 }
 function Air(){
- const t=useSeconds();
+ const t=useSeconds()*602/722;
  const overlap=ease(t,1.68,1.32),enter=ease(t,0,.65);
  const airtime=enter*(1-ease(t,4.79,.59));
  return <AbsoluteFill style={{background:paper,opacity:1-ease(t,10.14,.72)}}>
@@ -302,28 +311,29 @@ function Air(){
  </Canvas></AbsoluteFill>
 }
 // Stagger the outgoing and incoming layers on the same paper background.
-function Flow({children,span}){
+function Flow({children,span,pace=1}){
  const t=useSeconds();
- return <AbsoluteFill style={{opacity:ease(t,.17,.57)*(1-ease(t,span-.99,.7))}}>{children}</AbsoluteFill>;
+ return <AbsoluteFill style={{opacity:ease(t,.17,.57)*(1-ease(t,span-.99,.7))}}><Pace.Provider value={pace}>{children}</Pace.Provider></AbsoluteFill>;
 }
 function Research(){
  return <AbsoluteFill style={{background:paper}}>
- <Sequence name="From the aisle to packet 18" durationInFrames={818}><Aisle/></Sequence>
- <Sequence name="From overlap to deadlines" from={818} durationInFrames={677}><Air/></Sequence>
- <Sequence name="A shared warehouse" from={1420} durationInFrames={900}><Warehouse/></Sequence>
- <Sequence name="Scale" from={2270} durationInFrames={449}><Flow span={449/60}><Plate title="500 robots. Which runs finish?" note="Independent CI hosts   /   30 s process limit   /   256 MiB RSS budget   /   Median core time" draw={Fleet}/></Flow></Sequence>
- <Sequence name="07 · Certificates" from={2670} durationInFrames={468}><Flow span={7.8}><Board type={0}/></Flow></Sequence>
- <Sequence name="Witness" from={3090} durationInFrames={456}><Flow span={7.6}><Plate title="Revalidate the last blocking robot" note="Binary loss   /   Test the previous witness at its current position" draw={Witness}/></Flow></Sequence>
- <Sequence name="Direct check" from={3498} durationInFrames={366}><Flow span={6.1}><Plate title="Did we change a single delivery?" note="Crossing   /   One archived sequence shown twice after direct comparison" draw={Equality}/></Flow></Sequence>
- <Sequence name="Bundle" from={3816} durationInFrames={366}><Flow span={6.1}><Plate title="What else can we reuse?" note="Binary loss   /   Reuse power only for matching inputs" draw={Sweep}/></Flow></Sequence>
- <Sequence name="08 · Six matched runs" from={4134} durationInFrames={386}><Flow span={386/60}><Board type={1}/></Flow></Sequence>
- <Sequence name="Closing signature" from={4452}><Signoff/></Sequence>
+ <Sequence name="From the aisle to packet 18" durationInFrames={920}><Aisle/></Sequence>
+ <Sequence name="From overlap to deadlines" from={920} durationInFrames={813}><Air/></Sequence>
+ <Sequence name="A shared warehouse" from={1642} durationInFrames={990}><Warehouse/></Sequence>
+ <Sequence name="Scale" from={2582} durationInFrames={529}><Flow span={529/60} pace={400/480}><Plate title="500 robots. Which runs finish?" note="Independent CI hosts   /   30 s process limit   /   256 MiB RSS budget   /   Median core time" draw={Fleet}/></Flow></Sequence>
+ <Sequence name="07 · Certificates" from={3062} durationInFrames={552}><Flow span={552/60} pace={420/504}><Board type={0}/></Flow></Sequence>
+ <Sequence name="Witness" from={3566} durationInFrames={540}><Flow span={540/60} pace={408/492}><Plate title="Revalidate the last blocking robot" note="Binary loss   /   Test the previous witness at its current position" draw={Witness}/></Flow></Sequence>
+ <Sequence name="Direct check" from={4058} durationInFrames={426}><Flow span={426/60} pace={318/378}><Plate title="Did we change a single delivery?" note="Crossing   /   One archived sequence shown twice after direct comparison" draw={Equality}/></Flow></Sequence>
+ <Sequence name="Bundle" from={4436} durationInFrames={426}><Flow span={426/60} pace={318/378}><Plate title="What else can we reuse?" note="Binary loss   /   Reuse power only for matching inputs" draw={Sweep}/></Flow></Sequence>
+ <Sequence name="08 · Six matched runs" from={4814} durationInFrames={414}><Flow span={414/60} pace={1}><Board type={1}/></Flow></Sequence>
+ <Sequence name="Closing signature" from={5160}><Signoff/></Sequence>
  </AbsoluteFill>;
 }
 function OpeningCut(){
  const t=useSeconds(),leave=ease(t,23.07,.93);
  return <AbsoluteFill style={{opacity:1-leave,transform:`translateY(${-12*leave}px)`}}>
  <OffthreadVideo muted src={media('Outline.mp4')} style={fill}/>
+ <Location t={t} label="WAREHOUSE AUTOMATION" start={1.02} end={3.55}/>
  </AbsoluteFill>;
 }
 function Presentation(){
@@ -333,6 +343,6 @@ function Presentation(){
  </AbsoluteFill>;
 }
 registerRoot(()=><>
- <Composition id="Research" component={Research} width={1920} height={1080} fps={60} durationInFrames={4872}/>
- <Composition id="Presentation" component={Presentation} width={1920} height={1080} fps={60} durationInFrames={6312}/>
+ <Composition id="Research" component={Research} width={1920} height={1080} fps={60} durationInFrames={5580}/>
+ <Composition id="Presentation" component={Presentation} width={1920} height={1080} fps={60} durationInFrames={7020}/>
 </>);
