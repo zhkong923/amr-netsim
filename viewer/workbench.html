@@ -445,6 +445,8 @@
       .scene-facts span { font-size: 12px; color: var(--muted); }
       .scene-facts strong { font-size: 17px; font-variant-numeric: tabular-nums; }
       @media(max-width:900px){ .workspace{grid-template-columns:minmax(0,1fr)} .map{height:340px} }
+      .presentation-link { background:#2454c6; color:#fff!important; padding:7px 12px; border-radius:5px; font-weight:600; text-decoration:none; }
+      .presentation-link:hover { background:#173e98; }
     </style>
   </head>
   <body>
@@ -508,7 +510,7 @@
           <canvas id="map" class="map" aria-label="可编辑仓库地图"></canvas>
           <div class="note" id="map-note">
             <b class="robot">● 机器人</b>
-            　■ 静态障碍物　┄ 运动轨迹　·　<span id="view-note">立体高度仅为示意；选择编辑工具可切换至俯视图。</span>
+            　■ 静态障碍物　┄ 运动轨迹　·　<span id="view-note">立体高度与车体图标仅为示意；选择编辑工具可切换至俯视图。</span>
           </div>
         </section>
         <aside class="stack">
@@ -697,6 +699,7 @@
             <p id="result-info" class="sub"></p>
           </div>
           <div class="row">
+            <a id="present" class="presentation-link" target="_blank" rel="noopener">演示回放 →</a>
             <a id="open" target="_blank" rel="noopener">独立回放</a>
             <a id="saved">下载本次场景</a>
           </div>
@@ -935,9 +938,9 @@
       // View-only, fixed orthographic projection of the existing 2D model.
       // Heights are illustrative pixels, never simulation parameters.
       function drawSpatial(ctx, w, h, model) {
-        const {width, height, obstacles, robots, paths, rays, focus = -1} = model;
-        const c = 0.8660254, d = 0.5;
-        const scale = Math.max(0.000001, Math.min((w - 76) / (c * (width + height)), (h - 86) / (d * (width + height))));
+        const {width, height, obstacles, robots, paths, rays, focus = -1, sourceId = -1} = model;
+        const c = 0.916515, d = 0.4;
+        const scale = Math.max(0.000001, Math.min((w - 70) / (c * (width + height)), (h - 78) / (d * (width + height))));
         const ox = (w - c * scale * (width + height)) / 2;
         const oy = (h - d * scale * (width + height)) / 2 + d * scale * height + 9;
         const screen = ([x, y], z = 0) => [ox + c * scale * (x + y), oy + d * scale * (x - y) - z];
@@ -1006,26 +1009,27 @@
             continue;
           }
           const [x,y]=o.pos, r=Math.max(0,o.radius), active=o.id===focus;
-          const radiusPixels=r*scale;
+          const source=o.id===sourceId;
+          const iconR=robots.length<=40?Math.max(r,11/scale):r;
           ctx.globalAlpha=focus===-1||active?1:0.67;
-          if(radiusPixels<3) {
+          if(iconR*scale<3) {
             const [px,py]=screen(o.pos);ctx.beginPath();ctx.arc(px,py,2.6,0,Math.PI*2);
-            ctx.fillStyle=active?"#153b93":"#2454c6";ctx.fill();
+            ctx.fillStyle=source?"#b46a0d":active?"#153b93":"#2454c6";ctx.fill();
           } else {
             poly(circle(o.pos,r).map(p=>screen(p)), "#e3eafa", active?"#173e98":"#829fda",active?1.8:0.75);
-            // Body fits inside the real circular footprint; the circles remain the geometry.
-            const a=r*0.67, z=Math.max(3,Math.min(13,radiusPixels*0.85));
+            // Readable illustration; the circle, not the body icon, is the model footprint.
+            const a=iconR*0.67, z=Math.max(3,Math.min(15,iconR*scale*0.85));
             const pts=[[x-a,y-a],[x+a,y-a],[x+a,y+a],[x-a,y+a]];
-            prism(pts,z,active?"#214da9":"#3262cb",["#17397d","#2250ab"],"#183b85");
-            const b=r*.40;
-            poly([[x-b,y-b],[x+b,y-b],[x+b,y-b+r*.27],[x-b,y-b+r*.27]].map(p=>screen(p,z+0.4)),"#dbe8ff");
+            prism(pts,z,source?"#d18a32":active?"#214da9":"#3262cb",source?["#985810","#b46a0d"]:["#17397d","#2250ab"],source?"#8e510b":"#183b85");
+            const b=iconR*.40;
+            poly([[x-b,y-b],[x+b,y-b],[x+b,y-b+iconR*.27],[x-b,y-b+iconR*.27]].map(p=>screen(p,z+0.4)),source?"#fff2d5":"#dbe8ff");
           }
           ctx.globalAlpha=1;
         }
         // Transparent overlay at the original transmission-start positions.
         for (const ray of rays) {
           const a=screen(ray.a), b=screen(ray.b);
-          ctx.globalAlpha=ray.selected?1:rays.length<=6?.95:.36;
+          ctx.globalAlpha=ray.selected?1:rays.length<=12?.9:.36;
           ctx.setLineDash(ray.dashed?[5,4]:[]);
           line(a,b,ray.color,ray.selected?3:1.65);
           ctx.setLineDash([]);
@@ -1036,9 +1040,9 @@
           ctx.globalAlpha=1;
         }
         for(const r of robots)if(robots.length<=40 || r.id===focus){
-          const [x,y]=screen(r.pos), z=Math.max(3,Math.min(13,r.radius*scale*.85));
+          const [x,y]=screen(r.pos), rp=robots.length<=40?Math.max(r.radius*scale,11):r.radius*scale, z=Math.max(3,Math.min(15,rp*.85));
           ctx.font="600 12px system-ui";ctx.textAlign="center";
-          ctx.fillStyle="#152337";ctx.fillText(String(r.id).padStart(2,"0"),x,y-z-Math.max(7,r.radius*scale*.55));
+          ctx.fillStyle="#152337";ctx.fillText(String(r.id).padStart(2,"0"),x,y-z-Math.max(7,rp*.55));
         }
         ctx.textAlign="left";ctx.font="600 11px system-ui";ctx.fillStyle="#526276";
         ctx.fillText(width+" × "+height+" m",17,20);
@@ -1056,7 +1060,7 @@
         $("view-iso").classList.toggle("active", spatialView);
         $("view-flat").classList.toggle("active", !spatialView);
         $("view-note").textContent = spatialView
-          ? "立体高度仅为示意；选择编辑工具可切换至俯视图。"
+          ? "立体高度与车体图标仅为示意；选择编辑工具可切换至俯视图。"
           : "拖动机器人平移轨迹；添加货架时依次点选两个对角。";
         canvas.style.cursor = spatialView ? "default" : "crosshair";
         c.fillStyle = "#f1f3f0";
@@ -1527,6 +1531,7 @@
             " 次";
           $("replay").src = data.replay;
           $("open").href = data.replay;
+          $("present").href = data.replay + "?present=1";
           $("saved").href = data.scenario;
           $("result").classList.remove("hidden");
           $("result-info").textContent =
