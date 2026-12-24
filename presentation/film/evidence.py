@@ -2,7 +2,7 @@
 import csv
 import json
 from pathlib import Path
-from statistics import median
+from statistics import mean, median
 
 HERE = Path(__file__).resolve().parent
 DOC = HERE.parents[1] / 'docs'
@@ -23,6 +23,8 @@ assert 'delivery_mismatches=0,same_schedule=1' in comparison
 trace = read('server-regression-f661b95/crossing-deliveries.csv')
 assert [int(r['packet_id']) for r in trace] == list(range(41))
 assert [r['packet_id'] for r in trace if r['outcome'] != 'received'] == ['18', '19', '20', '21']
+packet18 = select(trace, packet_id='18')
+assert (packet18['static_blocked'], packet18['mobile_blocked'], packet18['power_dbm']) == ('0', '1', '-55')
 events = [[int(r['tx_start_ns']) / 1e9, int(r['power_dbm']), r['outcome'] == 'received'] for r in trace]
 author = read('author-final-20261224_010211_LhYQIc/binary_200/capacity.csv')
 assert len(author) == 54 and all(r['status'] == 'pass' for r in author)
@@ -52,7 +54,18 @@ counts = ['received_copies', 'interference_copies', 'half_duplex_copies', 'weak_
 warehouse = [int(warehouse_rows[0][key]) for key in counts]
 assert warehouse == [int(warehouse_rows[1][key]) for key in counts]
 assert sum(warehouse) == 720 * 11 == int(warehouse_rows[0]['intended_copies'])
-data = dict(events=events, times=times, warehouse=warehouse,
+# Same all-receiver denominator, different traffic schedules and seed counts.
+scene = (DOC.parent / 'scenarios/warehouse.amr').read_text().splitlines()
+assert 'set seed 42' in scene
+assert [line for line in scene if line.startswith('traffic ')] == [
+    f'traffic {i} broadcast 0 0.1 60 256' for i in range(12)]
+study = read('mac-study-run-51301242873/warehouse.csv')
+staggered = [select(study, frequency_hz='4', synchronous='0', dcf='0', seed=str(seed))
+             for seed in range(42, 52)]
+pdr = [warehouse[0] / sum(warehouse), mean(float(r['pdr']) for r in staggered)]
+broadcast = [f'{100 * ratio:.2f}' for ratio in pdr]
+assert broadcast == ['55.43', '97.40']
+data = dict(events=events, times=times, warehouse=warehouse, broadcastPdr=broadcast,
             completion=[r['passes'] + '/' + r['attempts'] for r in [binary, *material]],
             binary=[float(binary['median_local_' + k]) for k in ['pdr', 'timely']],
             paired=[[float(external[m + '_' + k]) for m in ['amr', 'ns3']] for k in ['pdr', 'timely']])

@@ -69,7 +69,8 @@ const Canvas=({children})=><svg viewBox="0 0 960 540" style={{width:'100%',heigh
 // Overlay paths refer to the rack and the load in the held 3.6 s frame.
 // The diagram has its own metre scale. No RF values are inferred from video.
 function Aisle(){
- const t=after(useSeconds(),3.6,602/704),far=ease(t,1.3,1.6),rack=ease(t,3.7)*(1-ease(t,6.1)),mobile=ease(t,6.44,.44);
+ const t=after(useSeconds(),3.6,602/704),far=ease(t,1.3,1.6),rack=ease(t,3.7)*(1-ease(t,5.94,.53)),mobile=ease(t,6.44,.44);
+ const crossing=ease(t,6.48,.51);
  const control=ease(t,10.3,.74),expand=ease(t,8.8,1.35);
  const left=390-304*expand,right=616+256*far,mid=(left+right)/2;
  const level=20+20*Math.log10(5+far*5);
@@ -87,16 +88,20 @@ function Aisle(){
  <g transform={`translate(${-304*expand} 0)`}>
  <rect width="304" height="540" fill="#000b21" opacity={.36*ease(t,3.45)}/>
  <g opacity={1-ease(t,8.44,.45)}>
+ <g opacity={1-ease(t,5.94,.53)}>
  {outline('M80 37V238H296M80 121L296 186M133 34V238',ease(t,3.62,.74),'#a2ceff')}
- {outline('M79 268L146 271L225 262V351L146 390L79 367ZM146 271V390',ease(t,6.3,.8),'#ffaf6b')}
  {outline('M158 128H287L339 151H361',ease(t,4.12,.65),blue)}
+ </g>
+ {outline('M79 268L146 271L225 262V351L146 390L79 367ZM146 271V390',ease(t,6.3,.8),'#ffaf6b')}
  {outline('M205 337H270L338 355H361',ease(t,6.72,.65),red)}
  </g></g>
- {rise(ease(t,.25),<>{rise(out,txt(mid,69,32,'Why did packet 18 fail?',ink,'middle'))}{rise(incoming,txt(mid,69,32,'Same path. Different loss.',ink,'middle'))}</>)}
+ {rise(ease(t,.25),<>{rise(out*(1-ease(t,5.93,.47)),txt(mid,69,32,'Distance and shelf loss',ink,'middle'))}
+ {rise(out*crossing,txt(mid,69,32,'Why did packet 18 fail?',ink,'middle'))}{rise(incoming,txt(mid,69,32,'Same path. Different loss.',ink,'middle'))}</>)}
  {rise((1-ease(t,3.44,.35))*ease(t,.45),txt(631,132,19,'Distance only   /   Path-loss exponent 2',fade,'middle'))}
  {rise(rack,<rect x="335" y="100" width="580" height="48" fill={paper}/>)}
- {rise(rack,txt(631,132,21,'Shelf in the path   /   20 dB loss',blue,'middle'))}
- {rise(ease(t,4.4)*out,txt(376,157,18,'Fixed rack',blue))}
+ {rise(rack,txt(631,132,21,'Separate example   /   Shelf only   /   20 dB loss',blue,'middle'))}
+ {rise(ease(t,4.4)*(1-ease(t,5.94,.53)),txt(376,157,18,'Fixed rack',blue))}
+ {rise(crossing*out,txt(631,132,20,'Crossing   /   Robot 02 only   /   No shelf in the path',ink,'middle'))}
  {rise(ease(t,7.3)*out,txt(376,361,18,'Moving load',red))}
  <g opacity={ease(t,.35)}>
  {line(left,247,right,247,linkColor,3)}
@@ -109,7 +114,7 @@ function Aisle(){
  {rise(ease(t,3.88,.46)*(1-ease(t,6.05,.38)),txt(right,190,26,'−60 dBm',red,'end'))}
  {rise(ease(t,7.15,.29)*(1-ease(t,10.26,.41)),txt(right,190,26,'−55 dBm',red,'end'))}
  </g></g>
- {rise(ease(t,7.22,.43)*out,txt(631,429,23,'15 dB mobile loss  ·  Below −50 dBm',red,'middle'))}
+ {rise(ease(t,7.22,.43)*out,txt(631,429,23,'15 dB mobile loss  ·  Below the −50 dBm threshold',red,'middle'))}
  {rise((out)*ease(t,.5),txt(631,495,15,'Simulation controls   /   Illustrative footage   /   No field calibration',fade,'middle'))}
  {rise(incoming,<>{txt(mid,131,19,'Only the mobile loss changes',fade,'middle')}
  {rise(1-ease(t,10.3,.36),txt(mid,189,23,'15 dB',red,'middle'))}{rise(ease(t,10.72,.38),txt(mid,189,23,'0 dB',blue,'middle'))}
@@ -204,41 +209,49 @@ function box(x,y,w,h,d,colors,z=0){
  {[[e,c,[x+w,y+h,z],[x,y+h,z]],[c,b,[x+w,y,z],[x+w,y+h,z]],[a,b,c,e]].map((f,i)=>
  <polygon key={i} points={corners(f)} fill={colors[i]}/>)}</g>;
 }
-function Model({t}){
- // Build from the floor up. Slow the whole model to a stop before it fades.
+function Model({t,match}){
+ // Build from the floor up. Slow the whole model to a stop before the camera follows the floor into the editor.
  const time=6.5*ease(t,.42,8.26),motion=cut((time-.5)/2)-cut((time-3)/2);
- const floor=ease(t,0,1.21),leave=ease(t,8.66,1.5);
- return <g opacity={floor*(1-leave)} transform={`translate(280 238) scale(${.91+.09*floor-.035*leave}) translate(-280 -238)`}>
+ const floor=ease(t,0,1.21);
+ return <g opacity={floor} transform={`translate(280 238) scale(${.91+.09*floor}) translate(-280 -238)`}>
  {box(0,0,30,20,.55,['#b6c2d3','#92a3b8','#fdfdfb'],-.55)}
  {each(31,x=><polyline points={corners([[x,0],[x,20]])} stroke="#d4dce5" strokeWidth=".55"/>)}
  {each(21,y=><polyline points={corners([[0,y],[30,y]])} stroke="#d4dce5" strokeWidth=".55"/>)}
- {[2,8,14,18].map((y,j)=><g key={y}>
+ {/* Workbench projects +y up the screen. Use depth = 20 − y here. */}
+ {[2,6,12,18].map((y,j)=><g key={y}>
  <polyline points={corners([[.3,y],[29.7,y]])} stroke="#9baec3" strokeDasharray="5 5"/>
  {[3,12,21].map((start,i)=>{
- const x=start+motion*(j%2?-2:2),[u,v]=project(x,y),sender=j===2&&i===1;
+ const x=start+motion*(j%2?2:-2),[u,v]=project(x,y),sender=j===2&&i===1;
  const show=sender?ease(t,0,.7):ease(t,1.01+j*.12+i*.055,.78);
  const delay=sender?0:.55+.1*(Math.abs(j-2)+Math.abs(i-1));
  const phase=(Math.max(0,t-1.98-delay)%2.86)/2.86;
  return <g key={i} opacity={show} transform={`translate(0 ${-13*(1-show)})`}>
  <ellipse cx={u} cy={v} rx={9+34*phase} ry={4.5+17*phase} fill="none" stroke={sender?red:blue}
-  strokeWidth="1.7" opacity={Math.sin(phase*Math.PI)**2*.72}/>
+  strokeWidth="1.7" opacity={Math.sin(phase*Math.PI)**2*.72*(1-match)}/>
  {box(x-.51,y-.51,1.02,1.02,.67,sender?['#e34426','#b93d24','#ff8452']:['#1e51b3','#123975','#417cec'])}
  <circle cx={u} cy={v-8} r="2.6" fill="white"/></g>})}
  {j<3&&[4,18].map((x,i)=><g key={x}>{each(5,k=>{
  const h=ease(t,.34+.17*j+.07*k+.1*i,.91);
- return <g opacity={h}>{box(x+k*1.6,[4,10,15.5][j],1.56,j===2?1:2,1.27*h,['#b8c5d4','#8395ac','#e2e9f0'])}</g>
+ return <g opacity={h}>{box(x+k*1.6,[3.5,8,14][j],1.56,j===0?1:2,1.27*h,['#b8c5d4','#8395ac','#e2e9f0'])}</g>
  })}</g>)}
  </g>)}
  </g>;
 }
 function Warehouse(){
- const t=after(useSeconds(),6.8,442/532),w=data.warehouse,breakdown=ease(t,8.12,.57);
+ const seconds=useSeconds(),match=ease(seconds,14.4,1.68);
+ const t=after(seconds,6.8,442/532),w=data.warehouse,breakdown=ease(t,8.12,.57);
  const held=Math.min(useCurrentFrame(),288);
  const light=ease(t,4.89,1.47),pull=ease(t,5.27,1.92);
  // The near wheel is at (593,432). Keep the transmitter over the chassis
  // until the photograph dissolves, then pull the whole floor into view.
  const x=593-5*pull,y=428-168*pull;
  const scale=1.32-.35*pull;
+ // Match the four floor corners to the actual 1440px workbench capture
+ // before its UI fades in. The two views use different projection angles.
+ const sx=scale+(1.083-scale)*match, sy=scale+(.946-scale)*match;
+ // Offset the near-camera anchor for the reflected lane (12,12).
+ const floorX=x+(256-x)*match-22*scale*(1-pull);
+ const floorY=y+(348-y)*match+11*scale*(1-pull);
  const heading=col=><>
  {rise(ease(t,.67),txt(54,185,38,'One broadcast.',col||ink))}
  {rise(ease(t,1.52,.82),txt(54,235,38,'Eleven receivers.',col||blue))}
@@ -254,8 +267,8 @@ function Warehouse(){
  </AbsoluteFill>
  </Sequence>
  <Canvas>
- <g transform={`translate(${x} ${y}) scale(${scale}) translate(-203 -241)`}><Model t={t-4.63}/></g>
- <g opacity={1-ease(t,13.55,.94)}>
+ <g transform={`translate(${floorX} ${floorY}) scale(${sx} ${sy}) translate(-203 -241)`}><Model t={t-4.63} match={match}/></g>
+ <g opacity={1-ease(seconds,14.04,.84)}>
  <g opacity={(1-breakdown)*ease(t,5.19,.99)}>
  {heading()}
  {rise(ease(t,6.26,.85),txt(55,343,19,'720 × 11 = 7,920 copies',ink,'start',true))}
@@ -266,7 +279,15 @@ function Warehouse(){
  return <g key={label} opacity={show}>
  {txt(55,y,20,label)}{txt(368,y,22,w[i].toLocaleString('en-US'),i===0?blue:ink,'end',true)}
  <rect x="55" y={y+13} width={313*w[i]/w[0]*show} height="5" rx="2.5" fill={[blue,red,'#818fa4','#818fa4'][i]}/></g>})}
- {rise(ease(t,6.27),txt(55,488,15,'Warehouse   /   30 × 20 m   /   Seed 42   /   Broadcast   /   Schematic layout',fade))}
+ {rise(ease(t,6.27)*(1-breakdown),txt(55,488,15,'Warehouse   /   30 × 20 m   /   Seed 42   /   Broadcast   /   Schematic layout',fade))}
+ {rise(ease(t,9.06,.72),<>
+  {txt(55,449,18,data.broadcastPdr[0]+'% PDR',blue,'start',true)}
+  {txt(203,449,18,'This run   /   10 Hz synchronized updates   /   Seed 42',ink)}
+ </>)}
+ {rise(ease(t,9.72,.72),<>
+  {txt(55,486,18,data.broadcastPdr[1]+'% PDR',fade,'start',true)}
+  {txt(203,486,18,'Separate study   /   4 Hz staggered updates   /   Mean of 10 seeds',fade)}
+ </>)}
  </g></Canvas>
  </AbsoluteFill>;
 }
