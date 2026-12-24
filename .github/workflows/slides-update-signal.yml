@@ -1,0 +1,12 @@
+# Unprivileged notification; authenticated synchronization runs only on main.
+name: Slides update signal
+on:
+  push:
+    branches: [slides]
+permissions: {}
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Slides branch updated."

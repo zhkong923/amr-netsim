@@ -1,14 +1,358 @@
-\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
-
-\title{AMRNetSim-Defense}
-\author{kzh923 }
-\date{December 2026}
-
+% !TeX program = xelatex
+% AMRNetSim course defense; compile twice with XeLaTeX.
+\documentclass[aspectratio=169,10pt]{beamer}
+\usefonttheme{serif}
+\usepackage[UTF8,scheme=plain,fontset=fandol]{ctex}
+\usepackage{amsmath,amssymb,booktabs,tabularx,graphicx}
+\usepackage{array}
+\definecolor{ink}{HTML}{20334B}
+\definecolor{accent}{HTML}{126D72}
+\definecolor{warm}{HTML}{B55C38}
+\definecolor{muted}{HTML}{596675}
+\definecolor{pale}{HTML}{F0F5F5}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{frametitle}{fg=ink,bg=white}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{normal text}{size=\normalsize}
+\setbeamercolor{footline}{fg=muted,bg=white}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip\vskip2.4mm
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=7mm,rightskip=7mm]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle\par\vskip1.2mm
+  \end{beamercolorbox}%
+  \noindent\hbox{\color{accent}\rule{\textwidth}{0.6pt}}%
+  \vskip1mm}
+\setbeamertemplate{footline}{%
+  \hbox{\hskip7mm\color{accent!45}\rule{\dimexpr\paperwidth-14mm\relax}{0.35pt}}\vskip1.3mm
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=7mm,rightskip=7mm,ht=2.6mm,dp=1.3mm]{footline}
+    \scriptsize AMRNetSim \hspace{3mm} \insertsectionhead\hfill
+    \insertframenumber/\inserttotalframenumber
+  \end{beamercolorbox}\vskip1mm}
+\setbeamertemplate{itemize item}{\color{accent}\raise1pt\hbox{\scriptsize$\blacktriangleright$}}
+\setbeamertemplate{itemize subitem}{\color{accent}\scriptsize$\circ$}
+\setlength{\parskip}{0pt}
+\newcommand{\point}[1]{\textbf{\color{accent}#1}}
+\newcommand{\subhead}[1]{\par\noindent\textbf{\color{ink}#1}\par\vspace{0.5mm}}
+\newcommand{\notefoot}[1]{\par\vfill{\scriptsize\color{muted}#1\par}\vspace{0.5mm}}
+\newcommand{\fig}[3]{\includegraphics[width=#2,height=#3,keepaspectratio]{figures/#1.pdf}}
+\newcommand{\metric}[2]{{\color{accent}\bfseries\LARGE #1}\par{\small #2}\par}
+\title{AMRNetSim}
+\author{孔正浩}
+\date{2026年12月}
 \begin{document}
+% 0:20 -- introduce the problem, not the full title twice.
+\begin{frame}[plain]
+  \vspace{2mm}
+  {\large 上海交通大学\par}
+  \vspace{1mm}
+  {\normalsize 计算机网络（强化）课程项目答辩\par}
+  \vspace{1.5mm}
+  {\color{accent}\rule{\linewidth}{1.2pt}\par}
+  \vspace{2mm}
+  {\fontsize{25}{29}\selectfont\bfseries\color{ink} AMRNetSim\par}
+  \vspace{1.5mm}
+  {\LARGE\bfseries 面向工业仓储移动机器人集群的\\[0.9mm]动态金属遮挡无线网络仿真器\par}
+  \vspace{1.5mm}
+  {\large\color{accent} 基于运动约束的独立遮挡证书与阻挡见证重验证\par}
+  \vfill
+  {\normalsize 孔正浩\hspace{5mm}524031910347\par}
+  {\small 计算机学院（网络空间安全学院、密码学院）\par}
+  \vspace{1.5mm}
+\end{frame}
 
-\maketitle
+\section{研究背景与系统设计}
+% 0:35
+\begin{frame}[t]{研究背景：机器人同时是通信节点与移动障碍}
+\begin{columns}[T,onlytextwidth]
+\column{0.62\textwidth}
+\centering
+\fig{02-dynamic-blockage}{\linewidth}{5.1cm}
+\par\small 仓储动态遮挡示意（非实测）
+\column{0.36\textwidth}
+\subhead{真实场景特点}
+\begin{itemize}\setlength\itemsep{1mm}
+\item 多个 AMR 周期性交换状态
+\item 金属货架与移动机器人改变传播条件
+\item 共享无线信道存在竞争和干扰
+\end{itemize}
+\vspace{2mm}
+\subhead{研究问题}
+如何在保持同一网络模型的接收结果一致时，减少频繁的几何遮挡计算？
+\end{columns}
+\vspace{2mm}
+{\small\color{accent} 研究范围：二维仓储、动态节点、单跳无线通信。不模拟完整中继路由或机器人运动控制。}
+\end{frame}
 
-\section{Introduction}
+% 0:40
+\begin{frame}[t]{系统总体设计：自研离散事件仿真器}
+\begin{columns}[T,onlytextwidth]
+\column{0.61\textwidth}
+\centering\fig{01-system-architecture}{\linewidth}{5.3cm}
+\column{0.36\textwidth}
+\subhead{C++17 仿真引擎}
+\begin{itemize}\setlength\itemsep{1.4mm}
+\item 纳秒级仿真时钟与事件队列
+\item 连续轨迹、静态与移动 BVH
+\item 信道、MAC、ACK 与重传
+\end{itemize}
+\vspace{1.8mm}
+\subhead{Python 与浏览器}
+\begin{itemize}\setlength\itemsep{1.4mm}
+\item 实验编排、统计及 CSV 导出
+\item 场景编辑、逐包诊断、回放
+\end{itemize}
+\end{columns}
+\notefoot{核心仿真无须 ROS、GPU 或 ns-3；ns-3 仅用于独立外部参照。}
+\end{frame}
 
+% 0:40
+\begin{frame}[t]{网络模型：传播损耗与链路层接入共同决定交付}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\textwidth}
+\subhead{物理信道：距离与遮挡}
+\[
+\begin{aligned}P_r &=P_t-L_1-10n\log_{10}(d_*)-A,\\ d_*&=\max(1,d/1\mathrm{m}).\end{aligned}
+\]
+\small
+\begin{itemize}\setlength\itemsep{1mm}
+\item 二值损耗：静态、移动组分别扣减一次
+\[
+A=B_s A_s+B_m A_m
+\]
+\item 累计材料损耗：按对象叠加固定损耗与路径交长损耗
+\[
+A=\sum_{i:\ell_i>0}(a_i+b_i\ell_i)
+\]
+\end{itemize}
+\column{0.47\textwidth}
+\subhead{数据链路层：共享信道}
+\begin{itemize}\setlength\itemsep{1mm}
+\item CSMA/CA 思想：载波感知、空闲等待、随机退避
+\item 接收判定：灵敏度、最小 SINR、半双工约束
+\item 可靠单播：ACK、超时重传、重复包抑制
+\end{itemize}
+\vspace{2mm}
+\small\textbf{应用指标：} PDR、时延、近邻及时率、信息新鲜度
+\end{columns}
+\notefoot{模型为可配置的等效衰减与简化 MAC；未复现完整 Wi-Fi PHY 或真实金属电磁传播。}
+\end{frame}
+
+\section{核心算法}
+% 0:55
+\begin{frame}[t]{核心创新（一）：基于运动约束的独立遮挡证书}
+\centering
+\fig{03-temporal-certificates}{0.91\linewidth}{2.65cm}
+\vspace{1.0mm}
+\begin{columns}[T,onlytextwidth]
+\column{0.52\textwidth}
+\subhead{保守有效时间}
+\[
+T=\frac{\max(0,m-\varepsilon)}{2(V+U)},\quad V+U>0
+\]
+\small $V$：端点最大速度界，$U$：障碍速度界（静态组取0）。
+\column{0.45\textwidth}
+\subhead{为何可以复用？}
+\small
+\begin{itemize}\setlength\itemsep{1mm}
+\item 相对位移不超过 $(V+U)\Delta t$
+\item 在有效期内，原分离间隙或内部见证仍成立
+\item 静态组与移动组独立保存清晰/阻挡证书
+\end{itemize}
+\end{columns}
+\notefoot{证书复用的是二值几何结论；距离、功率按当前事件计算。累计模式不能直接复用旧总损耗。}
+\end{frame}
+
+% 0:45
+\begin{frame}[t]{核心创新（二）：过期阻挡见证重验证}
+\begin{columns}[T,onlytextwidth]
+\column{0.66\textwidth}
+\centering
+\fig{04-witness-revalidation}{\linewidth}{5.0cm}
+\par\small 单个障碍组的查询流程
+\column{0.32\textwidth}
+\subhead{同一 BVH 强基线}
+\small 每次均执行空间索引查询。
+\vspace{2.2mm}
+\subhead{核心方法}
+\small 先检查证书，过期则优先用精确谓词重验上次阻挡物。
+\vspace{2.2mm}
+\subhead{正确性边界}
+\small 重验失败必须回退完整 BVH 查询，不能直接宣告清晰。
+\end{columns}
+\notefoot{完整组合还含移动扫掠包围盒、几何快速路径和功率计算优化等，须与核心算法收益区分。}
+\end{frame}
+
+\section{实验验证}
+% 0:45
+\begin{frame}[t]{实验设计：同一网络模型下的强基线与正确性验证}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\subhead{200 节点主实验}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+条件 & 配置\\\midrule
+节点、移动速度 & 200，1 m/s\\
+更新频率、负载 & 4 Hz，256 B\\
+链路速率、模拟时间 & 6 Mbps，5 s\\
+近邻需求、及时门限 & 6 m，300 ms\\
+重复实验 & 3 种子 $\times$ 2 次\\
+\bottomrule
+\end{tabular}
+\vspace{2mm}
+\par 同一轨迹、业务、随机种子、MAC 和 BVH，仅改变计算方法。
+\column{0.48\textwidth}
+\subhead{正确性证据}
+\metric{31/31}{CTest 回归测试通过}
+\vspace{1.5mm}
+\metric{54/54}{主实验全部完成}
+\vspace{1.5mm}
+\small 18 个匹配条件下三种计算方法逻辑计数与有序事件指纹一致。
+\par 小场景另逐包核对递交和发送调度。
+\end{columns}
+\notefoot{主实验：Ubuntu 24.04.3 LTS，i7-13650HX，15 GiB RAM，GCC 13.3；Release 构建。有限测试不是形式化浮点证明。}
+\end{frame}
+
+% 0:45
+\begin{frame}[t]{性能：核心方法在可靠近邻单播中加速 3.09 倍}
+\begin{columns}[T,onlytextwidth]
+\column{0.72\textwidth}
+\centering
+\fig{05-runtime-comparison}{\linewidth}{4.95cm}
+\par\scriptsize 200 节点二值损耗：每柱为同一业务6次核心耗时的中位数
+\column{0.26\textwidth}
+\subhead{可靠近邻单播}
+\metric{3.09$\times$}{index / 核心方法}
+\vspace{1.5mm}
+\metric{6.11$\times$}{index / 完整组合}
+\vspace{2.5mm}
+\small 速度比为6个配对耗时比的中位数；同模型、同 BVH、同主机。
+\end{columns}
+\notefoot{独立 CI 同类200节点实验：3.05倍（核心）、5.95倍（完整）。不同主机不合并计时；加速数字不来自 ns-3。}
+\end{frame}
+
+% 0:35
+\begin{frame}[t]{规模边界：可靠单播二值模式通过 500 节点测试}
+\subhead{独立 CI：完整优化配置，30 s / 256 MiB 预算}
+\vspace{1.5mm}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+损耗模式 & 节点 & 通过/尝试 & 核心耗时中位数 & 峰值RSS & 结论\\\midrule
+二值 & 200 & 6/6 & 2.235 s & 9,784 KiB & 通过\\
+二值 & 500 & \textbf{6/6} & 16.050 s & 20,732 KiB & 通过，非实时\\
+累计 & 200 & 6/6 & 11.212 s & 11,528 KiB & 通过\\
+累计 & 500 & \textcolor{warm}{\bfseries 0/3} & -- & -- & 全部超时\\
+\bottomrule
+\end{tabular}
+\par\vspace{2.5mm}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\raggedright\small\point{计算容量}：500节点二值模式模拟5秒，核心耗时16.05秒。
+\column{0.48\textwidth}
+\raggedright\small\point{通信质量}：上述场景近邻 PDR 96.92\%，300 ms及时率82.83\%。
+\end{columns}
+\notefoot{各块使用不同 CI 主机：二值 Xeon Platinum 8573C；累计200 EPYC 7763、累计500 EPYC 9V45。不计算跨主机速度比；不外推为普遍容量上限。}
+\end{frame}
+
+% 0:40
+\begin{frame}[t]{与 ns-3 的对照：验证共同域并保留协议差异}
+\begin{columns}[T,onlytextwidth]
+\column{0.32\textwidth}
+\subhead{受控传播与孤立链路}
+\metric{67/67}{共同域组合接收功率一致}
+\vspace{2mm}
+\metric{360/360}{高裕量孤立链路接收决定一致}
+\column{0.65\textwidth}
+\subhead{隐藏终端同步可靠单播}
+\small
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+指标 & AMRNetSim & ns-3.41\\\midrule
+交付率 & 98.65\% & 100.00\%\\
+5 ms及时率 & 74.15\% & 99.20\%\\
+成功包P95时延 & 11.53 ms & 3.23 ms\\
+\bottomrule
+\end{tabular}
+\par\vspace{2.5mm}
+短帧尝试上限均为7次，接入模型、PHY及ACK时序仍有差异。
+\end{columns}
+\vspace{2mm}
+\small\textbf{定位：} 本项目研究给定模型中的遮挡计算与应用行为，不主张替代完整网络仿真器。
+\notefoot{实际链接 ns-3.41。组合功率对照为 $d>1\,\mathrm{m}$ 的共同距离域，遮挡附加损耗由实验给定。}
+\end{frame}
+
+\section{应用与成果演示}
+% 0:35
+\begin{frame}[t]{应用分析：发包相位与接入机制影响通信质量}
+\begin{columns}[T,onlytextwidth]
+\column{0.71\textwidth}
+\centering
+\fig{06-update-phase-pdr}{\linewidth}{4.95cm}
+\par\scriptsize 12节点仓库，10个种子均值，全场景接收副本 PDR
+\column{0.27\textwidth}
+\subhead{状态更新相位}
+\small 错峰时 PDR 接近97\%；完美同步时，同一简化接入模式下竞争明显加剧。
+\vspace{2.5mm}
+\subhead{更新频率}
+\small 错峰时4 Hz增至20 Hz，新鲜度由79.00\%增至83.31\%，而单包PDR略降。
+\end{columns}
+\notefoot{完美同步为专门设计的模型压力条件；可选 DCF 的0\%源于该模型中的同时起发，不代表实际仓库失联预测。}
+\end{frame}
+
+% 2:00 live demonstration, not a prerecorded measurement.
+\begin{frame}[t]{成果演示：从场景编辑到逐包通信诊断}
+\vspace{2mm}
+\begin{columns}[T,onlytextwidth]
+\column{0.31\textwidth}
+{\color{accent}\Large\bfseries 01}\par\vspace{2mm}
+\subhead{设置场景}
+\small 载入移动遮挡/材料实验，修改机器人轨迹与等效损耗参数。
+\column{0.31\textwidth}
+{\color{accent}\Large\bfseries 02}\par\vspace{2mm}
+\subhead{运行与回放}
+\small 由 C++ 引擎执行仿真，回放通信时间线，定位接收失败及其原因。
+\column{0.31\textwidth}
+{\color{accent}\Large\bfseries 03}\par\vspace{2mm}
+\subhead{比较与导出}
+\small 检查基线与优化的结果一致性，查看耗时、PDR 及应用统计。
+\end{columns}
+\vfill
+{\color{accent}\rule{\linewidth}{0.6pt}\par}\vspace{1.5mm}
+\small\textbf{已验证的 crossing 预设：} 3节点、41个预期接收副本、37个成功（90.24\%）；两种方法递交结果与调度一致。
+\notefoot{现场切换至 AMRNetSim 本地工作台 / 已准备好的演示流程。此页数值来自最终报告功能验收记录。}
+\end{frame}
+
+% 0:25
+\begin{frame}[t]{总结：面向特定仓储通信问题的自研网络仿真器}
+\vspace{1.5mm}
+\begin{columns}[T,onlytextwidth]
+\column{0.64\textwidth}
+\subhead{独立实现}
+\begin{itemize}\setlength\itemsep{1mm}
+\item 物理信道、简化 MAC、可靠单播、场景编辑与通信回放
+\item 运动约束证书和过期阻挡见证重验
+\item 同模型强基线验证：200节点、54次主实验一致
+\end{itemize}
+\vspace{2mm}
+\subhead{适用价值}
+\small 比较仓库布局、节点轨迹和业务策略对通信质量的影响，定位丢包原因。
+\column{0.34\textwidth}
+\subhead{仍有边界}
+\small
+\begin{itemize}\setlength\itemsep{1mm}
+\item 无真实金属射频标定
+\item 未实现完整 Wi-Fi 与多跳路由
+\item 密集累计损耗场景仍有超时
+\end{itemize}
+\vspace{1.5mm}
+{\large\color{accent}\bfseries 谢谢，欢迎提问}
+\end{columns}
+\notefoot{项目仓库：\href{https://github.com/zhkong923/amr-netsim}{github.com/zhkong923/amr-netsim}；研究数据与代码冻结于 \texttt{81f14878}。完整证据与参考文献见课程项目报告。}
+\end{frame}
 \end{document}

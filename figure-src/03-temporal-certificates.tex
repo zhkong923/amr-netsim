@@ -1,0 +1,41 @@
+% !TeX program = xelatex
+% Derived from AMRNetSim report main.tex, paper commit 1c1ad0ab8884968fffa7c5c0516b4f36243f89bd.
+% Values and mathematical geometry match the final report; layout adjusted for slides.
+\documentclass[12pt,border=6pt]{standalone}
+\usepackage[UTF8,scheme=plain,fontset=fandol]{ctex}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{20334B}
+\definecolor{accent}{HTML}{126D72}
+\definecolor{warm}{HTML}{B55C38}
+\definecolor{pale}{HTML}{F0F5F5}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,>=Latex]
+\begin{scope}
+\node[font=\bfseries,anchor=west] at (0,3.3){(a) 清晰状态};
+\draw[ink,thick] (0,0.8)--(5.7,0.8);
+\fill[ink] (0,.8) circle(2pt) node[below=1mm]{$A$};
+\fill[ink] (5.7,.8) circle(2pt) node[below=1mm]{$B$};
+\filldraw[fill=gray!15,draw=ink] (2.85,2.1) circle(.65);
+\node[ink,font=\small] at (2.85,2.1){障碍物};
+\draw[accent,<->,thick] (2.85,.8)--(2.85,1.45)
+  node[midway,right=2mm,fill=white,inner sep=1pt]{$m$};
+\fill[accent] (2.85,.8) circle(1.5pt);
+\node[anchor=north,align=center] at (2.85,-0.18){线段与障碍物的最小间隙};
+\end{scope}
+\begin{scope}[xshift=7.5cm]
+\node[font=\bfseries,anchor=west] at (0,3.3){(b) 阻挡状态};
+\filldraw[fill=warm!15,draw=warm,thick] (2.8,1.4) circle(.95);
+\draw[ink,thick] (0,1.15)--(5.7,1.15);
+\fill[ink] (0,1.15) circle(2pt) node[below=1mm]{$A$};
+\fill[ink] (5.7,1.15) circle(2pt) node[below=1mm]{$B$};
+\fill[accent] (2.8,1.15) circle(2.5pt);
+\node[anchor=south east,text=accent,inner sep=1pt] at (2.76,1.27){$q_\lambda$};
+\draw[accent,<->,thick] (2.8,.45)--(2.8,1.15)
+  node[midway,right=2mm,inner sep=1pt]{$m$};
+\node[anchor=north,align=center] at (2.85,-0.18){内部见证点到边界的内距};
+\end{scope}
+\end{tikzpicture}
+\end{document}
