@@ -1,342 +1,277 @@
 % !TeX program = xelatex
-% AMRNetSim course defense. XeLaTeX twice. Vector diagrams / editable source.
-\documentclass[aspectratio=169,10pt]{beamer}
+% SJTUBeamer v3.2.1, non-official SJTUG theme. XeLaTeX twice.
+\documentclass[aspectratio=169,11pt]{beamer}
 \usepackage[UTF8,scheme=plain,fontset=fandol]{ctex}
-\usepackage{tikz,graphicx,booktabs}
-\usetikzlibrary{arrows.meta,calc}
-\usefonttheme{professionalfonts}
-\definecolor{ink}{HTML}{16354C}
-\definecolor{teal}{HTML}{137E80}
-\definecolor{warm}{HTML}{B85B39}
-\definecolor{muted}{HTML}{5C6B76}
-\definecolor{pale}{HTML}{EDF5F4}
-\definecolor{light}{HTML}{F3F5F7}
-\definecolor{rulec}{HTML}{D5E0E1}
-\setbeamercolor{normal text}{fg=ink,bg=white}
+\PassOptionsToPackage{zh}{sjtucover}
+\usetheme[min,red,dark,miniframes,zh]{sjtubeamer}
+\usepackage{booktabs,graphicx,tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\pgfplotsset{compat=1.18}
+\titlegraphic{}
+\setbeamercolor{normal text}{fg=black,bg=white}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{footline}{}
-\setbeamertemplate{headline}{}
-\setlength{\parindent}{0pt}
-\newcommand{\fs}[1]{\fontsize{#1pt}{\dimexpr #1pt*6/5\relax}\selectfont}
-\newcommand{\puttext}[4]{\node[anchor=north west,inner sep=0,outer sep=0,text width=#3cm,align=left] at (#1,#2) {#4};}
-\newcommand{\ctrtext}[4]{\node[anchor=north west,inner sep=0,outer sep=0,text width=#3cm,align=center] at (#1,#2) {#4};}
-\newcommand{\heading}[1]{\puttext{0.85}{0.56}{14.3}{\fs{18}\bfseries #1}}
-\newcommand{\subline}[1]{\puttext{0.85}{1.58}{14.3}{\fs{10.5}\color{muted}#1}}
-\newcommand{\foot}[1]{\draw[rulec,line width=.45pt] (0.85,8.38)--(15.15,8.38);\puttext{0.85}{8.55}{11.8}{\fs{8}\color{muted}AMRNetSim\!~\textbar\!~ #1}\node[anchor=north east,inner sep=0,text=muted,font=\fs{8}] at (15.15,8.55) {\insertframenumber/14};}
-\newcommand{\source}[1]{\puttext{0.85}{7.86}{14.3}{\fs{8.3}\color{muted}#1}}
-\newcommand{\rect}[5]{\fill[#5] (#1,#2) rectangle (#3,#4);}
-\newcommand{\linearrow}[4]{\draw[-{Latex[length=2.1mm]},teal,line width=1.0pt] (#1,#2)--(#3,#4);}
-\newcommand{\scene}[4]{% x offset, y baseline, obstacle offset y, tag
-  \begin{scope}[shift={(#1,#2)},scale=.72,transform shape]
-  \fill[light] (0,-1.25) rectangle (4.25,1.18);
-  \draw[ink,line width=1.1pt] (.48,0)--(3.76,0);
-  \fill[ink] (.48,0) circle(.10);\fill[ink] (3.76,0) circle(.10);
-  \node[font=\fs{10},anchor=south] at (.48,-.12) {A};
-  \node[font=\fs{10},anchor=south] at (3.76,-.12) {B};
-  \filldraw[fill=warm!25,draw=warm,line width=.8pt] (2.15,#3) circle(.54);
-  \node[font=\fs{9.5},text=warm,anchor=north] at (2.15,.68) {#4};
-  \end{scope}
-}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{title}{size=\LARGE,series=\bfseries}
+\setbeamertemplate{footline}{\hbox{\begin{beamercolorbox}[wd=.82\paperwidth,ht=2.6ex,dp=1.1ex,leftskip=8mm]{section in head/foot}\scriptsize AMRNetSim\quad\insertsectionhead\end{beamercolorbox}\begin{beamercolorbox}[wd=.18\paperwidth,ht=2.6ex,dp=1.1ex,rightskip=8mm plus 1fil]{section in head/foot}\hfill\scriptsize\insertframenumber/\inserttotalframenumber\end{beamercolorbox}}}
+\definecolor{baseblue}{HTML}{455C70}
+\definecolor{witnessgreen}{HTML}{23867D}
+\definecolor{fullred}{HTML}{A72038}
+\definecolor{softgray}{HTML}{E8EAEC}
+\newcommand{\key}[1]{\textcolor{sjtuRedPrimary}{\textbf{#1}}}
+\newcommand{\snote}[1]{{\scriptsize\color{black!66}#1}}
+\newcommand{\fig}[2]{\includegraphics[width=#1\linewidth,keepaspectratio]{figures/#2}}
+\title[AMRNetSim]{AMRNetSim}
+\subtitle{面向工业仓储移动机器人集群的\\动态金属遮挡无线网络仿真器}
+\author[孔正浩]{孔正浩\quad 524031910347}
+\institute[]{}
+\date{计算机网络（强化）课程项目答辩\\[1mm]计算机学院（网络空间安全学院、密码学院）}
 \begin{document}
-% 0:20
 \begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\rect{0}{0}{16}{.18}{teal}
-\puttext{1.1}{0.8}{13.6}{\fs{12}\color{muted} 上海交通大学\quad 计算机网络（强化）课程项目答辩}
-\puttext{1.1}{2.00}{14}{\fs{36}\bfseries AMRNetSim}
-\puttext{1.1}{3.58}{13.8}{\fs{23}\bfseries 面向工业仓储移动机器人集群的\\动态金属遮挡无线网络仿真器}
-\rect{1.1}{5.82}{2.4}{5.93}{teal}
-\puttext{1.1}{6.27}{13.7}{\fs{14}\color{teal} 动态遮挡建模与高效网络仿真}
-\puttext{1.1}{7.52}{13.7}{\fs{11.5} 孔正浩\quad 524031910347\\计算机学院（网络空间安全学院、密码学院）}
-\end{tikzpicture}
+\titlepage
 \end{frame}
-% 0:35
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{机器人既是通信节点，也是移动障碍物}
-\subline{工业仓储场景：机器人持续移动，并共享无线信道}
-\node[anchor=north west,inner sep=0pt] at (.85,2.17) {\includegraphics[width=9.5cm,height=4.85cm,keepaspectratio]{figures/02-dynamic-blockage.pdf}};
-\puttext{11}{2.28}{4.15}{\fs{15}\bfseries 两类遮挡}
-\puttext{11}{3.03}{4.15}{\fs{12} 固定货架：静态障碍\\[.8mm] 移动机器人：动态障碍}
-\puttext{11}{4.75}{4.15}{\fs{15}\bfseries 研究问题}
-\puttext{11}{5.50}{4.15}{\fs{12} 如何在保持接收结果一致的前提下，加速动态遮挡计算？}
-\source{示意图，非实测仓库。研究范围为二维、单跳无线通信。}
-\foot{研究背景}
-\end{tikzpicture}
+\section{研究背景}
+\begin{frame}{工业仓储中的机器人无线通信}
+\begin{columns}[T,onlytextwidth]
+\column{.65\textwidth}
+\centering
+\fig{1}{02-dynamic-blockage.pdf}
+\par\snote{移动机器人穿过通信直达路径，示意图}
+\column{.32\textwidth}
+\textbf{应用场景}
+\begin{itemize}
+\item 机器人通过无线链路交换状态
+\item 金属货架与移动机器人遮挡信号
+\item 多节点竞争共享信道
+\end{itemize}
+\end{columns}
+\vspace{3mm}
+\key{研究问题：} 如何在模拟动态遮挡和网络竞争的同时，减少重复的几何查询？
 \end{frame}
-% 0:40
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{我们实现了怎样的网络仿真器？}
-\subline{C++17 自研离散事件引擎，Python 工作台与浏览器交互}
-\rect{.85}{2.25}{4.25}{3.52}{light}
-\ctrtext{.99}{2.43}{3.12}{\fs{13}\bfseries 场景与业务\\{\fs{10} 轨迹、货架、发包}}
-\linearrow{4.25}{2.89}{5.05}{2.89}
-\rect{5.05}{2.25}{10.95}{3.52}{pale}
-\ctrtext{5.2}{2.43}{5.6}{\fs{13}\bfseries 离散事件调度\\{\fs{10} 纳秒时钟、事件队列}}
-\linearrow{10.95}{2.89}{11.75}{2.89}
-\rect{11.75}{2.25}{15.15}{3.52}{light}
-\ctrtext{11.9}{2.43}{3.1}{\fs{13}\bfseries 统计与回放\\{\fs{10} PDR、时延、记录}}
-\draw[teal,line width=1pt] (8,3.52)--(8,3.99)--(4.35,3.99) (8,3.99)--(11.65,3.99);
-\linearrow{4.35}{3.99}{4.35}{4.36}
-\linearrow{11.65}{3.99}{11.65}{4.36}
-\rect{.85}{4.36}{7.85}{7.13}{pale}
-\rect{8.15}{4.36}{15.15}{7.13}{light}
-\puttext{1.13}{4.60}{6.35}{\fs{15}\bfseries\color{teal} 物理信道}
-\puttext{1.13}{5.4}{6.35}{\fs{12} 距离损耗、材料衰减、动态遮挡\\[1mm] 接收功率与 SINR 判定}
-\puttext{8.43}{4.60}{6.35}{\fs{15}\bfseries 数据链路层}
-\puttext{8.43}{5.4}{6.35}{\fs{12} CSMA/CA 思想、载波感知与退避\\[1mm] ACK、超时重传、重复包抑制}
-\source{独立执行，无需 ns-3、ROS 或 GPU。等效信道和简化 MAC，不实现完整 Wi-Fi 协议栈。}
-\foot{系统实现}
-\end{tikzpicture}
+\begin{frame}{项目定位与研究边界}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\textbf{通用网络仿真器（ns-3）}
+\begin{itemize}
+\item 完善的协议、信道与网络模型
+\item 适合通用通信协议与网络研究
+\end{itemize}
+\column{.48\textwidth}
+\textbf{AMRNetSim}
+\begin{itemize}
+\item 工业仓储、二维运动、单跳无线通信
+\item 机器人同时是通信节点、动态遮挡物
+\item 专门优化反复查询遮挡关系的代价
+\end{itemize}
+\end{columns}
+\vspace{5mm}
+\begin{beamercolorbox}[wd=\linewidth,sep=2mm]{block body}
+\textbf{评价目标}\quad 接收结果保持一致；降低仿真耗时；测定不同业务下的可用规模。
+\end{beamercolorbox}
+\vspace{2mm}
+\snote{独立 C++17 仿真核心，不依赖 ns-3 执行。无线传播为等效模型，未实现完整 Wi-Fi 协议栈。}
 \end{frame}
-% 0:35
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{频繁查询同一条链路，带来了重复计算}
-\subline{位置在变，但相邻发包事件的遮挡关系可能保持不变}
-\scene{4.6}{3.70}{-.08}{遮挡}
-\scene{8.2}{3.70}{.06}{遮挡}
-\scene{11.8}{3.70}{.20}{遮挡}
-\ctrtext{4.60}{2.27}{3.05}{\fs{11}\bfseries 时刻 1}
-\ctrtext{8.20}{2.27}{3.05}{\fs{11}\bfseries 时刻 2}
-\ctrtext{11.80}{2.27}{3.05}{\fs{11}\bfseries 时刻 3}
-\puttext{.85}{2.70}{3.65}{\fs{13}\bfseries 同一链路\\{\fs{10.5}\normalfont 障碍物连续移动}}
-\puttext{.85}{5.15}{3.65}{\fs{13}\bfseries BVH 基线}
-\puttext{.85}{6.55}{3.65}{\fs{13}\bfseries\color{teal} 时间复用}
-\foreach \x/\lab in {4.6/完整查询,8.2/完整查询,11.8/完整查询}{
- \rect{\x}{5.02}{\x+3.05}{6.03}{light}
- \ctrtext{\x+.1}{5.30}{2.85}{\fs{12} \lab}}
-\foreach \x/\lab in {4.6/首次精确查询,8.2/有效证书复用,11.8/有效证书复用}{
- \rect{\x}{6.42}{\x+3.05}{7.43}{pale}
- \ctrtext{\x+.1}{6.69}{2.85}{\fs{11.5}\bfseries\color{teal} \lab}}
-\source{示意：后两次查询只有满足保守有效期条件时才可复用。BVH 即包围体层次结构。}
-\foot{核心创新}
-\end{tikzpicture}
+\section{系统设计}
+\begin{frame}{自研仿真器的系统架构}
+\begin{columns}[T,onlytextwidth]
+\column{.63\textwidth}
+\centering\fig{1}{01-system-architecture.pdf}
+\column{.34\textwidth}
+\textbf{关键网络机制}
+\begin{itemize}
+\item 物理层：距离衰减、遮挡、接收功率和 SINR
+\item 数据链路层：载波感知、退避、ACK 与重传
+\item 业务层：周期状态消息，广播与单播
+\end{itemize}
+\end{columns}
+\vspace{2mm}
+\snote{离散事件队列驱动发包及接收；输出逐包事件、交付率（PDR）、时延、吞吐量和信息新鲜度。}
 \end{frame}
-% 0:50
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{创新一：给遮挡结论设置可证明的有效期}
-\subline{根据几何安全余量和机器人速度上界，计算保守时间证书}
-\rect{.85}{2.24}{7.73}{5.91}{light}
-\rect{8.27}{2.24}{15.15}{5.91}{light}
-\puttext{1.15}{2.49}{6.2}{\fs{13}\bfseries 清晰状态}
-\puttext{8.57}{2.49}{6.2}{\fs{13}\bfseries 阻挡状态}
-\draw[ink,line width=1.4pt] (1.53,4.70)--(7.08,4.70);
-\fill[ink] (1.53,4.70) circle(.10);\fill[ink] (7.08,4.70) circle(.10);
-\filldraw[fill=gray!20,draw=muted] (4.33,3.53) circle(.55);
-\draw[<->,teal,line width=1.3pt] (4.33,4.08)--(4.33,4.70);
-\puttext{4.54}{4.12}{2.35}{\fs{10.5}\color{teal} 安全间隙}
-\ctrtext{1.15}{5.24}{6.3}{\fs{11.5} 相对位移不跨越间隙，仍然清晰}
-\draw[ink,line width=1.4pt] (8.95,4.12)--(14.5,4.12);
-\fill[ink] (8.95,4.12) circle(.10);\fill[ink] (14.5,4.12) circle(.10);
-\filldraw[fill=warm!16,draw=warm] (11.75,4.12) circle(.86);
-\draw[ink,line width=1.3pt] (10.89,4.12)--(12.61,4.12);
-\fill[teal] (11.75,4.12) circle(.095);
-\draw[<->,teal,line width=1.2pt] (11.75,4.20)--(11.75,4.96);
-\puttext{11.98}{4.43}{2.5}{\fs{10.5}\color{teal} 内部余量}
-\ctrtext{8.57}{5.24}{6.28}{\fs{11.5} 内部见证点仍在障碍内，仍然阻挡}
-\rect{.85}{6.31}{15.15}{7.46}{pale}
-\puttext{1.12}{6.53}{13.65}{\fs{12}\bfseries\color{teal} 静态组和移动组独立维护证书。仅复用二值遮挡结论，功率实时重算。}
-\source{累计材料损耗依赖穿越长度，不能直接复用旧总损耗。}
-\foot{核心创新}
-\end{tikzpicture}
-\end{frame}
-% 0:45
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{创新二：证书过期后，优先重验上次的阻挡物}
-\subline{只检查一个候选障碍物，失败时回退完整空间查询}
-\rect{.85}{2.52}{4.25}{3.90}{light}
-\ctrtext{1.02}{2.72}{3.06}{\fs{12}\bfseries 新查询\\{\fs{10.5} 端点对与障碍组}}
-\linearrow{4.25}{3.21}{5.02}{3.21}
-\rect{5.02}{2.52}{9.48}{3.90}{pale}
-\ctrtext{5.18}{2.72}{4.14}{\fs{12}\bfseries 证书是否有效？\\{\fs{10.5} 位置/时间约束}}
-\linearrow{9.48}{3.21}{10.25}{3.21}
-\node[font=\fs{9},text=teal,anchor=south] at (9.87,3.08) {是};
-\rect{10.25}{2.52}{15.15}{3.90}{pale}
-\ctrtext{10.45}{2.94}{4.5}{\fs{13}\bfseries\color{teal} 复用遮挡结论}
-\linearrow{7.25}{3.90}{7.25}{4.68}
-\node[font=\fs{9.5},text=muted,anchor=west] at (7.45,4.28) {否};
-\rect{5.02}{4.68}{9.48}{6.06}{light}
-\ctrtext{5.18}{4.87}{4.14}{\fs{12}\bfseries 精确重验旧见证\\{\fs{10} 仍有阻挡物？}}
-\linearrow{9.48}{5.37}{10.25}{5.37}
-\rect{10.25}{4.68}{15.15}{6.06}{pale}
-\ctrtext{10.45}{5.09}{4.5}{\fs{13}\bfseries\color{teal} 建立新阻挡证书}
-\node[font=\fs{9},text=teal,anchor=south] at (9.87,5.24) {是};
-\draw[-{Latex[length=2.1mm]},warm,line width=1.0pt] (5.02,5.37)--(4.25,5.37);
-\node[font=\fs{9},text=warm,anchor=south] at (4.64,5.24) {否};
-\rect{.85}{4.68}{4.25}{6.06}{warm!10}
-\ctrtext{1.02}{4.87}{3.06}{\fs{12}\bfseries 完整 BVH 查询\\{\fs{10} 重建证书}}
-\puttext{.85}{6.64}{14.3}{\fs{14}\bfseries\color{teal} 保守回退保证：重验失败不能直接宣告链路清晰}
-\source{流程按静态/移动障碍组分别执行；当前精确谓词与索引基线一致。}
-\foot{核心创新}
-\end{tikzpicture}
-\end{frame}
-% 0:35
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{先验证正确性，再比较仿真速度}
-\subline{强基线使用相同的 BVH、几何谓词、MAC、轨迹和随机种子}
-\rect{.85}{2.37}{15.15}{5.96}{light}
-\draw[rulec] (5.62,2.72)--(5.62,5.61) (10.38,2.72)--(10.38,5.61);
-\ctrtext{1.05}{2.77}{4.35}{\fs{30}\bfseries\color{teal}31/31}
-\ctrtext{1.05}{4.12}{4.35}{\fs{13}\bfseries 回归测试通过\\{\fs{10.5} 几何、网络与调度}}
-\ctrtext{5.82}{2.77}{4.35}{\fs{30}\bfseries\color{teal}54/54}
-\ctrtext{5.82}{4.12}{4.35}{\fs{13}\bfseries 主实验全部完成\\{\fs{10.5} 200 节点，三类业务}}
-\ctrtext{10.58}{2.77}{4.35}{\fs{30}\bfseries\color{teal}18/18}
-\ctrtext{10.58}{4.12}{4.35}{\fs{13}\bfseries 配对条件一致\\{\fs{10.5} 逻辑计数与有序指纹}}
-\puttext{.85}{6.37}{14.3}{\fs{13} 小场景逐包核对接收决策及发送调度，大规模实验复核逻辑字段与有序指纹。}
-\source{200节点，3种子×2次重复，3种业务×3种方法。有限测试不等于浮点形式化证明。}
-\foot{实验验证}
-\end{tikzpicture}
-\end{frame}
-% 0:45
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{200 节点可靠近邻单播：核心算法加速 3.09 倍}
-\subline{同一台测试机、同一网络模型和 BVH，核心运行耗时越短越好}
-\puttext{.85}{2.24}{9.8}{\fs{11}\bfseries 核心耗时中位数（秒）}
-\foreach \y/\lab/\val/\len/\co in {3.13/\strut 同 BVH 基线/8.78/5.78/ink,4.52/\strut 证书与见证/2.83/1.86/teal,5.91/\strut 完整优化组合/1.44/.95/warm}{
- \puttext{.85}{\y-.12}{3.0}{\fs{11}\lab}
- \rect{4.0}{\y-.14}{4.0+\len}{\y+.57}{\co}
- \puttext{4.18+\len}{\y-.12}{1.9}{\fs{13}\bfseries \val}
+\begin{frame}{物理信道与动态遮挡}
+\begin{columns}[T,onlytextwidth]
+\column{.58\textwidth}
+\centering
+\begin{tikzpicture}[scale=.95,font=\small]
+\foreach \y/\cy/\l/\co in {2.7/3.65/无遮挡/witnessgreen,0/0/有遮挡/fullred}{
+\draw[very thick,\co] (.4,\y)--(6.2,\y);
+\fill[baseblue] (.4,\y) circle(.12) node[below=2pt]{A};
+\fill[baseblue] (6.2,\y) circle(.12) node[below=2pt]{B};
+\filldraw[fill=gray!22,draw=gray] (3.3,\cy) circle(.48);
+\node[anchor=west,text=\co,font=\bfseries\small] at (0,\y+.82){\l};
 }
-\draw[rulec] (11.40,2.42)--(11.40,7.18);
-\puttext{11.72}{2.48}{3.43}{\fs{27}\bfseries\color{teal}3.09$\times$}
-\puttext{11.72}{3.63}{3.43}{\fs{11}\bfseries 核心算法}
-\puttext{11.72}{4.68}{3.43}{\fs{27}\bfseries\color{warm}6.11$\times$}
-\puttext{11.72}{5.83}{3.43}{\fs{11}\bfseries 完整优化组合}
-\puttext{.85}{7.05}{10.4}{\fs{10.5} 核心算法在广播、普通近邻单播下分别为 1.67、3.21 倍。}
-\source{二值损耗，4 Hz，256 B，5 s；每柱6次中位数，倍率为6个配对比值的中位数。非 ns-3 速度对比。}
-\foot{性能实验}
+\draw[gray,dashed,-{Latex}] (3.3,3.1)--(3.3,.55);
+\node[font=\scriptsize,anchor=west,text=gray] at (3.45,1.5){移动障碍物};
 \end{tikzpicture}
+\column{.39\textwidth}
+\textbf{接收功率模型}
+\[
+P_r=P_t-L_d-L_s-L_m
+\]
+\begin{itemize}
+\item $L_d$：距离损耗
+\item $L_s,L_m$：静态、动态遮挡损耗
+\item 材料模式还计算每个障碍的穿越长度
+\end{itemize}
+\end{columns}
+\vspace{2mm}
+\key{网络结果：} 接收功率、SINR 与接入规则共同决定数据包接收或失败。
+\par\snote{衰减系数为可配置等效参数，非真实金属材料实测值。}
 \end{frame}
-% 0:40
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{可支持 500 节点，但容量取决于损耗模型}
-\subline{可靠近邻单播，完整优化配置，30 s / 256 MiB 实验预算}
-\puttext{.85}{2.28}{3.1}{\fs{12}\bfseries 损耗模式}
-\ctrtext{4.00}{2.28}{4.5}{\fs{13}\bfseries 200 节点}
-\ctrtext{9.54}{2.28}{5.6}{\fs{13}\bfseries 500 节点}
-\draw[rulec] (.85,2.9)--(15.15,2.9);
-\puttext{.85}{3.40}{3.1}{\fs{14}\bfseries 二值损耗}
-\rect{4}{3.16}{8.5}{4.68}{pale}
-\ctrtext{4.1}{3.34}{4.3}{\fs{18}\bfseries\color{teal}2.24 s\\{\fs{10.5}6/6 完成}}
-\rect{9.54}{3.16}{15.15}{4.68}{pale}
-\ctrtext{9.64}{3.34}{5.4}{\fs{18}\bfseries\color{teal}16.05 s\\{\fs{10.5}6/6 完成}}
-\puttext{.85}{5.23}{3.1}{\fs{14}\bfseries 累计材料损耗}
-\rect{4}{5}{8.5}{6.52}{pale}
-\ctrtext{4.1}{5.18}{4.3}{\fs{18}\bfseries\color{teal}11.21 s\\{\fs{10.5}6/6 完成}}
-\rect{9.54}{5}{15.15}{6.52}{warm!10}
-\ctrtext{9.64}{5.18}{5.4}{\fs{18}\bfseries\color{warm}超时\\{\fs{10.5}0/3 完成}}
-\puttext{.85}{6.95}{14.3}{\fs{11.5}\bfseries 500 节点二值模式模拟 5 秒需 16.05 秒，尚未达到实时。}
-\source{独立 CI，不同试验块主机不同，不计算跨主机加速比。数值为核心耗时中位数，不是普遍容量上限。}
-\foot{规模边界}
-\end{tikzpicture}
+\section{核心算法}
+\begin{frame}{保守时间证书：减少重复几何查询}
+\centering
+\fig{.70}{03-temporal-certificates.pdf}
+\par\medskip
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\textbf{清晰状态}\par
+相对位移不跨越间隙。
+\column{.48\textwidth}
+\textbf{阻挡状态}\par
+见证点仍处于障碍物内。
+\end{columns}
+\vspace{2mm}
+\raggedright
+\key{核心思路：} 根据几何余量和速度上界，计算遮挡结论的保守有效期。
+\par\snote{静态组与移动组独立维护证书；功率实时计算，累计损耗重新计算穿越长度。}
 \end{frame}
-% 0:40
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{ns-3 对照：受控结果一致，竞争行为存在差异}
-\subline{对照用于确认模型共同域的正确性，不作为运行速度基线}
-\rect{.85}{2.37}{5.75}{7.46}{pale}
-\puttext{1.15}{2.7}{4.3}{\fs{13}\bfseries 受控传播与孤立链路}
-\puttext{1.15}{3.45}{4.3}{\fs{23}\bfseries\color{teal}67/67}
-\puttext{1.15}{4.45}{4.3}{\fs{11} 共同域接收功率一致}
-\puttext{1.15}{5.17}{4.3}{\fs{23}\bfseries\color{teal}360/360}
-\puttext{1.15}{6.18}{4.3}{\fs{11} 高裕量孤立链路接收决定一致}
-\puttext{6.24}{2.46}{8.91}{\fs{13}\bfseries 隐藏终端：同步可靠单播}
-\puttext{6.24}{3.13}{8.91}{\fs{10.5}\renewcommand{\arraystretch}{1.34}\begin{tabular}{@{}lrr@{}}\toprule
-指标 & AMRNetSim & ns-3.41\\\midrule
-交付率 & 98.65\% & 100.00\%\\
-5 ms 及时率 & 74.15\% & 99.20\%\\
-成功包 P95 时延 & 11.53 ms & 3.23 ms\\\bottomrule
+\begin{frame}{证书过期后的见证重验}
+\begin{columns}[T,onlytextwidth]
+\column{.59\textwidth}
+\centering\fig{1}{04-witness-revalidation.pdf}
+\column{.38\textwidth}
+\textbf{与同 BVH 基线相比}
+\begin{itemize}
+\item 有效期内直接复用
+\item 过期后先精确检查旧阻挡物
+\item 无法证明时回退完整 BVH 查询
+\end{itemize}
+\medskip
+\key{不跳过必要的精确查询}
+\end{columns}
+\vspace{2mm}
+\snote{BVH（包围体层次结构）用于空间筛选；证书与见证重验用于利用时间连续性。两者是互补优化。}
+\end{frame}
+\section{实验验证}
+\begin{frame}{正确性验证与 ns-3 对照}
+\textbf{内部验证：}\quad 31/31 回归测试通过；200节点主实验54/54完成，18组配对条件逻辑计数及有序指纹一致。
+\vspace{3mm}
+\begin{columns}[T,onlytextwidth]
+\column{.43\textwidth}
+\textbf{受控外部对照}
+\begin{itemize}
+\item 接收功率：67/67 一致（共同距离域）
+\item 高裕量孤立链路：360/360 接收决定一致
+\end{itemize}
+\column{.55\textwidth}
+\textbf{隐藏终端：同步可靠单播}
+\vspace{1mm}
+{\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+指标& AMRNetSim & ns-3.41\\\midrule
+交付率&98.65\%&100.00\%\\
+5 ms及时率&74.15\%&99.20\%\\
+成功包P95时延&11.53 ms&3.23 ms\\\bottomrule
 \end{tabular}}
-\puttext{6.24}{6.66}{8.91}{\fs{11.5} PHY、退避与 ACK 时序仍有差异。}
-\source{共同距离域为 d > 1 m；高裕量试验不代表临界接收等价。未进行真实金属射频标定。}
-\foot{外部对照}
-\end{tikzpicture}
+\end{columns}
+\vspace{3mm}
+\key{结论：} 受控模型一致，竞争和时延仍有差异。
+\par\snote{ns-3用于共同域行为验证，不是性能基线，也不构成真实无线环境标定。}
 \end{frame}
-% 0:35
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{应用分析：发包时序会影响通信质量}
-\subline{12 节点仓库，10 个随机种子均值}
-\rect{.85}{2.25}{1.16}{2.51}{ink}
-\puttext{1.29}{2.19}{3.3}{\fs{10} legacy}
-\rect{3.23}{2.25}{3.54}{2.51}{teal}
-\puttext{3.67}{2.19}{3.7}{\fs{10} 可选 DCF}
-\foreach \yy/\v in {3.14/100,4.89/50,6.64/0}{
- \draw[rulec] (1.68,\yy)--(10.68,\yy);
- \node[anchor=east,font=\fs{9},text=muted] at (1.59,\yy) {\v\%};
-}
-\foreach \xx/\a/\b/\lab in {2.75/97.4/97.4/4 Hz 错峰,4.99/57.1/0/4 Hz 同步,7.23/96.4/96.6/20 Hz 错峰,9.47/56.1/0/20 Hz 同步}{
- \pgfmathsetmacro{\ya}{6.64-3.5*\a/100}
- \pgfmathsetmacro{\yb}{6.64-3.5*\b/100}
- \rect{\xx-.80}{\ya}{\xx-.10}{6.64}{ink}
- \rect{\xx+.10}{\yb}{\xx+.80}{6.64}{teal}
- \node[anchor=south,font=\fs{9},text=ink] at (\xx-.45,\ya-.03) {\a};
- \node[anchor=south,font=\fs{9},text=teal] at (\xx+.45,\yb-.03) {\b};
- \ctrtext{\xx-1.04}{6.88}{2.08}{\fs{9.5}\lab}
-}
-\puttext{11.22}{2.55}{3.93}{\fs{14}\bfseries 错峰发包}
-\puttext{11.22}{3.22}{3.93}{\fs{12} PDR 接近 97\%}
-\puttext{11.22}{4.25}{3.93}{\fs{14}\bfseries 信息新鲜度}
-\puttext{11.22}{4.96}{3.93}{\fs{14}\bfseries\color{teal}4 Hz\quad 79.00\%\\20 Hz\quad 83.31\%}
-\puttext{11.22}{6.25}{3.93}{\fs{10.5} 错峰发送时，提高更新频率可改善新鲜度。}
-\source{PDR 为全场景接收副本交付率。完美同步的 0\% 是模型压力条件，并非真实仓库失联预测。}
-\foot{应用分析}
+\begin{frame}{性能实验与规模边界}
+\begin{columns}[T,onlytextwidth]
+\column{.58\textwidth}
+\centering
+\textbf{200节点核心耗时（秒）}\par
+\begin{tikzpicture}
+\begin{axis}[width=8.15cm,height=4.10cm,ybar,bar width=9pt,
+symbolic x coords={广播,近邻单播,可靠近邻单播},xtick=data,
+ymin=0,ymax=10,ymajorgrids,grid style={gray!18},
+axis line style={gray!65},tick style={gray!65},
+tick label style={font=\scriptsize},legend style={font=\scriptsize,at={(.5,1.04)},anchor=south,legend columns=3,draw=none},
+enlarge x limits=.2]
+\addplot[fill=baseblue,draw=baseblue] coordinates {(广播,.884)(近邻单播,4.202)(可靠近邻单播,8.783)};
+\addplot[fill=witnessgreen,draw=witnessgreen] coordinates {(广播,.533)(近邻单播,1.314)(可靠近邻单播,2.830)};
+\addplot[fill=fullred,draw=fullred] coordinates {(广播,.318)(近邻单播,.696)(可靠近邻单播,1.435)};
+\legend{同BVH基线,核心算法,完整组合}
+\end{axis}
 \end{tikzpicture}
+\par\snote{可靠近邻单播：8.783 / 2.830 / 1.435 s\\核心 \key{3.09倍}，完整组合 6.11倍}
+\column{.39\textwidth}
+\textbf{容量测试（独立CI）}
+\vspace{2mm}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lrr@{}}
+\toprule 损耗模式 & 200节点 & 500节点\\\midrule
+二值 & 2.24 s & 16.05 s\\
+累计材料 & 11.21 s & \key{超时}\\\bottomrule
+\end{tabular}}
+\medskip
+\begin{itemize}
+\item 可靠近邻单播，5 s模拟
+\item 30 s / 256 MiB预算
+\item 二值500节点6/6完成，累计500节点0/3完成
+\end{itemize}
+\end{columns}
+\vspace{1mm}
+\snote{主实验：4 Hz、256 B、5 s，3种子×2重复；柱高为核心耗时中位数，倍率为配对比值中位数。CI块主机不同，不计算跨机器倍率。}
 \end{frame}
-% 2 min live demo
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{现场演示：一次动态遮挡通信实验}
-\subline{从场景编辑到逐包分析，直接观察参数的影响}
-\rect{.85}{2.15}{15.15}{7.48}{light}
-\draw[rulec] (5.62,2.55)--(5.62,7.08) (10.38,2.55)--(10.38,7.08);
-\foreach \x/\num/\head/\desc in {1.12/1/配置场景/调整机器人位置、轨迹及材料损耗,5.89/2/运行与回放/查看接收成功、弱信号与干扰等事件,10.65/3/比较与诊断/核对两种算法结果和运行时间}{
- \puttext{\x}{2.73}{4.2}{\fs{28}\bfseries\color{teal}\num}
- \puttext{\x}{4.0}{4.2}{\fs{15}\bfseries\head}
- \puttext{\x}{4.82}{4.2}{\fs{11.5}\desc}}
-% Compact illustrative cues (not a screenshot or measured trace).
-\draw[rulec,step=.35] (1.24,6.13) grid (5.13,7.08);
-\fill[ink] (1.65,6.62) circle(.10);\fill[ink] (4.70,6.62) circle(.10);
-\draw[teal,line width=1pt] (1.75,6.62)--(4.6,6.62);
-\filldraw[fill=warm!30,draw=warm] (3.25,6.62) circle(.25);
-\draw[teal,dashed,-{Latex}] (3.25,6.38)--(3.25,6.15);
-\draw[muted,line width=.8pt] (6.00,6.64)--(10.10,6.64);
-\foreach \xx/\co in {6.30/teal,7.15/warm,8.00/teal,8.85/warm,9.70/teal}{\fill[\co] (\xx,6.64) circle(.105);}
-\puttext{10.8}{6.22}{4.03}{\fs{10.5}\color{teal}\bfseries 核对接收结果\\\color{ink}\normalfont 对比实际核心耗时}
-\source{图示为现场演示流程，具体数据由实际仿真生成。}\foot{软件演示}
+\section{应用与总结}
+\begin{frame}{应用实验与现场演示}
+\begin{columns}[T,onlytextwidth]
+\column{.61\textwidth}
+\centering
+\textbf{12节点仓库：全场景PDR（\%）}
+\par\vspace{1mm}
+\begin{tikzpicture}
+\begin{axis}[width=8.45cm,height=4.1cm,ybar,bar width=10pt,
+symbolic x coords={4Hz错峰,4Hz同步,20Hz错峰,20Hz同步},xtick=data,
+ymin=0,ymax=110,ymajorgrids,grid style={gray!18},
+axis line style={gray!65},tick label style={font=\scriptsize},
+legend style={font=\scriptsize,at={(.5,1.01)},anchor=south,legend columns=2,draw=none},enlarge x limits=.16]
+\addplot[fill=baseblue,draw=baseblue] coordinates {(4Hz错峰,97.4)(4Hz同步,57.09)(20Hz错峰,96.38)(20Hz同步,56.10)};
+\addplot[fill=fullred,draw=fullred] coordinates {(4Hz错峰,97.4)(4Hz同步,0)(20Hz错峰,96.62)(20Hz同步,0)};
+\legend{legacy,可选DCF}
+\end{axis}
 \end{tikzpicture}
+\par\snote{错峰PDR约97\%；同步时显著下降。每设置10个种子均值，完美同步是压力条件。}
+\column{.36\textwidth}
+\textbf{现场操作}
+\begin{enumerate}
+\item 加载材料遮挡或仓库场景
+\item 调整轨迹、材料和业务参数
+\item 运行并观察链路回放及失败原因
+\item 对比同一场景的两种算法
+\end{enumerate}
+\end{columns}
+\vspace{1mm}
+\key{应用价值：} 在给定模型下分析移动遮挡、业务时序与网络性能的联系。
 \end{frame}
-% 0:25
-\begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\heading{总结：面向仓储移动机器人通信的专用仿真器}
-\puttext{.85}{2.02}{3.1}{\fs{16}\bfseries\color{teal} 系统}
-\puttext{4.00}{2.07}{11.15}{\fs{13} 自研离散事件引擎，包含遮挡信道、MAC 和逐包诊断}
-\draw[rulec] (.85,3.47)--(15.15,3.47);
-\puttext{.85}{3.82}{3.1}{\fs{16}\bfseries\color{teal} 算法}
-\puttext{4.00}{3.87}{11.15}{\fs{13} 保守时间证书与见证重验，同 BVH 基线下加速 3.09 倍}
-\draw[rulec] (.85,5.47)--(15.15,5.47);
-\puttext{.85}{5.77}{3.1}{\fs{16}\bfseries\color{teal} 验证}
-\puttext{4.00}{5.80}{11.15}{\fs{13} 配对一致性、500 节点二值试验及 ns-3 共同域对照}
-\source{局限：二维等效信道、非完整 Wi-Fi，缺少真实 RF 校准，密集累计损耗仍有超时。}
-\foot{总结}
-\end{tikzpicture}
+\begin{frame}{总结与局限}
+\textbf{完成的工作}
+\begin{itemize}
+\item 实现独立的移动机器人无线网络仿真器，覆盖动态等效遮挡、MAC、业务与逐包诊断。
+\item 提出保守时间证书与见证重验，在可靠近邻单播中相对同BVH基线取得\key{3.09倍}核心加速。
+\item 通过内部一致性验证及受控ns-3对照，给出500节点二值场景和200节点累计材料场景的容量证据。
+\end{itemize}
+\vspace{4mm}
+\textbf{研究边界}
+\begin{itemize}
+\item 二维、单跳、等效无线信道；尚无真实金属环境的射频标定。
+\item 累计材料损耗在500节点可靠单播压力测试中仍超时。
+\end{itemize}
 \end{frame}
 \begin{frame}[plain]
-\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm]
-\rect{0}{0}{16}{.18}{teal}
-\ctrtext{1}{2.95}{14}{\fs{33}\bfseries 谢谢大家}
-\draw[teal,line width=1.5pt] (7.35,4.70)--(8.65,4.70);
-\ctrtext{1}{5.12}{14}{\fs{17}\color{muted} 欢迎各位老师批评指正}
-\ctrtext{1}{7.44}{14}{\fs{11}\color{muted} AMRNetSim\quad 孔正浩}
-\end{tikzpicture}
+\setbeamercolor{background canvas}{bg=white}
+\centering
+\vfill
+{\color{sjtuRedPrimary}\resizebox{!}{1.15cm}{\zhlogo}}\par
+\vspace{9mm}
+{\color{sjtuRedPrimary}\huge\bfseries 感谢聆听}\par
+\vspace{4mm}
+{\Large 敬请各位老师批评指正}\par
+\vfill
+{\small AMRNetSim\quad 孔正浩}
 \end{frame}
 \end{document}
