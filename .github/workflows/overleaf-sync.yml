@@ -1,6 +1,10 @@
 name: Overleaf paper sync
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Paper update signal']
+    types: [completed]
+    branches: [paper]
   schedule:
     - cron: '3-58/5 * * * *'
   push:
@@ -16,7 +20,13 @@ concurrency:
 
 jobs:
   sync:
-    if: github.repository == 'zhkong923/amr-netsim' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'zhkong923/amr-netsim' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'paper' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'))
     environment: overleaf
     runs-on: ubuntu-latest
     timeout-minutes: 5
