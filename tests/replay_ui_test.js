@@ -25,7 +25,7 @@ $("trace-data").textContent=payload;
 $("focus").value="-1";$("outcome").value="-1";$("window").value="100000000";
 $("speed").value="1";$("paths").checked=true;$("links").checked=true;
 const frames=[];
-const context={document,window:{devicePixelRatio:1,addEventListener(){}},requestAnimationFrame:fn=>frames.push(fn)};
+const context={document,window:{devicePixelRatio:1,location:{search:process.argv[3]||""},addEventListener(){}},requestAnimationFrame:fn=>frames.push(fn)};
 vm.createContext(context);
 vm.runInContext(code,context);
 function flush(){let n=0;while(frames.length){if(++n>20)throw Error("unexpected recursive animation");frames.shift()(n*16);}}
@@ -37,6 +37,13 @@ if(data.ack_enabled || data.neighbor) {
   if(data.neighbor) assert.match(protocol,/AoI/);
 }
 assert.equal($("nodes").textContent,data.robots.length.toLocaleString("en-US"));
+if(process.argv[3]==="?present=1"){
+ assert.equal($("page").className,"presentation");
+ assert.equal($("link-scope").value,"packet");
+ assert.ok(Number($("resolved").textContent.replace(/,/g,""))>0);
+ $("presentation-toggle").onclick();flush();
+ $("reset").onclick();flush();
+}
 assert.equal($("resolved").textContent,"0");
 $("map-flat").onclick();flush();
 assert.equal($("resolved").textContent,"0");
@@ -64,6 +71,19 @@ assert.equal($("received").textContent,data.events.filter(e=>e[6]===0).length.to
 // Seek to first transmitted event's completion and inspect its actual record.
 const event=data.events.find(e=>e[1]!==null);
 $("seek").value=event[0]/1e6;$("seek").oninput();flush();
+const before=$("resolved").textContent;
+$("presentation-toggle").onclick();flush();
+assert.equal($("page").className,"presentation");
+assert.equal($("link-scope").value,"packet");
+assert.equal($("resolved").textContent,before);
+assert.match($("packet-focus").textContent,/包 #/);
+const at=event[0], latest=data.events.filter(e=>e[0]<=at&&e[0]>at-100000000&&e[1]!==null).at(-1);
+const count=data.events.filter(e=>e[0]<=at&&e[0]>at-100000000&&e[3]===latest[3]&&e[4]===latest[4]&&e[1]===latest[1]).length;
+assert.equal($("window-note").textContent,"历史链路 "+count+" 条");
+$("presentation-toggle").onclick();flush();
+assert.equal($("page").className,"");
+assert.equal($("link-scope").value,"recent");
+assert.equal($("resolved").textContent,before);
 const row=$("event-table").children.find(r=>r.dataset.event!==undefined);
 assert.ok(row);
 row.listeners.click();flush();
