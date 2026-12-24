@@ -38,6 +38,10 @@ if(data.ack_enabled || data.neighbor) {
 }
 assert.equal($("nodes").textContent,data.robots.length.toLocaleString("en-US"));
 assert.equal($("resolved").textContent,"0");
+$("map-flat").onclick();flush();
+assert.equal($("resolved").textContent,"0");
+$("map-iso").onclick();flush();
+assert.equal($("resolved").textContent,"0");
 // The final outcome distribution stays independent of playback and filter state.
 const distribution=$("outcome-list").children;
 assert.equal(distribution.length,5);
