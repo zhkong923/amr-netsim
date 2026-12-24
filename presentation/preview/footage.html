@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMRNetSim · 全幅镜头对比</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f6f3;color:#171f2b;margin:0 auto;padding:20px 3vw;font:16px/1.6 system-ui,sans-serif;max-width:1260px}
+header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:14px}
+a{color:#174ac5}small{color:#586574}
+button{background:#e6e9ee;color:#171f2b;border:0;border-radius:6px;font:inherit;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#174ac5}
+#room{display:flex;flex-direction:column;justify-content:center}
+#room:fullscreen{background:#10151c;color:white}
+#room:fullscreen nav,#room:fullscreen footer{padding:6px 12px}
+#stage{position:relative;width:min(100%,115vh);aspect-ratio:16/9;margin:12px auto;cursor:pointer;overflow:hidden;background:#f6f6f3}
+#room:fullscreen #stage{width:min(100%,calc((100dvh - 135px)*16/9));margin:auto}
+video,img,svg{position:absolute;width:100%;height:100%;inset:0}
+img,svg{pointer-events:none;opacity:0}
+input{min-width:60px;flex:1;accent-color:#174ac5}
+output{font:14px monospace}
+@media(max-width:630px){button{font-size:13px;padding:6px 8px}nav{gap:5px}header{font-size:14px}}
+</style>
+<header><b>AMRNetSim　/　00:47.67</b><a href="./">返回完整影片</a></header>
+<section id="room">
+<nav aria-label="切换镜头">
+<button>A　转向</button><button>B　载货</button><button>C　货架</button><button>原版</button>
+</nav>
+<div id="stage">
+<video muted playsinline preload="auto"></video>
+<img alt="仿真仓库示意图" src="shots/model.png">
+<svg viewBox="0 0 960 540" aria-hidden="true"><ellipse stroke="#ff742f" stroke-width="2.4" fill="none"/></svg>
+</div>
+<footer>
+<button id="play">播放</button><input type="range" min="0" max="7.49" step=".01" value="0" aria-label="播放进度">
+<output>0.00 s</output><button id="again">重播</button><button id="full">全屏</button>
+</footer>
+</section>
+<p id="note"></p>
+<small>暂停后切换可对照同一时刻。三条新片源均为 3840 × 2160，预览输出 1920 × 1080，30 fps。末段用原片的模型静帧模拟转场，原版保留完整动画。实拍仅用于说明场景，12 台机器人及通信结果均来自仿真。</small>
+<p><small>A / B · © Raimond Spekking / <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (via <a href="https://commons.wikimedia.org/wiki/File%3AFahrerloses_Transportsystem_Deichsel_Hochhubwagen%2C_Jungheinrich_ERC_215a%2C_im_ICE-Instandhaltungswerk_K%C3%B6ln-Nippes.webm">Wikimedia Commons</a>)。两段 ERC 215a 实拍短片经过截取、裁切、调色、加字、静音及定格，Turn4.mp4 和 Load4.mp4 均以 CC BY-SA 4.0 提供。网页叠加的模型图来自 AMRNetSim。<br>
+C · Tiger Lily / <a href="https://www.pexels.com/video/a-footage-inside-the-warehouse-4294436/">Pexels 4294436</a> · <a href="https://www.pexels.com/license/">Pexels License</a>，截取、缩放、调色、加字、静音及定格。<br>
+原版 · Marc Auledas Noguera / <a href="https://commons.wikimedia.org/wiki/File:Jungheinrich_EAE_212a_autonomous_mobile_robot.webm">Jungheinrich EAE 212a</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，截取、裁切、调色及合成。</small></p>
+<script>
+const shots=[
+ ['Turn4',598,432,'A　无人搬运车转向，车身从右侧转向镜头，停在文字旁。拍摄于科隆 ICE 列车检修库。'],
+ ['Load4',627,373,'B　同一检修库内的载货过程，能同时看到车身和托盘，机位较远。'],
+ ['Rack4',0,0,'C　仓储货架通道，强调静态遮挡环境。画面里没有机器人。'],
+ ['Original',0,0,'原版　方形素材裁成横屏后约为 1080 × 608，再放大至 1080p。']
+];
+const $=s=>document.querySelector(s), video=$('video'),bar=$('input'),buttons=[...document.querySelectorAll('nav button')];
+let index=-1;
+function draw(){
+ const t=video.currentTime;
+ const ease=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/b));return u*u*u*(10+u*(6*u-15))};
+ bar.value=t;
+ $('output').textContent=t.toFixed(2)+' s';
+ $('img').style.opacity=index===3?0:ease(4.89,1.47);
+ $('svg').style.opacity=index<2?ease(4.65,.59)*(1-ease(5.96,.82)):0;
+ const [,x,y]=shots[index], k=ease(4.86,2.12);
+ for(const [attr,v] of Object.entries({cx:x+(599-x)*k,cy:y+(264-y)*k,rx:96-68*k,ry:32-18*k}))$('ellipse').setAttribute(attr,v);
+}
+function choose(i){
+ if(i===index)return;
+ const time=video.ended?0:video.currentTime,run=!video.paused;
+ index=i;
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ $('#note').textContent=shots[i][3];
+ video.src='shots/'+shots[i][0]+'.mp4';
+ video.currentTime=time;
+ if(run)video.play().catch(()=>{});
+ draw();
+}
+buttons.forEach((b,i)=>b.onclick=()=>choose(i));
+$('#stage').onclick=$('#play').onclick=()=>video.paused?video.play():video.pause();
+$('#again').onclick=()=>{video.currentTime=0;video.play()};
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('#room').requestFullscreen();
+document.onfullscreenchange=()=>$('#full').textContent=document.fullscreenElement?'退出':'全屏';
+bar.oninput=()=>{video.currentTime=Number(bar.value)};
+video.onplay=()=>$('#play').textContent='暂停';
+video.onpause=()=>$('#play').textContent='播放';
+video.onseeked=video.onended=draw;
+video.onerror=()=>$('#note').textContent='视频加载失败，请刷新后重试。';
+choose(0);
+video.currentTime=2.9;
+function tick(){if(!video.paused)draw();requestAnimationFrame(tick)}
+tick();
+</script>
+</html>
